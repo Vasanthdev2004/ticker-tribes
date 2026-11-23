@@ -65,3 +65,35 @@ export const clFactoryAbi = [
     outputs: [{ name: "", type: "address" }],
   },
 ] as const;
+
+/**
+ * Swap router for the pools above. Found 2026-11-23 from the pools' own swaps and checked on chain:
+ * `factory()` is WAR_POOL_FACTORY and `WETH9()` is Base's WETH. `pnpm --filter kill-checks buy` simulates a buy
+ * of every stock through it. Its `exactInputSingle` takes the pool's tick spacing, not a fee.
+ */
+export const SWAP_ROUTER = "0x9ee35bf1bd69a03c6f0393582030fce8bb93d418";
+
+export const swapRouterAbi = [
+  {
+    type: "function",
+    name: "exactInputSingle",
+    stateMutability: "payable",
+    inputs: [
+      {
+        name: "params",
+        type: "tuple",
+        components: [
+          { name: "tokenIn", type: "address" },
+          { name: "tokenOut", type: "address" },
+          { name: "tickSpacing", type: "int24" },
+          { name: "recipient", type: "address" },
+          { name: "deadline", type: "uint256" },
+          { name: "amountIn", type: "uint256" },
+          { name: "amountOutMinimum", type: "uint256" },
+          { name: "sqrtPriceLimitX96", type: "uint160" },
+        ],
+      },
+    ],
+    outputs: [{ name: "amountOut", type: "uint256" }],
+  },
+] as const;
