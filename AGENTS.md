@@ -61,6 +61,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 
 - `/army/<TICKER>`: army page, e.g. `/army/NVDA` (built)
 - `?ref=<wallet>` on any page: recruit attribution, stored in `localStorage` as `tickertribes:ref` (the site pages do it inline; React pages use `components/ReferralCapture.tsx`)
+- `/soldier/<wallet>`: a wallet's page with its Shareholder Card and share buttons; `/card/<wallet>` is the card as a PNG, drawn from the indexer only (nothing on it can be set from the URL)
 - `/account?army=<TICKER>`: where every "Join <TICKER> Army" button goes. The buy-and-enlist flow belongs here.
 
 ## How the web app is split
@@ -83,6 +84,6 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
 | `apps/web/` site pages: home, `/army/[ticker]`, `/war`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
 | `apps/web/` buy-and-enlist flow at `/account?army=TICKER` (`components/enlist/EnlistFlow.tsx`, calls from `packages/shared/src/enlist.ts`) | claude | built; simulated on real Base, not yet run with a real wallet |
-| `apps/web/` Shareholder Card share image | codex | not started |
+| `apps/web/` Shareholder Card: image `/card/<wallet>`, page `/soldier/<wallet>` (`lib/site/card.ts`) | claude | done |
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
 | Telegram bot (`apps/bot/`) | claude | done, needs a BotFather token |

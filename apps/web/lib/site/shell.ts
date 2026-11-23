@@ -27,6 +27,9 @@ export interface ShellOptions {
   current?: "war" | "stats";
   /** Extra head markup (moment preloads on the home page). */
   head?: Raw;
+  /** Share image path (default the home hero) and the site origin, so og:image is an absolute URL. */
+  image?: string;
+  origin?: string;
   /** Kit moments are only mounted on the home page. */
   moments?: boolean;
 }
@@ -40,7 +43,7 @@ function head(o: ShellOptions): Raw {
 <meta property="og:type" content="website">
 <meta property="og:title" content="${o.title}">
 <meta property="og:description" content="${o.description}">
-<meta property="og:image" content="/share.jpg">
+<meta property="og:image" content="${(o.origin ?? process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")}${o.image ?? "/share.jpg"}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0a0b0d">
@@ -174,6 +177,8 @@ ${foot}
 (function(){var els=document.querySelectorAll('[data-until]');if(!els.length)return;function p(n){return String(n).padStart(2,'0')}
 function tick(){var now=Date.now()/1000;els.forEach(function(el){var s=Math.max(0,Math.floor(+el.dataset.until-now));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);el.textContent=(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(s%60)})}
 tick();setInterval(tick,1000)})();
+/* copy buttons: <button data-copy="text"> copies it and says so for two seconds */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copy]');if(!b||!navigator.clipboard)return;navigator.clipboard.writeText(b.dataset.copy).then(function(){var t=b.textContent;b.textContent=b.dataset.copied||'Copied';setTimeout(function(){b.textContent=t},2000)})});
 </script>
 </body>
 </html>`;

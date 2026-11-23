@@ -1,0 +1,14 @@
+import { getArmies, getMember, getRecruits } from "@/lib/site/data";
+import { page } from "@/lib/site/html";
+import { soldierPage } from "@/lib/site/pages";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request, { params }: { params: { address: string } }) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(params.address)) return new Response("Not a wallet address", { status: 404 });
+  const address = params.address.toLowerCase();
+  if (address !== params.address) return Response.redirect(new URL(`/soldier/${address}${new URL(req.url).search}`, req.url), 308);
+  const [member, { armies }, recruits] = await Promise.all([getMember(address), getArmies(), getRecruits(address)]);
+  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? new URL(req.url).origin).replace(/\/$/, "");
+  return page(soldierPage({ address, member, armies, recruits, origin }));
+}
