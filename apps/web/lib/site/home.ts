@@ -140,7 +140,7 @@ function armyPane(a: Army, rank: number, d: HomeData): Raw {
       : html`<div class="tt-row tt-row--empty">Every enlistment and defection is listed here with its transaction.</div>`
   }
   <div class="tt-army__label">How this army is counted</div>
-  <div class="tt-row"><span class="tt-row__n">1</span><span class="tt-row__who">Balance</span><span class="tt-row__meta">raw ${token.symbol} in your wallet × split multiplier</span></div>
+  <div class="tt-row"><span class="tt-row__n">1</span><span class="tt-row__who">Balance</span><span class="tt-row__meta">${token.symbol} tokens in your own wallet</span></div>
   <div class="tt-row"><span class="tt-row__n">2</span><span class="tt-row__who">Price</span><span class="tt-row__meta">Chainlink ${a.ticker} feed, at most 4 days old</span></div>
   <div class="tt-row"><span class="tt-row__n">3</span><span class="tt-row__who">Snapshot</span><span class="tt-row__meta">daily, just after 00:00 UTC</span></div>
   <div class="tt-row"><span class="tt-row__n">4</span><span class="tt-row__who">War price</span><span class="tt-row__meta">30-minute average from the Aerodrome USDC pool</span></div>
@@ -173,12 +173,12 @@ function how(): Raw {
           <li class="mo-pc__step">
             <h3>Hold $1 of the stock to enlist</h3>
             <p>Buy the token on Base, or use what you already hold. Enlisting records your army onchain. The stock never leaves your wallet.</p>
-            <figure class="mo-pc__visual tt-fig" role="img" aria-label="The holding check: wallet balance times split multiplier times Chainlink price must be at least one dollar">
+            <figure class="mo-pc__visual tt-fig" role="img" aria-label="The holding check: wallet token balance times the Chainlink price of one token must be at least one dollar">
               <div class="ui ui-panel tt-check">
                 <div class="tt-check__head"><b>Holding check</b><span class="tt-chip">Active</span></div>
-                <div class="tt-check__line"><span>Raw balance in your wallet</span><code>balanceOf</code></div>
-                <div class="tt-check__line"><span>× split multiplier</span><code>uiMultiplier</code></div>
-                <div class="tt-check__line"><span>× Chainlink price</span><code>latestRoundData</code></div>
+                <div class="tt-check__line"><span>Token balance in your wallet</span><code>balanceOf</code></div>
+                <div class="tt-check__line"><span>× Chainlink price of one token</span><code>latestRoundData</code></div>
+                <div class="tt-check__line"><span>Splits and dividends</span><code>already in the price</code></div>
                 <div class="tt-check__sum"><span>Must be at least</span><b>$1.00</b></div>
               </div>
             </figure>

@@ -6,13 +6,13 @@ Ponder indexer for Ticker Tribes on Base. It follows two things:
 - **Armies.** `TribeRegistry` events (`TribeAdded`, `TribeUpdated`, `Enlisted`, `Defected`, `Left`, settings).
 - **Clock.** A block tick about every 10 minutes (`src/clock.ts`). Jobs run on the first tick at or after their time, by block timestamp, so they do not depend on the block rate (Base blocks are 0.2 s): the daily snapshot after 00:00 UTC, and the Weekend War.
 
-The daily snapshot prices every army's stock at that block (B20 UI multiplier × Chainlink price), marks each member active if they hold at least the registry minimum ($1) at a price no older than the registry's `maxPriceAge`, and then:
+The daily snapshot prices every army's stock at that block (B20 UI multiplier Ã— Chainlink price), marks each member active if they hold at least the registry minimum ($1) at a price no older than the registry's `maxPriceAge`, and then:
 
 - **Hold streak:** +1 for each consecutive active day; a missed day restarts at 1; inactive resets to 0. Defecting starts a new streak; the longest streak is kept.
 - **Recruit credit:** a recruit counts for its referrer once it is active at a snapshot at least 24 hours after first enlisting. Once only.
 - **Army totals:** active members and their total value, for the leaderboard.
 
-The **Weekend War** (rules: `docs/WEEKEND_WAR.md`) takes a baseline after Friday 21:00 UTC, scores hourly, and finalises after Monday 00:00 UTC. Score = net active holders � 100 + the stock's weekend price move (30-minute TWAP from its Aerodrome USDC pool, capped at �20%) � 10 bps.
+The **Weekend War** (rules: `docs/WEEKEND_WAR.md`) takes a baseline after Friday 21:00 UTC, scores hourly, and finalises after Monday 00:00 UTC. Score = net active holders × 100 + the stock's weekend price move (30-minute TWAP from its Aerodrome USDC pool, capped at ±20%) ÷ 10 bps.
 
 RPC errors in the snapshot are not swallowed: Ponder retries and then stops, so a flaky RPC cannot wipe streaks. Backfilling past snapshots needs an archive RPC.
 

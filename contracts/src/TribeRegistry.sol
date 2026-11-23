@@ -8,8 +8,6 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 interface IB20Stock {
     function balanceOf(address account) external view returns (uint256);
     function decimals() external view returns (uint8);
-    /// @dev Effective UI multiplier, 1e18 = 1.0. Display shares = raw * uiMultiplier / 1e18.
-    function uiMultiplier() external view returns (uint256);
 }
 
 /// @notice Chainlink-style price feed (the Coinbase stock feeds on Base use 8 decimals).
@@ -25,8 +23,9 @@ interface IPriceFeed {
  * @title TribeRegistry
  * @notice Ticker Tribes: join a stock's army by holding at least `minUsdMicros` of that tokenized stock.
  *
- * - `enlist` checks the caller's own balance of the army's stock (raw balance x UI multiplier x feed price) and
- *   records the army. Joining another army is a public defection.
+ * - `enlist` checks the caller's own balance of the army's stock (raw balance x feed price) and records the
+ *   army. The Coinbase feeds price the raw token, so splits and dividends are already in the price and the
+ *   B20 UI multiplier must not be applied (SNDK after its 8-for-1 split: feed $663, one wallet share $83). Joining another army is a public defection.
  * - The registry never holds or moves tokens. Users keep their stock in their own wallet.
  * - Being enlisted is not the same as being active: a member can sell after enlisting. The app decides who is
  *   active from daily balance snapshots, so a buy-enlist-sell in one transaction gains nothing lasting.
@@ -225,13 +224,13 @@ contract TribeRegistry is Ownable2Step {
 
     // ─── Internal ─────────────────────────────────────────────────────────────
 
-    /// @dev value = raw * multiplier / 1e18 * price * 1e6 / (10^tokenDecimals * 10^feedDecimals), rounded down.
+    /// @dev value = raw * price * 1e6 / (10^tokenDecimals * 10^feedDecimals), rounded down. The feed prices one
+    ///      raw token; the UI multiplier only changes how many shares a wallet displays.
     function _holding(address account, Tribe storage t) private view returns (uint256 raw, uint256 value) {
         raw = IB20Stock(t.token).balanceOf(account);
         if (raw == 0) return (0, 0);
-        uint256 shares = Math.mulDiv(raw, IB20Stock(t.token).uiMultiplier(), 1e18);
         uint256 price = _price(t.feed);
-        value = Math.mulDiv(shares, price * 1e6, 10 ** (uint256(t.tokenDecimals) + uint256(t.feedDecimals)));
+        value = Math.mulDiv(raw, price * 1e6, 10 ** (uint256(t.tokenDecimals) + uint256(t.feedDecimals)));
     }
 
     function _price(address feed) private view returns (uint256) {

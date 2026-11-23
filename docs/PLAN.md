@@ -70,7 +70,7 @@ If check 1, 2 or 3 fails, stop and switch to the fallback in section 13.
 4. Get your **Shareholder Card**: "NVDA Army · Soldier #142 · Enlisted Nov 27 · 🔥 6-day hold streak." Share it to Farcaster, X or Telegram with your recruit link.
 
 ### Staying in the army
-- You are **active** while your wallet holds $1 or more of the army's stock at the daily snapshot. Value = raw balance × UI multiplier × Chainlink price.
+- You are **active** while your wallet holds $1 or more of the army's stock at the daily snapshot. Value = raw token balance × Chainlink price. The feed prices one raw token, so the UI multiplier is not applied (corrected 2026-11-23 after a simulated SNDK buy).
 - Every daily snapshot you hold adds a day to your **hold streak**. Sell below $1 and you drop to inactive and lose the streak.
 - One army per wallet at a time. You can switch, and the switch is public: "@x defected from TSLA to NVDA." Defections are content.
 

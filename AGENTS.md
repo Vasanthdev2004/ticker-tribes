@@ -38,8 +38,9 @@ Before you say something works, run the typecheck and tests for what you touched
 ## Facts that are easy to get wrong
 
 - The ten stocks (NVDA, META, AAPL, GOOGL, AMZN, MSFT, MSTR, SNDK, SPCX, TSLA) are **B20 precompiles** at `0xb200…` addresses, 8 decimals. Addresses and Chainlink feeds are in `packages/shared/src/tokens.ts`.
-- **Raw balances never change for splits or dividends.** A UI multiplier (WAD, 1e18) does. Value = raw × multiplier / 1e18 × price. SNDK has an 8× multiplier. Use `packages/shared/src/amounts.ts`.
+- **Raw balances never change for splits or dividends.** A UI multiplier (WAD, 1e18) does, and it only changes the shares a wallet displays. **Dollar value = raw × Chainlink price, with no multiplier**: the feed prices one raw token (SNDK after its 8-for-1 split: feed $663, one wallet share $83). Use `packages/shared/src/amounts.ts`.
 - Chainlink stock feeds have 8 decimals and do not move on weekends or holidays, so "fresh" means up to 4 days old.
+- Buying: USDC to a stock goes through the Aerodrome router `SWAP_ROUTER` in `packages/shared/src/pools.ts` (`exactInputSingle` with the pool's tick spacing). `pnpm --filter kill-checks buy` simulates it for all ten.
 - Foundry's local EVM cannot run B20 precompiles. Fork tests skip; use the `RegistryProbe` `eth_call` check (`contracts/README.md`) or the anvil e2e with mocks.
 - **Base blocks are 0.2 seconds** (measured 2026-11-23). Never count blocks to mean time; use block timestamps (see `apps/indexer/src/clock.ts`).
 - Weekend prices come from Aerodrome USDC pools (`packages/shared/src/pools.ts`), because Chainlink stock feeds freeze on weekends.
