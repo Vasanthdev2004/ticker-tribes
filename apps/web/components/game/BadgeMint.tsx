@@ -207,7 +207,7 @@ export function BadgeMint({ level, onSuccess }: BadgeMintProps) {
     <button
       onClick={handleMint}
       disabled={isLoading || !badgesAddress}
-      className="w-full bg-base-blue hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors disabled:opacity-50 text-sm"
+      className="w-full bg-base-blue hover:bg-blue-700 text-on-accent font-semibold px-6 py-3 rounded-xl transition-colors disabled:opacity-50 text-sm"
       title={!badgesAddress ? "Badges contract not deployed yet" : undefined}
     >
       {isLoading ? (

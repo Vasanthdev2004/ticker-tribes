@@ -105,7 +105,7 @@ export function SettingsPanel({
           }`}
         >
           <span
-            className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+            className={`inline-block h-3 w-3 transform rounded-full bg-on-accent transition-transform ${
               notificationsEnabled ? "translate-x-5" : "translate-x-1"
             }`}
           />
@@ -115,7 +115,7 @@ export function SettingsPanel({
       <button
         onClick={save}
         disabled={saving}
-        className="px-3 py-1 bg-base-blue hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors text-xs"
+        className="px-3 py-1 bg-base-blue hover:bg-blue-700 disabled:opacity-50 text-on-accent rounded-lg transition-colors text-xs"
       >
         {saving ? "Saving…" : saved ? "Saved" : "Save"}
       </button>

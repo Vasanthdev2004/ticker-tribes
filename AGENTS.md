@@ -69,6 +69,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 
 - **Site pages** (`/`, `/army/[ticker]`, `/war`, `/stats`) are server-rendered HTML route handlers (`app/**/route.ts`, templates in `lib/site/`). They use the design kit in `public/assets` (its scripts own the DOM, so these pages are not React) and read the indexer through `lib/site/data.ts`. Every number is live; with no data they show zeros. Never hard-code sample numbers.
 - **Wallet pages** (`app/(account)/`: `/account`, `/leaderboard`) are React with wagmi and Tailwind.
+- **Themes.** Dark is the default; the nav button sets `html[data-theme="light"]` and stores it under `tickertribes:theme` (`lib/site/theme.ts`). Site pages: light tokens in `lib/site/shell.ts` and the end of `public/site.css`. Wallet pages: Tailwind neutrals (`white`, `black`, `gray-*`, `base-dark`) are variables in `app/(account)/globals.css` that flip with the theme, so `text-white` means "the text colour"; use `text-on-accent` for text on Base blue. A Tailwind config change needs a dev server restart.
 - `pnpm --filter web dev:fixture` serves a test-data indexer on port 42069 for working on the pages. Test data only.
 - The build needs `SESSION_SECRET`, `DATABASE_URL` and `NEYNAR_API_KEY` set (from the imported sign-in code).
 

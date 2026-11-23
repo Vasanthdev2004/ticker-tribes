@@ -58,14 +58,14 @@ export function ConnectButton() {
       <button
         onClick={() => setShowModal(true)}
         disabled={isPending}
-        className="bg-base-blue hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors disabled:opacity-50"
+        className="bg-base-blue hover:bg-blue-700 text-on-accent font-semibold px-6 py-2 rounded-lg transition-colors disabled:opacity-50"
       >
         {isPending ? "Connecting..." : "Connect Wallet"}
       </button>
 
       {showModal && (
         <div
-          className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-[rgba(0,0,0,0.6)] flex items-center justify-center z-50"
           onClick={() => setShowModal(false)}
         >
           <div
