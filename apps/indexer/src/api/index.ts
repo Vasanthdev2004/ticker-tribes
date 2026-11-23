@@ -2,8 +2,10 @@ import { STOCK_TOKENS } from "@ticker-tribes/shared";
 import { Hono } from "hono";
 import { and, count, desc, eq, gt, sql } from "ponder";
 import { db } from "ponder:api";
-import { activity, balance, member, snapshot, tokenStat, tribe } from "ponder:schema";
+import { activity, balance, member, snapshot, tokenStat, tribe, war, warArmy } from "ponder:schema";
 import { isAddress } from "viem";
+
+import { BPS_PER_POINT, HOLDER_POINTS, PRICE_CAP_BPS, TWAP_SECONDS, latestStartedWar, warWindowAt } from "../lib/war";
 
 const app = new Hono();
 
@@ -160,6 +162,63 @@ app.get("/stats", async (c) => {
     })
     .from(member);
   return c.json(totals);
+});
+
+/** Published scoring rules, so the app can show them next to the scores. */
+const RULES = {
+  window: "Friday 21:00 UTC to Monday 00:00 UTC",
+  holderPoints: HOLDER_POINTS,
+  bpsPerPoint: BPS_PER_POINT,
+  priceCapBps: PRICE_CAP_BPS,
+  twapSeconds: TWAP_SECONDS,
+};
+
+async function warWithArmies(id: number) {
+  const [w] = await db.select().from(war).where(eq(war.id, id));
+  if (!w) return null;
+  const armies = await db
+    .select({
+      tribeId: warArmy.tribeId,
+      ticker: tribe.ticker,
+      rank: warArmy.rank,
+      score: warArmy.score,
+      gained: warArmy.gained,
+      lost: warArmy.lost,
+      startActive: warArmy.startActive,
+      active: warArmy.active,
+      priceMoveBps: warArmy.priceMoveBps,
+    })
+    .from(warArmy)
+    .innerJoin(tribe, eq(tribe.id, warArmy.tribeId))
+    .where(eq(warArmy.warId, id))
+    .orderBy(warArmy.rank);
+  return { ...w, armies, rules: RULES };
+}
+
+/** Past and running wars, newest first. */
+app.get("/wars", async (c) => {
+  const rows = await db.select().from(war).orderBy(desc(war.id)).limit(limitOf(c.req.query("limit"), 20));
+  return c.json(rows);
+});
+
+/**
+ * The war to show now: the running one, else the last finished one, plus when the next one starts.
+ * `war` is null before the first war has started.
+ */
+app.get("/wars/current", async (c) => {
+  const now = Math.floor(Date.now() / 1000);
+  const next = warWindowAt(now);
+  const latest = latestStartedWar(now);
+  const current = (await warWithArmies(latest.id)) ?? (await warWithArmies(latest.id - 7 * 86_400));
+  return c.json({ now, war: current, next: now < next.startAt ? next : null, rules: RULES });
+});
+
+app.get("/wars/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "invalid war id" }, 400);
+  const w = await warWithArmies(id);
+  if (!w) return c.json({ error: "unknown war" }, 404);
+  return c.json(w);
 });
 
 export default app;
