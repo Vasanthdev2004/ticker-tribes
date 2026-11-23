@@ -6,6 +6,7 @@
   "scripts": {
     "check": "tsx src/run.ts",
     "pools": "tsx src/pools.ts",
+    "buy": "tsx src/buy.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
