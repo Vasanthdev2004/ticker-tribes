@@ -5,7 +5,7 @@ import { db } from "ponder:api";
 import { activity, balance, member, snapshot, tokenStat, tribe, war, warArmy } from "ponder:schema";
 import { isAddress } from "viem";
 
-import { BPS_PER_POINT, HOLDER_POINTS, PRICE_CAP_BPS, TWAP_SECONDS, latestStartedWar, warWindowAt } from "../lib/war";
+import { BPS_PER_POINT, HOLDER_POINTS, PRICE_CAP_BPS, TWAP_SECONDS, warWindowAt } from "../lib/war";
 
 const app = new Hono();
 
@@ -202,15 +202,16 @@ app.get("/wars", async (c) => {
 });
 
 /**
- * The war to show now: the running one, else the last finished one, plus when the next one starts.
- * `war` is null before the first war has started.
+ * The war to show now: the latest war the indexer has recorded (running or finished), plus the next start time
+ * when no war is running. `war` is null before the first war has started. Chosen from indexed data, not the
+ * wall clock, so it is right even while the indexer is catching up.
  */
 app.get("/wars/current", async (c) => {
   const now = Math.floor(Date.now() / 1000);
-  const next = warWindowAt(now);
-  const latest = latestStartedWar(now);
-  const current = (await warWithArmies(latest.id)) ?? (await warWithArmies(latest.id - 7 * 86_400));
-  return c.json({ now, war: current, next: now < next.startAt ? next : null, rules: RULES });
+  const [latest] = await db.select({ id: war.id }).from(war).orderBy(desc(war.id)).limit(1);
+  const current = latest ? await warWithArmies(latest.id) : null;
+  const next = warWindowAt(Math.max(now, current?.endAt ?? 0));
+  return c.json({ now, war: current, next: current?.status === "live" ? null : next, rules: RULES });
 });
 
 app.get("/wars/:id", async (c) => {
