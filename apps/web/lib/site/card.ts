@@ -2,6 +2,8 @@
  * The Shareholder Card: what it says and the share links. Everything comes from the indexer by wallet address;
  * nothing on the card can be set from the URL, so a card cannot be forged.
  */
+import { nextRank, rankOf } from "@ticker-tribes/shared";
+
 import { COMPANY, type Army, type Member, rankArmies, short, usd, utcDate } from "./data";
 
 export interface SoldierMember extends Member {
@@ -22,6 +24,11 @@ export interface CardModel {
   holding: string;
   armyRank: number;
   armyActive: number;
+  /** Soldier rank from the hold streak and counted recruits (packages/shared ranks.ts). */
+  rank: string;
+  rankLevel: number;
+  /** What the next rank still needs, in words; null at General. */
+  nextRank: string | null;
 }
 
 /** null when the wallet is not in an army right now. */
@@ -45,14 +52,22 @@ export function cardModel(m: SoldierMember | null, armies: Army[]): CardModel | 
     holding: usd(m.valueUsdMicros),
     armyRank: rank + 1,
     armyActive: army.activeMembers,
+    ...soldierRank(m.active ? m.currentStreak : 0, m.recruitCount),
   };
+}
+
+function soldierRank(streak: number, recruits: number) {
+  const r = rankOf(streak, recruits);
+  const n = nextRank(streak, recruits);
+  const needs = n ? [n.days ? `${n.days} more ${n.days === 1 ? "day" : "days"}` : "", n.recruits ? `${n.recruits} more ${n.recruits === 1 ? "recruit" : "recruits"}` : ""].filter(Boolean) : [];
+  return { rank: r.name, rankLevel: r.level, nextRank: n ? `${n.rank.name} in ${needs.join(" and ")}` : null };
 }
 
 export const streakLine = (c: CardModel) => (c.active ? `${c.streak}-day hold streak` : "Inactive: below $1 at the last snapshot");
 
 /** The post text. The recruit link carries ?ref= so the sharer gets the recruit. */
 export function shareText(c: CardModel): string {
-  const lines = [`${c.ticker} Army · Soldier #${c.soldierNumber}`];
+  const lines = [`${c.rank} of the ${c.ticker} Army · Soldier #${c.soldierNumber}`];
   if (c.active && c.streak > 0) lines.push(`${c.streak}-day hold streak`);
   if (c.recruits > 0) lines.push(`${c.recruits} recruit${c.recruits === 1 ? "" : "s"}`);
   lines.push("", "Pick your stock. Join its army.");

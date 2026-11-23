@@ -67,7 +67,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 
 ## How the web app is split
 
-- **Site pages** (`/`, `/army/[ticker]`, `/war`, `/stats`) are server-rendered HTML route handlers (`app/**/route.ts`, templates in `lib/site/`). They use the design kit in `public/assets` (its scripts own the DOM, so these pages are not React) and read the indexer through `lib/site/data.ts`. Every number is live; with no data they show zeros. Never hard-code sample numbers.
+- **Site pages** (`/`, `/army/[ticker]`, `/war` (the War Room, refreshed from `/war/live` every 30 s), `/ranks`, `/soldier/[address]`, `/stats`) are server-rendered HTML route handlers (`app/**/route.ts`, templates in `lib/site/`). They use the design kit in `public/assets` (its scripts own the DOM, so these pages are not React) and read the indexer through `lib/site/data.ts`. Every number is live; with no data they show zeros. Never hard-code sample numbers.
 - **Wallet pages** (`app/(account)/`: `/account`) are React with wagmi and Tailwind.
 - **Themes.** Dark is the default; the nav button sets `html[data-theme="light"]` and stores it under `tickertribes:theme` (`lib/site/theme.ts`). Site pages: light tokens in `lib/site/shell.ts` and the end of `public/site.css`. Wallet pages: Tailwind neutrals (`white`, `black`, `gray-*`, `base-dark`) are variables in `app/(account)/globals.css` that flip with the theme, so `text-white` means "the text colour"; use `text-on-accent` for text on Base blue. A Tailwind config change needs a dev server restart.
 - `pnpm --filter web dev:fixture` serves a test-data indexer on port 42069 for working on the pages. Test data only.
@@ -84,7 +84,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 | --- | --- | --- |
 | `contracts/` TribeRegistry | claude | done; deploy with `tools/deploy` (a team member holds the key) |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
-| `apps/web/` site pages: home, `/army/[ticker]`, `/war`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
+| `apps/web/` site pages: home, `/army/[ticker]`, `/war` War Room, `/ranks`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
 | `apps/web/` buy-and-enlist flow at `/account?army=TICKER` (`components/enlist/EnlistFlow.tsx`, calls from `packages/shared/src/enlist.ts`) | claude | built; simulated on real Base, not yet run with a real wallet |
 | `apps/web/` Shareholder Card: image `/card/<wallet>`, page `/soldier/<wallet>` (`lib/site/card.ts`) | claude | done |
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |

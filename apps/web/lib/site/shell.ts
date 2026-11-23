@@ -1,7 +1,6 @@
 /** The shared page shell: head, nav, footer and the kit's scripts (markup follows public/assets starter). */
 import { STOCK_TOKENS } from "@ticker-tribes/shared";
 
-import { COMPANY } from "./data";
 import { html, raw, type Raw } from "./html";
 import { THEME_BOOT, THEME_COLOR, THEME_KEY } from "./theme";
 
@@ -12,12 +11,8 @@ const ARROW = raw(
 );
 export const arrow = () => ARROW;
 
-const CHEV = raw(
-  '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-);
-
 const logo = (href: string) =>
-  html`<a class="nav__logo" href="${href}"><span class="mark" data-mark="stack" aria-hidden="true"></span>Ticker Tribes</a>`;
+  html`<a class="nav__logo" href="${href}"><span class="mark" data-mark="ring" aria-hidden="true"></span>Ticker Tribes</a>`;
 
 const THEME_BUTTON = raw(
   `<button class="tt-theme" type="button" data-theme-toggle aria-label="Switch to the light theme">
@@ -33,7 +28,7 @@ export interface ShellOptions {
   /** "" on the home page (links are #ids there), "/" elsewhere. */
   home: "" | "/";
   /** Which nav word is the current page, on inner pages. */
-  current?: "war" | "stats";
+  current?: "war" | "ranks" | "stats";
   /** Extra head markup (moment preloads on the home page). */
   head?: Raw;
   /** Share image path (default the home hero) and the site origin, so og:image is an absolute URL. */
@@ -61,7 +56,7 @@ function head(o: ShellOptions): Raw {
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/system.css">
 <link rel="stylesheet" href="/assets/ui/cards.css">
 <link rel="stylesheet" href="/assets/motion/motion.css">
@@ -74,12 +69,12 @@ function head(o: ShellOptions): Raw {
   --p-accent: #0052ff; --p-accent-ink: #ffffff; --p-action: #0052ff; --p-action-ink: #ffffff;
   --p-inv-bg: #f4f6fa; --p-inv-surface: #e1e3e7; --p-inv-ink: #0a0b0d; --p-inv-muted: #57595c;
   --p-inv-accent: #0052ff; --p-inv-accent-ink: #ffffff; --p-inv-action: #0052ff; --p-inv-action-ink: #ffffff;
-  --font-display: "IBM Plex Sans", system-ui, sans-serif;
-  --font-text: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-display: "Reddit Sans", system-ui, sans-serif;
+  --font-text: "Reddit Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --display-weight: 500;
-  --display-tracking: -0.025em;
-  --display-tracking-xl: -0.035em;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
   --ly-scale: 0.98;
   color-scheme: dark;
 }
@@ -102,34 +97,16 @@ ${o.head ?? ""}
 
 function nav(o: ShellOptions): Raw {
   const h = o.home;
-  const groups = [STOCK_TOKENS.slice(0, 4), STOCK_TOKENS.slice(4, 7), STOCK_TOKENS.slice(7, 10)];
-  const labels = ["Armies 1 to 4", "Armies 5 to 7", "Armies 8 to 10"];
-  return html`<header class="nav">
+  const cur = (k: ShellOptions["current"]) => (o.current === k ? raw(' aria-current="page"') : "");
+  return html`<header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
     ${logo(h ? "/" : "#top")}
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item">
-        <a class="nav__link" href="${h}#join">Armies ${CHEV}</a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            ${groups.map(
-              (g, i) => html`<div class="menu-col span-3">
-              <p class="t-label">${labels[i]}</p>
-              ${g.map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army<span>${COMPANY[t.ticker]} stock, ${t.symbol}</span></a>`)}
-            </div>`,
-            )}
-            <a class="menu-card span-3 start-10" href="/war">
-              <div class="panel tt-menu-panel" aria-hidden="true"><span class="tt-menu-panel__big">+100</span><span class="tt-menu-panel__small">per holder gained</span></div>
-              <span class="t-card">Weekend War</span>
-              <span class="t-small muted">Friday 21:00 UTC to Sunday night</span>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="${h}#how">Rules</a></div>
-      <div class="nav__item"><a class="nav__link" href="/war"${o.current === "war" ? raw(' aria-current="page"') : ""}>War</a></div>
-      <div class="nav__item"><a class="nav__link" href="/stats"${o.current === "stats" ? raw(' aria-current="page"') : ""}>Stats</a></div>
+      <div class="nav__item"><a class="nav__link" href="${h}#armies">Armies</a></div>
+      <div class="nav__item"><a class="nav__link" href="/war"${cur("war")}>War</a></div>
+      <div class="nav__item"><a class="nav__link" href="/ranks"${cur("ranks")}>Ranks</a></div>
+      <div class="nav__item"><a class="nav__link" href="/stats"${cur("stats")}>Stats</a></div>
       <div class="nav__item"><a class="nav__link" href="${h}#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
@@ -143,17 +120,17 @@ function nav(o: ShellOptions): Raw {
 </header>`;
 }
 
-/** The close (row 1) and the dark footer (row 2), one last screen. */
+/** The close (row 1, close-word) and the dark footer (row 2), one last screen. */
 export function footer(o: ShellOptions, close: { h2: string; line: string }): Raw {
   const h = o.home;
   return html`<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">${close.h2}</h2>
-        <p>${close.line}</p>
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">${close.h2}</h2><p class="t-lead">${close.line}</p></div>
+        <a class="btn btn--primary" href="${h}#join">${MAIN_ACTION}${ARROW}</a>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="${h}#join">${MAIN_ACTION}${ARROW}</a>
+      <p class="close__word" aria-hidden="true">Ticker Tribes</p>
     </div>
     <div class="closing__links">
       <div class="grid">
@@ -163,7 +140,7 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
         </div>
         <div class="span-2 footer__col"><h3>Armies</h3><ul>${STOCK_TOKENS.slice(0, 5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
         <div class="span-2 footer__col"><h3>More armies</h3><ul>${STOCK_TOKENS.slice(5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
-        <div class="span-2 footer__col"><h3>Game</h3><ul><li><a href="${h}#how">Rules</a></li><li><a href="/war">Weekend War</a></li><li><a href="/stats">Stats</a></li><li><a href="${h}#questions">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Game</h3><ul><li><a href="${h}#how">How it works</a></li><li><a href="/war">War Room</a></li><li><a href="/ranks">Ranks</a></li><li><a href="/stats">Stats</a></li><li><a href="${h}#questions">Questions</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Open source</h3><ul><li><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></li><li><a href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">War rules in full</a></li></ul></div>
       </div>
       <div class="footer__legal">
@@ -177,13 +154,13 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
 }
 
 export function shell(o: ShellOptions, main: Raw, foot: Raw): Raw {
-  return html`<html lang="en" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
+  return html`<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
 ${head(o)}
 <body>
 <!-- type: software
-     deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm space, buttons pill, mark stack,
-     palette: the client's own (dark page, Base blue #0052ff, start.mjs brand), type plex, radius soft
-     effect: grain-gradient (hero frame); moments: pinned-chapters (#how), word-highlight (#weekend) -->
+     deal (round 2, 2026-11-23): hero centred, nav nav-centre, close close-word, footer footer-dark, rhythm surface-pairs,
+     buttons solid, mark ring; palette: the client's own (dark page, Base blue #0052ff, start.mjs brand), type reddit,
+     radius soft; effect: gradient-mesh (hero frame); moments: letters-assemble (#soldier), line-carries-colour (#ranks) -->
 ${nav(o)}
 ${main}
 ${foot}
