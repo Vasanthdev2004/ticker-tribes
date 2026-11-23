@@ -1,0 +1,14 @@
+# Foundry build artifacts
+out/
+cache/
+
+# Dependencies (installed separately via forge install)
+lib/
+
+# Environment files
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
