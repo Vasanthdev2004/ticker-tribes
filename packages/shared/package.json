@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:abi": "node scripts/gen-abi.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
