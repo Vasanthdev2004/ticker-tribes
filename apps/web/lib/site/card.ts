@@ -1,0 +1,76 @@
+/**
+ * The Shareholder Card: what it says and the share links. Everything comes from the indexer by wallet address;
+ * nothing on the card can be set from the URL, so a card cannot be forged.
+ */
+import { COMPANY, type Army, type Member, rankArmies, short, usd, utcDate } from "./data";
+
+export interface SoldierMember extends Member {
+  soldierNumber: number;
+}
+
+export interface CardModel {
+  account: string;
+  wallet: string;
+  ticker: string;
+  company: string;
+  soldierNumber: number;
+  enlisted: string;
+  active: boolean;
+  streak: number;
+  longestStreak: number;
+  recruits: number;
+  holding: string;
+  armyRank: number;
+  armyActive: number;
+}
+
+/** null when the wallet is not in an army right now. */
+export function cardModel(m: SoldierMember | null, armies: Army[]): CardModel | null {
+  if (!m || m.tribeId === null) return null;
+  const ranked = rankArmies(armies);
+  const rank = ranked.findIndex((a) => a.id === m.tribeId);
+  const army = ranked[rank];
+  if (!army) return null;
+  return {
+    account: m.account,
+    wallet: short(m.account),
+    ticker: army.ticker,
+    company: COMPANY[army.ticker] ?? army.ticker,
+    soldierNumber: m.soldierNumber,
+    enlisted: utcDate(m.firstEnlistedAt),
+    active: m.active,
+    streak: m.currentStreak,
+    longestStreak: m.longestStreak,
+    recruits: m.recruitCount,
+    holding: usd(m.valueUsdMicros),
+    armyRank: rank + 1,
+    armyActive: army.activeMembers,
+  };
+}
+
+export const streakLine = (c: CardModel) => (c.active ? `${c.streak}-day hold streak` : "Inactive: below $1 at the last snapshot");
+
+/** The post text. The recruit link carries ?ref= so the sharer gets the recruit. */
+export function shareText(c: CardModel): string {
+  const lines = [`${c.ticker} Army · Soldier #${c.soldierNumber}`];
+  if (c.active && c.streak > 0) lines.push(`${c.streak}-day hold streak`);
+  if (c.recruits > 0) lines.push(`${c.recruits} recruit${c.recruits === 1 ? "" : "s"}`);
+  lines.push("", "Pick your stock. Join its army.");
+  return lines.join("\n");
+}
+
+export const recruitUrl = (origin: string, c: CardModel) => `${origin}/army/${c.ticker}?ref=${c.account}`;
+export const soldierUrl = (origin: string, account: string) => `${origin}/soldier/${account}`;
+
+/** Compose links. The shared URL is the soldier page with ?ref=, so its preview is the card and joins count. */
+export function shareLinks(origin: string, c: CardModel) {
+  const url = `${soldierUrl(origin, c.account)}?ref=${c.account}`;
+  const text = shareText(c);
+  const e = encodeURIComponent;
+  return {
+    url,
+    x: `https://x.com/intent/post?text=${e(text)}&url=${e(url)}`,
+    farcaster: `https://farcaster.xyz/~/compose?text=${e(text)}&embeds[]=${e(url)}`,
+    telegram: `https://t.me/share/url?url=${e(url)}&text=${e(text)}`,
+  };
+}

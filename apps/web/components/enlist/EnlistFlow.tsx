@@ -241,6 +241,9 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
             <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-6 font-medium text-white transition-transform hover:translate-x-0.5 active:scale-95" href={`/army/${ticker}`}>
               See the {ticker} Army
             </a>
+            <a className="inline-flex h-11 items-center rounded-full bg-white/10 px-6 font-medium transition-colors hover:bg-white/15 active:scale-95" href={`/soldier/${account?.toLowerCase()}`}>
+              Get your Shareholder Card
+            </a>
             <button
               type="button"
               className="inline-flex h-11 items-center rounded-full bg-white/10 px-6 font-medium transition-colors hover:bg-white/15 active:scale-95"

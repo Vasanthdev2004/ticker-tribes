@@ -144,6 +144,22 @@ export const getMembers = async (armyId: number, sort: "streak" | "value" | "rec
 export const getGenerals = async (armyId: number) =>
   (await get<{ account: string; recruitCount: number; currentStreak: number }[]>(`/armies/${armyId}/generals?limit=5`)) ?? [];
 
+export interface Snapshot {
+  day: number;
+  tribeId: number;
+  active: boolean;
+  valueUsdMicros: string;
+}
+export type Soldier = Member & { soldierNumber: number; history: Snapshot[] };
+export interface Recruit {
+  account: string;
+  tribeId: number | null;
+  active: boolean;
+  credited: boolean;
+}
+export const getMember = (address: string) => get<Soldier>(`/members/${address.toLowerCase()}`);
+export const getRecruits = async (address: string) => (await get<Recruit[]>(`/members/${address.toLowerCase()}/recruits?limit=20`)) ?? [];
+
 /** Company names for the ten tickers (plain facts, shown beside the ticker). */
 export const COMPANY: Record<string, string> = {
   NVDA: "Nvidia",

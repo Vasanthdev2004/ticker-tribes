@@ -172,3 +172,10 @@
 @media (prefers-reduced-motion: reduce) { .app-live::before { animation: none; } .app-figs > div, .tt-tick--row { transition: none; } }
 /* phone hero: the window shows its first six armies, so no row sits on the cut over the effect */
 @media (max-width: 639px) { .hero__art .ui-win__row:nth-child(n + 7) { display: none; } }
+
+/* the soldier page: the Shareholder Card image and the share buttons */
+.soldier-card { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); transition: transform .3s var(--ease, ease), box-shadow .3s var(--ease, ease); }
+.soldier-card:hover { transform: translateY(-2px); box-shadow: 0 24px 60px -24px color-mix(in oklab, var(--p-accent) 70%, transparent); }
+.soldier-share { display: grid; gap: var(--s-3); }
+.soldier-share .btn { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .soldier-card { transition: none; } }
