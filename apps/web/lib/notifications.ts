@@ -67,7 +67,7 @@ export function buildNotificationPayload(params: {
   const { streak, deepLink: _deepLink } = params;
   const streakLabel = streak > 0 ? `Streak: ${streak} day${streak !== 1 ? "s" : ""} · ` : "";
   return {
-    title: "Today's WhoCasted? round is live",
+    title: "Your army needs you today",
     body: `${streakLabel}Come back and keep it going`,
   };
 }

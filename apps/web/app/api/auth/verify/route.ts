@@ -38,8 +38,8 @@ export async function POST(req: NextRequest) {
     const isNewUser = existing.length === 0;
 
     if (isNewUser) {
-      // Check for referral — client sends referrer wallet in x-whocasted-ref header
-      const refHeader = req.headers.get("x-whocasted-ref");
+      // Check for referral — client sends referrer wallet in x-tickertribes-ref header
+      const refHeader = req.headers.get("x-tickertribes-ref");
       const refWallet =
         refHeader &&
         /^0x[0-9a-fA-F]{40}$/.test(refHeader) &&

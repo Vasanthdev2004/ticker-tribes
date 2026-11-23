@@ -21,13 +21,13 @@ export function buildShareText(params: {
   refWallet?: string;
 }): string {
   const { score, totalCorrect, streak, dayId, refWallet } = params;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://whocasted.app";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://tickertribes.app";
   const playUrl = refWallet
-    ? `${baseUrl}/play?ref=${refWallet}`
-    : `${baseUrl}/play`;
+    ? `${baseUrl}/?ref=${refWallet}`
+    : `${baseUrl}/`;
 
   const lines = [
-    `WhoCasted? Day ${dayId}`,
+    `Ticker Tribes · Day ${dayId}`,
     ``,
     `${score} points — ${totalCorrect}/10 correct`,
   ];

@@ -8,12 +8,12 @@ import { ReferralCapture } from "@/components/ReferralCapture";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "WhoCasted? — Daily Social Guessing Game",
+  title: "Ticker Tribes",
   description:
-    "Guess which Farcaster friend authored each cast. 10 rounds. 1 USDC. Daily bragging rights.",
+    "Pick your stock. Join its army. Prove it onchain. Tokenized stocks on Base, non-US only.",
   openGraph: {
-    title: "WhoCasted?",
-    description: "Can you guess who said it?",
+    title: "Ticker Tribes",
+    description: "Pick your stock. Join its army.",
     type: "website",
   },
 };

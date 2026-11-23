@@ -47,13 +47,13 @@ export function useAuth() {
       // Read referral from localStorage — set by ReferralCapture component
       const refWallet =
         typeof window !== "undefined"
-          ? localStorage.getItem("whocasted:ref") ?? undefined
+          ? localStorage.getItem("tickertribes:ref") ?? undefined
           : undefined;
 
       const verifyHeaders: Record<string, string> = {
         "Content-Type": "application/json",
       };
-      if (refWallet) verifyHeaders["x-whocasted-ref"] = refWallet;
+      if (refWallet) verifyHeaders["x-tickertribes-ref"] = refWallet;
 
       const verifyRes = await fetch("/api/auth/verify", {
         method: "POST",

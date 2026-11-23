@@ -146,16 +146,16 @@ describe("buildNotificationPayload", () => {
   it("includes streak count when streak > 0", () => {
     const { title, body } = buildNotificationPayload({
       streak: 5,
-      deepLink: "https://whocasted.app/play",
+      deepLink: "https://tickertribes.app/",
     });
-    expect(title).toBe("Today's WhoCasted? round is live");
+    expect(title).toBe("Your army needs you today");
     expect(body).toContain("Streak: 5 days");
   });
 
   it("omits streak text when streak is 0", () => {
     const { body } = buildNotificationPayload({
       streak: 0,
-      deepLink: "https://whocasted.app/play",
+      deepLink: "https://tickertribes.app/",
     });
     expect(body).not.toContain("Streak");
   });
@@ -163,7 +163,7 @@ describe("buildNotificationPayload", () => {
   it("uses singular 'day' when streak is 1", () => {
     const { body } = buildNotificationPayload({
       streak: 1,
-      deepLink: "https://whocasted.app/play",
+      deepLink: "https://tickertribes.app/",
     });
     expect(body).toContain("Streak: 1 day ·");
     expect(body).not.toContain("days");
