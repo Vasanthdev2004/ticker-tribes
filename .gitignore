@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env*.local
+.next/
+out/
+dist/
+coverage/
+.ponder/
+generated/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
