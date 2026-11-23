@@ -15,7 +15,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { users, dailyPots } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { eq, and, isNull, or, lt, sql } from "drizzle-orm";
 import { getDayId } from "@/lib/utils";
 import { shouldNotifyNow, buildNotificationPayload } from "@/lib/notifications";
@@ -32,19 +32,6 @@ export async function GET(req: NextRequest) {
 
   const nowUtc = new Date();
   const todayDayId = getDayId();
-
-  // ── 2. Read today's pot total ──────────────────────────────────────────────
-  let potUsdc = "1.00";
-  try {
-    const [pot] = await db
-      .select({ totalUsdc: dailyPots.totalUsdc })
-      .from(dailyPots)
-      .where(eq(dailyPots.dayId, todayDayId))
-      .limit(1);
-    if (pot) potUsdc = parseFloat(pot.totalUsdc).toFixed(2);
-  } catch {
-    // non-fatal — use default
-  }
 
   // ── 3. Fetch candidates: notifications_enabled = true and not yet notified today ──
   const candidates = await db
@@ -80,7 +67,6 @@ export async function GET(req: NextRequest) {
 
     const { title, body } = buildNotificationPayload({
       streak: user.currentStreak,
-      potUsdc,
       deepLink,
     });
 
