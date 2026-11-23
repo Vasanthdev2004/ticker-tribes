@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "tsx src/run.ts",
+    "pools": "tsx src/pools.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
