@@ -1,13 +1,15 @@
-import { chainlinkAbi, clPoolAbi, usdMicros, warPoolByTicker } from "@ticker-tribes/shared";
-import { and, eq, isNotNull } from "ponder";
+import { chainlinkAbi, clPoolAbi, erc20Abi, usdMicros, warPoolByTicker } from "@ticker-tribes/shared";
+import { isNotNull } from "ponder";
 import type { Context } from "ponder:registry";
-import { balance, member, registryConfig, tribe } from "ponder:schema";
+import { member, registryConfig, tribe } from "ponder:schema";
 import { BaseError, ContractFunctionRevertedError } from "viem";
 
 import { DEFAULT_MAX_PRICE_AGE, DEFAULT_MIN_USD_MICROS } from "./armies";
 import { TWAP_SECONDS, twapTick } from "./war";
 
 const TOKEN_DECIMALS = 8;
+/** balanceOf calls sent at once. */
+const BATCH = 50;
 
 type Tribe = typeof tribe.$inferSelect;
 type Member = typeof member.$inferSelect;
@@ -20,8 +22,8 @@ export interface ValuedMember {
 }
 
 /**
- * Values every enlisted member at the current block: raw balance of their army's stock x
- * Chainlink price. Active means at least the registry minimum ($1) at a price no older than `maxPriceAge`.
+ * Values every enlisted member at the current block: the wallet's raw balance of its army's stock (balanceOf)
+ * x the Chainlink price of one raw token. Active means at least the registry minimum ($1) at a price no older than `maxPriceAge`.
  *
  * RPC errors are not caught: Ponder retries, then stops, instead of marking everyone inactive.
  * Reading past blocks (backfill) needs an archive RPC.
@@ -48,19 +50,28 @@ export async function valueMembers(context: Context, now: number): Promise<{ tri
     }),
   );
 
-  const rows = await context.db.sql
-    .select({ m: member, raw: balance.raw })
-    .from(member)
-    .innerJoin(tribe, eq(tribe.id, member.tribeId))
-    .leftJoin(balance, and(eq(balance.account, member.account), eq(balance.token, tribe.token)))
-    .where(isNotNull(member.tribeId));
-
-  const members = rows.map(({ m, raw }) => {
-    const tribeId = m.tribeId!;
-    const p = prices.get(tribeId);
-    const valueUsdMicros = p ? usdMicros(raw ?? 0n, TOKEN_DECIMALS, p.price, p.decimals) : 0n;
-    return { m, tribeId, valueUsdMicros, active: !!p && valueUsdMicros >= minUsd };
-  });
+  // Balances come straight from each token, for enlisted wallets only, at this block.
+  const enlisted = await context.db.sql.select().from(member).where(isNotNull(member.tribeId));
+  const tokenOf = new Map(tribes.map((t) => [t.id, t.token]));
+  const members: ValuedMember[] = [];
+  for (let i = 0; i < enlisted.length; i += BATCH) {
+    const batch = enlisted.slice(i, i + BATCH);
+    const raws = await Promise.all(
+      batch.map((m) => {
+        const token = tokenOf.get(m.tribeId!);
+        const p = prices.get(m.tribeId!);
+        // No fresh price: the wallet cannot count today, so its balance is not needed.
+        if (!token || !p) return 0n;
+        return context.client.readContract({ abi: erc20Abi, address: token, functionName: "balanceOf", args: [m.account] });
+      }),
+    );
+    batch.forEach((m, j) => {
+      const tribeId = m.tribeId!;
+      const p = prices.get(tribeId);
+      const valueUsdMicros = p ? usdMicros(raws[j]!, TOKEN_DECIMALS, p.price, p.decimals) : 0n;
+      members.push({ m, tribeId, valueUsdMicros, active: !!p && valueUsdMicros >= minUsd });
+    });
+  }
   return { tribes, members };
 }
 

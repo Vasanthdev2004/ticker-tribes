@@ -1,21 +1,20 @@
-import { STOCK_TOKENS, tribeRegistryAbi } from "@ticker-tribes/shared";
+import { tribeRegistryAbi } from "@ticker-tribes/shared";
 import { createConfig } from "ponder";
-import { erc20Abi } from "viem";
 
 /**
- * Indexes Transfer logs of the ten Coinbase tokenized stocks (B20 precompiles) on Base.
+ * Indexes the TribeRegistry and runs a clock for the daily snapshot and the Weekend War.
+ *
+ * It does not index the stock tokens' transfers: NVDAc alone moves about 240,000 times a day. Balances are read
+ * with balanceOf for enlisted wallets only, at each snapshot (src/lib/valuation.ts).
  *
  * Environment:
- *   RPC_URL       Base mainnet RPC (defaults to publicnode; mainnet.base.org refuses eth_getLogs)
- *   START_BLOCK   first block to index (needed for a full holder history)
- *   DATABASE_URL  Postgres connection string; without it Ponder uses PGlite in .ponder/
- *   REGISTRY_ADDRESS      deployed TribeRegistry (unset: the zero address, so nothing is indexed for it)
- *   REGISTRY_START_BLOCK  block the registry was deployed at; daily snapshots count from here
- *   CLOCK_INTERVAL_BLOCKS  blocks between clock ticks (default 3000: 10 minutes at Base's 0.2-second blocks)
- *
- * B20 tokens emit standard ERC-20 Transfer events (confirmed by kill check 3, docs/kill-checks-2026-11-23.md).
+ *   RPC_URL               Base mainnet RPC (defaults to publicnode; mainnet.base.org refuses eth_getLogs).
+ *                         Use an archive RPC if the indexer may fall behind or backfill past snapshots.
+ *   DATABASE_URL          Postgres connection string; without it Ponder uses PGlite in .ponder/
+ *   REGISTRY_ADDRESS      deployed TribeRegistry (unset: the zero address, so nothing is indexed)
+ *   REGISTRY_START_BLOCK  block the registry was deployed at; indexing and the clock start here
+ *   CLOCK_INTERVAL_BLOCKS blocks between clock ticks (default 3000: 10 minutes at Base's 0.2-second blocks)
  */
-const startBlock = Number(process.env.START_BLOCK ?? 0);
 const registryAddress = (process.env.REGISTRY_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
 const registryStartBlock = process.env.REGISTRY_START_BLOCK ? Number(process.env.REGISTRY_START_BLOCK) : "latest";
 
@@ -37,13 +36,6 @@ export default createConfig({
     },
   },
   contracts: {
-    StockToken: {
-      chain: "base",
-      abi: erc20Abi,
-      address: STOCK_TOKENS.map((t) => t.address),
-      startBlock,
-      filter: { event: "Transfer", args: {} },
-    },
     TribeRegistry: {
       chain: "base",
       abi: tribeRegistryAbi,
