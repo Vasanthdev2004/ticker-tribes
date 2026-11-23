@@ -43,7 +43,7 @@ function head(o: ShellOptions): Raw {
 <meta property="og:image" content="/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#eef0f3">
+<meta name="theme-color" content="#0a0b0d">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,10 +57,10 @@ function head(o: ShellOptions): Raw {
 <link rel="stylesheet" href="/assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
-  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
-  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
-  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --p-bg: #0a0b0d; --p-surface: #14161b; --p-ink: #f4f6fa; --p-muted: #9aa1ad;
+  --p-accent: #0052ff; --p-accent-ink: #ffffff; --p-action: #0052ff; --p-action-ink: #ffffff;
+  --p-inv-bg: #f4f6fa; --p-inv-surface: #e1e3e7; --p-inv-ink: #0a0b0d; --p-inv-muted: #57595c;
+  --p-inv-accent: #0052ff; --p-inv-accent-ink: #ffffff; --p-inv-action: #0052ff; --p-inv-action-ink: #ffffff;
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
   --font-text: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -156,19 +156,25 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
 }
 
 export function shell(o: ShellOptions, main: Raw, foot: Raw): Raw {
-  return html`<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="arrow" data-motion>
+  return html`<html lang="en" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
 ${head(o)}
 <body>
 <!-- type: software
-     deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm space, buttons arrow, mark stack,
-     palette cool-grey-cobalt, type plex, radius sharp, ground sky
-     moments: pinned-chapters (#how) -->
+     deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm space, buttons pill, mark stack,
+     palette: the client's own (dark page, Base blue #0052ff, start.mjs brand), type plex, radius soft
+     effect: grain-gradient (hero frame); moments: pinned-chapters (#how), word-highlight (#weekend) -->
 ${nav(o)}
 ${main}
 ${foot}
 <script type="module" src="/assets/system.js"></script>
 <script type="module" src="/assets/motion/motion.js"></script>
 <script type="module" src="/assets/layout/layout.js"></script>
+<script>
+/* live countdowns (the war page): <span data-until="unix seconds"> shows the time left, once a second */
+(function(){var els=document.querySelectorAll('[data-until]');if(!els.length)return;function p(n){return String(n).padStart(2,'0')}
+function tick(){var now=Date.now()/1000;els.forEach(function(el){var s=Math.max(0,Math.floor(+el.dataset.until-now));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);el.textContent=(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(s%60)})}
+tick();setInterval(tick,1000)})();
+</script>
 </body>
 </html>`;
 }

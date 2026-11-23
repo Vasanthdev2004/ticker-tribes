@@ -159,11 +159,16 @@ export function warPage(d: { war: CurrentWar; wars: War[] }): Raw {
       <h1>${w ? `Weekend War ${w.label}` : "Weekend War"}</h1>
       <p class="t-lead">${
         w?.status === "live"
-          ? `Live until ${utc(w.endAt)}. Scores update every hour from onchain data.`
+          ? html`<span class="app-live">Live.</span> Scores update every hour from onchain data. Ends in <span class="app-countdown" data-until="${w.endAt}">${utc(w.endAt)}</span>`
           : w
-            ? `Final. ${w.armies[0]?.ticker ?? ""} Army won.${next ? ` The next war starts ${utc(next.startAt)}.` : ""}`
-            : `No war has started yet. The first one starts ${utc((next ?? nextWarWindow(d.war.now)).startAt)}.`
+            ? `Final. ${w.armies[0]?.ticker ?? ""} Army won.`
+            : "No war has started yet."
       }</p>
+      ${
+        w?.status !== "live"
+          ? html`<p>The next war starts ${utc((next ?? nextWarWindow(d.war.now)).startAt)}, in <span class="app-countdown" data-until="${(next ?? nextWarWindow(d.war.now)).startAt}"></span></p>`
+          : ""
+      }
     </div>
     ${
       w
