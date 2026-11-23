@@ -107,6 +107,17 @@ const rules = { window: "Friday 21:00 UTC to Monday 00:00 UTC", holderPoints: 10
 const nextStart = warStart + WEEK;
 const next = live ? null : { id: nextStart, startAt: nextStart, endAt: nextStart + 51 * 3600, label: new Date((nextStart - 21 * 3600) * 1000).toISOString().slice(0, 10) };
 
+// Hourly scorings from the baseline to now (or the end), each army moving towards its final score.
+const lastAt = live ? now - 900 : warEnd + 480;
+const timeline = [];
+for (let at = warStart + 420, k = 0; at <= lastAt; at += 3600, k++) {
+  const f = Math.min(1, (at - warStart) / (lastAt - warStart));
+  const pts = warArmies.map((a, i) => ({ tribeId: a.tribeId, score: Math.round(a.score * f + Math.sin(k / 3 + i) * 40 * f * (1 - f)), active: a.active }));
+  [...pts].sort((x, y) => y.score - x.score || x.tribeId - y.tribeId).forEach((p, r) => timeline.push({ at, ...p, rank: r + 1 }));
+}
+const soldiers = TICKERS.flatMap((_, t) => members(t + 1).slice(0, 3 + (t % 3)).map((m, i) => ({ ...m, account: `0x${(t * 16 + i + 1).toString(16).padStart(40, "0")}`, recruitCount: Math.max(0, m.recruitCount + ((t * 7) % 11) - 2 * i), currentStreak: Math.max(0, m.currentStreak - (t % 4)) })))
+  .sort((a, b) => b.recruitCount - a.recruitCount || b.currentStreak - a.currentStreak);
+
 const routes = [
   [/^\/armies$/, () => armies],
   [/^\/armies\/(\d+)$/, (m) => armies.find((a) => a.id === Number(m[1])) ?? null],
@@ -117,6 +128,8 @@ const routes = [
   [/^\/activity$/, () => activity],
   [/^\/stats$/, () => ({ everEnlisted: 251, enlisted: 236, active: 211, recruited: 74, recruiters: 39, defections: 12 })],
   [/^\/wars$/, () => [war]],
+  [/^\/wars\/(\d+)\/timeline$/, (m) => (Number(m[1]) === war.id ? timeline : [])],
+  [/^\/soldiers$/, () => soldiers],
   [/^\/wars\/current$/, () => ({ now, war: { ...war, armies: warArmies, rules }, next, rules })],
   [/^\/wars\/(\d+)$/, (m) => (Number(m[1]) === war.id ? { ...war, armies: warArmies, rules } : null)],
 ];

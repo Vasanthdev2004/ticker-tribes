@@ -144,6 +144,28 @@ export const getMembers = async (armyId: number, sort: "streak" | "value" | "rec
 export const getGenerals = async (armyId: number) =>
   (await get<{ account: string; recruitCount: number; currentStreak: number }[]>(`/armies/${armyId}/generals?limit=5`)) ?? [];
 
+/** One enlisted soldier, for the ranks board (indexer /soldiers). */
+export interface SoldierRow {
+  account: string;
+  tribeId: number;
+  active: boolean;
+  currentStreak: number;
+  longestStreak: number;
+  recruitCount: number;
+  firstEnlistedAt: number;
+}
+export const getSoldiers = async (limit = 100) => (await get<SoldierRow[]>(`/soldiers?limit=${limit}`)) ?? [];
+
+/** One army's score at one scoring of a war (indexer /wars/:id/timeline). */
+export interface ScorePoint {
+  at: number;
+  tribeId: number;
+  score: number;
+  rank: number;
+  active: number;
+}
+export const getTimeline = async (warId: number) => (await get<ScorePoint[]>(`/wars/${warId}/timeline`)) ?? [];
+
 export interface Snapshot {
   day: number;
   tribeId: number;
