@@ -2,7 +2,10 @@
    ui/base.css); this file only styles what sits inside a visual, the app-frame recipe, and the data pages. */
 
 /* ── inside visuals: shared small pieces ─────────────────────────────────────────────────────────── */
-.ui { --fx-accent: var(--p-accent); --ui-font: var(--font-text); --ui-mono: var(--font-mono); }
+:root { --tt-neg-bg: color-mix(in oklab, #ff5a47 22%, #111318); --tt-neg-ink: #ff9486; --tt-glow: color-mix(in oklab, var(--p-accent) 55%, #0a0b0d); --tt-stage: #0e1014; }
+.ui { --fx-accent: #4d82ff; --fx-accent-ink: #ffffff; --ui-font: var(--font-text); --ui-mono: var(--font-mono); }
+/* the blue stage behind a UI card: Base blue with one soft light, clearly lighter than the card on it */
+:root { --tt-lit: radial-gradient(80% 70% at 15% 10%, #3d7bff, transparent 70%), radial-gradient(70% 60% at 95% 100%, #0a3fd6, transparent 70%), #0052ff; }
 .tt-tick { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0; }
 .tt-tick--lg { width: 40px; height: 40px; font-size: 13px; }
 .tt-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--u-tint, #e2e5fb); color: var(--u-accent-text, #1f2de6); }
@@ -11,26 +14,25 @@
 
 /* the hero: the lit ground of the art frame and the small score card over the window */
 .hero__art { background:
-    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface, #dfe6f3) 80%, white), transparent 70%),
-    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg, #d5def0) 80%, var(--p-accent)), transparent 70%),
-    var(--ground-bg, #d9e1f1); }
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--p-accent) 26%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, var(--tt-glow), transparent 70%),
+    var(--tt-stage); }
 .hero__art > .ly-piece--main .ui-win { width: 100%; }
 .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
 .hero__proof { font-size: var(--t-small); color: var(--ink); }
-.tt-note { background: #fff; color: #16181a; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text);
-  box-shadow: 0 1px 2px rgb(11 12 14 / .08), 0 12px 32px -12px rgb(11 12 14 / .28); }
+.tt-note { background: var(--u-bg); color: var(--u-ink); border: 1px solid var(--u-border); border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); box-shadow: var(--u-shadow); }
 .tt-note h5 { margin: 0 0 4px; font: 500 14px/1.3 var(--font-text); }
 .tt-note__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tt-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.tt-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: var(--u-text-2); border-top: 1px solid var(--u-line); }
 .tt-note__line:first-of-type { border-top: 0; }
-.tt-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e2e5fb; color: #1f2de6; font-style: normal; font-size: 13px; font-weight: 500; }
-.tt-note__line i.warn { background: #fbe6e3; color: #a3271b; }
-.tt-note__line b { font-weight: 500; color: #16181a; }
+.tt-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--u-tint-2); color: var(--u-accent-text); font-style: normal; font-size: 13px; font-weight: 500; }
+.tt-note__line i.warn { background: var(--tt-neg-bg); color: var(--tt-neg-ink); }
+.tt-note__line b { font-weight: 500; color: var(--u-ink); }
 
 /* the nav's menu card */
-.tt-menu-panel { display: grid; align-content: center; justify-items: start; gap: 4px; padding: 0 var(--s-5); background: var(--p-inv-bg); color: var(--p-inv-ink); }
+.tt-menu-panel { display: grid; align-content: center; justify-items: start; gap: 4px; padding: 0 var(--s-5); background: var(--p-accent); color: #fff; }
 .tt-menu-panel__big { font: 500 40px/1 var(--font-display); letter-spacing: -0.03em; }
-.tt-menu-panel__small { font-size: var(--t-small); color: var(--p-inv-muted); }
+.tt-menu-panel__small { font-size: var(--t-small); color: rgb(255 255 255 / .82); }
 
 /* ── app-frame (sections-library.md): the list beside the open army in one window ──────────────── */
 .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
@@ -73,7 +75,7 @@
 
 /* the three step pictures of "How an army works" */
 .tt-fig { display: grid; place-items: center; padding: var(--s-6); border-radius: var(--r-lg); background:
-    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface, #dfe6f3) 80%, white), transparent 70%), var(--ground-bg, #d9e1f1); }
+    var(--tt-lit); }
 .tt-check, .tt-week, .tt-war { width: min(100%, 400px); padding: 16px 18px; font: 400 13px/1.4 var(--font-text); color: var(--u-ink); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
 .tt-check__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; }
 .tt-check__head b { font-size: 14px; font-weight: 500; }
@@ -88,10 +90,11 @@
 .tt-week__days small { font-size: 12px; }
 .tt-week__days b { font: 500 16px/1 var(--font-mono); }
 .tt-week__days .is-on { background: var(--u-tint); color: var(--u-accent-text); }
-.tt-week__days .is-off { background: #fbe6e3; color: #a3271b; }
+.tt-week__days .is-off { background: var(--tt-neg-bg); color: var(--tt-neg-ink); }
 
 /* the Weekend War score sheet */
-.tt-warframe { display: grid; place-items: center; padding: var(--s-6); }
+.tt-warframe { display: grid; place-items: center; padding: var(--s-6); background:
+    var(--tt-lit); }
 .tt-war { width: min(100%, 520px); padding: 20px 24px; font-size: 14px; }
 .tt-war__cols, .tt-war__row { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
 .tt-war__cols { padding: 6px 0; font-size: 12px; color: var(--u-muted); }
@@ -109,7 +112,8 @@
 .tt-pick__name { font-size: var(--t-card); font-weight: 500; }
 .tt-pick__name small { display: block; font-size: var(--t-small); font-weight: 400; color: var(--muted); }
 .tt-pick__n { font-variant-numeric: tabular-nums; }
-.tt-tick--row { display: inline-grid; place-items: center; height: 32px; border-radius: var(--r-sm); background: var(--p-ink); color: var(--p-bg); font-size: 13px; }
+.tt-tick--row { display: inline-grid; place-items: center; height: 32px; border-radius: var(--r-sm); background: var(--p-accent); color: #fff; font-size: 13px; transition: transform .25s var(--ease, ease), box-shadow .25s var(--ease, ease); }
+.tt-pick__link:hover .tt-tick--row { transform: translateX(4px); box-shadow: 0 0 0 4px color-mix(in oklab, var(--p-accent) 30%, transparent); }
 .tt-pick__link:hover .tt-pick__name, .tt-pick__link:focus-visible .tt-pick__name { text-decoration: underline; text-underline-offset: 4px; }
 .tt-pick__link:hover .tt-pick__name small { text-decoration: none; display: block; }
 @media (max-width: 1279px) { .tt-war__row:nth-of-type(n + 6) { display: none; } .tt-warframe { padding: var(--s-5); } }
@@ -149,8 +153,22 @@
 .app-table .mono, .mono { font-family: var(--font-mono); font-size: var(--t-small); }
 .app-table tr.is-win td { font-weight: 500; }
 .app-empty { margin: 0; padding: var(--s-5) 0; color: var(--muted); border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
-.app-footer { padding: var(--s-7) 0; background: var(--p-inv-bg); color: var(--p-inv-muted); font-size: var(--t-small); }
+.app-footer { padding: var(--s-7) 0; background: #050607; border-top: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); color: var(--p-muted); font-size: var(--t-small); }
 .app-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); justify-content: space-between; }
-.app-footer a { color: var(--p-inv-ink); }
+.app-footer a { color: var(--p-ink); }
 @media (max-width: 1023px) { .app-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .app-table .hide-sm { display: none; } .app-figs { gap: var(--s-3); } .app-figs > div { padding: var(--s-4); } }
+
+/* data pages: stat tiles lift and light on hover; table rows mark the row under the pointer; the countdown */
+.app-figs > div { border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); transition: transform .25s var(--ease, ease), border-color .25s var(--ease, ease), background .25s var(--ease, ease); }
+.app-figs > div:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--p-accent) 70%, transparent); background: color-mix(in oklab, var(--p-accent) 10%, var(--p-surface)); }
+.app-table tbody tr { transition: background .18s var(--ease, ease); }
+.app-table tbody tr:hover { background: color-mix(in oklab, var(--p-accent) 9%, transparent); }
+.app-table tr.is-win td:first-child { box-shadow: inset 3px 0 0 var(--p-accent); padding-left: var(--s-3); }
+.app-countdown { font: var(--display-weight) var(--t-h3)/1 var(--font-mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--p-ink); }
+.app-live { display: inline-flex; align-items: center; gap: var(--s-2); }
+.app-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fd47a; box-shadow: 0 0 0 0 rgb(47 212 122 / .6); animation: tt-pulse 1.8s ease-out infinite; }
+@keyframes tt-pulse { to { box-shadow: 0 0 0 10px rgb(47 212 122 / 0); } }
+@media (prefers-reduced-motion: reduce) { .app-live::before { animation: none; } .app-figs > div, .tt-tick--row { transition: none; } }
+/* phone hero: the window shows its first six armies, so no row sits on the cut over the effect */
+@media (max-width: 639px) { .hero__art .ui-win__row:nth-child(n + 7) { display: none; } }

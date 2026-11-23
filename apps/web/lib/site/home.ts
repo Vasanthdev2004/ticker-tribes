@@ -35,7 +35,8 @@ const OPTIONS: ShellOptions = {
   head: raw(`<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="/assets/moments/moments.js">
 <link rel="modulepreload" href="/assets/moments/lib.js">
-<link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js">`),
+<link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js">
+<link rel="modulepreload" href="/assets/moments/word-highlight/moment.js">`),
 };
 
 const holders = (n: number) => `${n} active`;
@@ -84,9 +85,9 @@ function hero(d: HomeData, ranked: Army[]): Raw {
         <div class="btn-row"><a class="btn btn--primary" href="#join">${MAIN_ACTION}${arrow()}</a><a class="btn btn--secondary" href="#war">See the war rules</a></div>
         <p class="hero__proof">${proof}</p>
       </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="The Ticker Tribes army leaderboard: ten stock armies ranked by active holders, and the Weekend War scoring">
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-palette='{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}' data-fx-seed="7" role="img" aria-label="The Ticker Tribes army leaderboard: ten stock armies ranked by active holders, and the Weekend War scoring">
         <div class="ly-piece ly-piece--main" aria-hidden="true">${armiesWindow(ranked, w)}</div>
-        <div class="ly-piece ly-piece--note tt-note" aria-hidden="true" data-ly-steps="700">
+        <div class="ly-piece ly-piece--note ui tt-note" aria-hidden="true" data-ly-steps="700">
           <div class="tt-note__row"><h5>Weekend War score</h5><span class="tt-chip" data-step data-step-at="4">${w.war?.status === "live" ? "Live" : "Fri 21:00 UTC"}</span></div>
           <div class="tt-note__line" data-step><i>+</i><span><b>100 points</b> per holder gained</span></div>
           <div class="tt-note__line" data-step><i class="warn">−</i><span><b>100 points</b> per holder lost</span></div>
@@ -221,6 +222,16 @@ function how(): Raw {
   </section>`;
 }
 
+/** One statement in its own screen; the words turn to ink as it crosses the middle (the page's second moment). */
+function statement(): Raw {
+  return html`<section class="section statement" id="weekend" data-moment="word-highlight" aria-label="The weekend">
+    <div class="wrap">
+      <p class="t-label">The weekend</p>
+      <p class="mo-wh__text">Wall Street closes at 21:00 UTC on Friday. Tokenized stocks on Base keep trading, so for 51 hours every stock army fights for <strong>new holders</strong>.</p>
+    </div>
+  </section>`;
+}
+
 function war(d: HomeData): Raw {
   const w = d.war;
   const next = w.next ?? nextWarWindow(w.now);
@@ -320,6 +331,7 @@ export function homePage(d: HomeData): Raw {
   ${hero(d, ranked)}
   ${product(d, ranked)}
   ${how()}
+  ${statement()}
   ${war(d)}
   ${questions()}
   ${join(ranked, d)}
