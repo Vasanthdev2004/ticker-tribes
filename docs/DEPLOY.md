@@ -57,7 +57,14 @@ Give the service a public domain. Check `https://<indexer>/ready` (200) and `htt
 
 ## 4. Web
 
-Vercel, root directory `apps/web`. Environment:
+Vercel project `ticker-tribes` (team "Vasanth T's projects", Hobby), root directory `apps/web`, live at https://ticker-tribes.vercel.app. The build needs no secrets. Deploy from the repo root (the CLI uploads the whole workspace; `.vercelignore` trims it):
+
+```bash
+vercel deploy --prod            # from the repo root, linked to the project
+printf "https://<indexer>" | vercel env add INDEXER_URL production
+```
+
+`NEXT_PUBLIC_*` values are built into the pages, so redeploy after changing one. Set already: `NEXT_PUBLIC_APP_URL`, `SESSION_SECRET`, `CRON_SECRET`. Environment:
 
 | Variable | Value |
 | --- | --- |
