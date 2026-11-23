@@ -7,7 +7,8 @@
 # snapshots and Weekend War #1 (Fri 21:00 UTC to Mon 00:00 UTC), with a join, a sale and a +5% NVDA price move
 # during the war, and checks the API (scripts/e2e-check.mjs).
 #
-# Needs foundry (anvil, forge, cast) on PATH, and pnpm install done.
+# Needs foundry (anvil, forge, cast) on PATH, and pnpm install done. Set E2E_THEN to run a command against the
+# indexer before it stops (see the end of this file).
 #   pnpm --filter indexer e2e
 set -euo pipefail
 
@@ -145,3 +146,7 @@ tick_at 2026-11-30T00:10:00Z                                       # daily + fin
 echo "== checks"
 WAR_ID=$(utc 2026-11-27T21:00:00Z) A1="$A1" A2="$A2" A3="$A3" A4="$A4" A5="$A5" A6="$A6" API="$API" \
   node "$HERE/e2e-check.mjs"
+
+# Optional: run something against the indexer before it shuts down, e.g. the bot preview:
+#   E2E_THEN='pnpm --filter bot preview' pnpm --filter indexer e2e
+if [ -n "${E2E_THEN:-}" ]; then INDEXER_URL="$API" bash -c "$E2E_THEN $A1 NVDA"; fi
