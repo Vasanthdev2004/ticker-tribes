@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
 
-if (!process.env.SESSION_SECRET) {
-  throw new Error("SESSION_SECRET is not set");
+/** Read on use, so the build needs no SESSION_SECRET; signing in does. */
+function password(): string {
+  if (!process.env.SESSION_SECRET) throw new Error("SESSION_SECRET is not set");
+  return process.env.SESSION_SECRET;
 }
 
 const SESSION_OPTIONS = {
-  password: process.env.SESSION_SECRET,
   cookieName: "tickertribes-session",
   cookieOptions: {
     httpOnly: true,
@@ -26,14 +27,14 @@ export async function getSession(): Promise<SessionData> {
   const encrypted = cookieStore.get(SESSION_OPTIONS.cookieName)?.value;
   if (!encrypted) return {};
   const data = await unsealData<SessionData>(encrypted, {
-    password: SESSION_OPTIONS.password,
+    password: password(),
   });
   return data;
 }
 
 export async function setSession(data: SessionData) {
   const encrypted = await sealData(data, {
-    password: SESSION_OPTIONS.password,
+    password: password(),
   });
   const cookieStore = cookies();
   cookieStore.set(SESSION_OPTIONS.cookieName, encrypted, {
