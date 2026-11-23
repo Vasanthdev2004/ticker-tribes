@@ -1,0 +1,86 @@
+# Deploy
+
+Order matters: registry, then indexer, then web, then bot. Everything before step 2 is free and read-only.
+
+Secrets (the deploy key, the bot token, API keys) go into your own terminal or your host's settings. Never into a file in this repo, a chat, or a commit.
+
+## 1. Check first (read-only)
+
+```bash
+cd contracts && forge build && forge test && cd ..
+pnpm --filter kill-checks pools      # the ten price pools
+pnpm --filter kill-checks enlist     # buy-and-enlist for all ten armies, simulated on real Base
+pnpm --filter deploy registry --from 0xYourDeployWallet   # the deploy itself, simulated
+```
+
+The last command prints the address the registry will get, the gas (about 2.6M in 11 transactions, roughly 0.0002 ETH) and the deployer's balance.
+
+## 2. Deploy the registry (you, in your own terminal)
+
+Use a fresh wallet holding about 0.001 ETH on Base. This sends real transactions and cannot be undone.
+
+```bash
+# PowerShell
+$env:PRIVATE_KEY = "0x..."          # the deploy wallet; this terminal only
+$env:OWNER_ADDRESS = "0x..."        # optional: the final owner (a Safe is best)
+pnpm --filter deploy registry --broadcast
+Remove-Item Env:PRIVATE_KEY
+```
+
+It simulates again, sends the deploy and ten `addTribe` transactions, checks that the registry has ten armies, and writes `deployments.base.json` (address and block: public, commit it). With `OWNER_ADDRESS` set, that owner must then call `acceptOwnership()` on the registry.
+
+It prints the lines you need below:
+
+```
+REGISTRY_ADDRESS=0x...
+REGISTRY_START_BLOCK=...
+NEXT_PUBLIC_REGISTRY_ADDRESS=0x...
+```
+
+Optional, with a Basescan API key: the `forge verify-contract` command it prints publishes the source on Basescan.
+
+## 3. Indexer
+
+Any host that runs a Docker image next to Postgres (Railway, Render, Fly). On Railway: new project, add PostgreSQL, add a service from this GitHub repo with Dockerfile path `apps/indexer/Dockerfile`, then set:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | the Postgres connection string (on Railway: `${{Postgres.DATABASE_URL}}`) |
+| `DATABASE_SCHEMA` | `tribes_1` (use a new name whenever the indexing code or schema changes) |
+| `RPC_URL` | a Base mainnet RPC with your own key (Alchemy, QuickNode, CDP). Archive access is needed only if the indexer falls far behind |
+| `REGISTRY_ADDRESS` | from step 2 |
+| `REGISTRY_START_BLOCK` | from step 2 |
+
+Give the service a public domain. Check `https://<indexer>/ready` (200) and `https://<indexer>/armies` (ten armies). Locally: `docker build -f apps/indexer/Dockerfile -t tribes-indexer . && docker run -p 42069:42069 -e DATABASE_SCHEMA=dev tribes-indexer`.
+
+**Before the first Weekend War** the indexer must be running by Friday 21:00 UTC: it takes the war's starting snapshot at the first clock tick after that.
+
+## 4. Web
+
+Vercel, root directory `apps/web`. Environment:
+
+| Variable | Value |
+| --- | --- |
+| `INDEXER_URL` | the indexer's public URL |
+| `NEXT_PUBLIC_REGISTRY_ADDRESS` | from step 2 |
+| `NEXT_PUBLIC_APP_URL` | the site's own URL (share images use it) |
+| `SESSION_SECRET` | 64 random hex characters |
+| `DATABASE_URL` | a Postgres database for the sign-in tables (Neon) |
+| `NEYNAR_API_KEY` | a Neynar key |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | a WalletConnect project id |
+
+Then check: `/` shows ten armies, `/account?army=NVDA` offers the buy, `/card/<any wallet>` returns an image.
+
+## 5. One real buy (you)
+
+Open `/account?army=NVDA`, connect, buy $5 and enlist. Do it once with a Base app or Coinbase smart wallet (one confirmation) and once with MetaMask (three). The site, the indexer's `/activity` and Basescan should all show the enlistment within about ten minutes. Team wallets count as team: do not use them to pad numbers.
+
+## 6. Bot
+
+Create the bot with @BotFather. Deploy `apps/bot/Dockerfile` as a second service with a persistent disk mounted at `/data`, and set `BOT_TOKEN`, `INDEXER_URL`, `APP_URL`, and optionally `REPORT_CHAT_ID`. Run one instance only. To see every message before it posts: `INDEXER_URL=https://<indexer> pnpm --filter bot preview`.
+
+## If something is wrong
+
+- **Wrong feed, or an army must stop taking members:** the owner calls `setTribe(id, feed, open)`.
+- **A bug in the registry:** it holds no funds, so deploy a new one, point the indexer (new `DATABASE_SCHEMA`) and the web app at it, and say so publicly.
+- **Indexer stopped:** it stops, rather than guess, when the RPC fails during a snapshot. Fix the RPC and restart; it resumes where it stopped.

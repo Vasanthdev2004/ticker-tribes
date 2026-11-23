@@ -12,11 +12,12 @@ Tokenized stocks on Base become sports teams: you join a stock's army by holding
 | Path | What |
 | --- | --- |
 | `contracts/` | Foundry. `TribeRegistry.sol` (armies, enlist/defect/leave, $1 check on chain). Imported badge contract. |
-| `apps/indexer/` | Ponder 0.17. Stock transfers, registry events, daily snapshot (active status, streaks, recruit credit), Hono API. |
+| `apps/indexer/` | Ponder 0.17. Registry events, a clock for the daily snapshot (balanceOf for enlisted wallets, streaks, recruit credit) and the Weekend War, Hono API. Stock transfers are not indexed. |
 | `apps/web/` | Next.js 14 app (imported from our WhoCasted project, renamed). SIWE, Farcaster, Drizzle/Postgres. |
 | `packages/shared/` | Token addresses and feeds, raw/UI/dollar maths, ABIs. Use it; never hard-code addresses elsewhere. |
 | `apps/bot/` | Telegram bot (grammY). Reads the indexer API; daily war reports, war posts, groups adopt armies. |
 | `tools/kill-checks/` | Read-only checks against Base mainnet. |
+| `tools/deploy/` | Deploys TribeRegistry: dry run on a real node, then send. Steps in `docs/DEPLOY.md`. |
 | `docs/` | Plan and kill-check results. |
 
 ## Commands
@@ -80,7 +81,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 
 | Area | Owner | Status |
 | --- | --- | --- |
-| `contracts/` TribeRegistry | claude | done, not deployed |
+| `contracts/` TribeRegistry | claude | done; deploy with `tools/deploy` (a team member holds the key) |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
 | `apps/web/` site pages: home, `/army/[ticker]`, `/war`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
 | `apps/web/` buy-and-enlist flow at `/account?army=TICKER` (`components/enlist/EnlistFlow.tsx`, calls from `packages/shared/src/enlist.ts`) | claude | built; simulated on real Base, not yet run with a real wallet |
