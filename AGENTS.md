@@ -31,6 +31,7 @@ pnpm --filter indexer e2e            # anvil end-to-end run of registry + indexe
 pnpm --filter web dev
 cd contracts && forge build && forge test
 pnpm --filter @ticker-tribes/shared gen:abi   # after changing TribeRegistry.sol
+pnpm --filter kill-checks enlist              # simulate buy-and-enlist for all ten armies on real Base (read-only)
 ```
 
 Before you say something works, run the typecheck and tests for what you touched, and say which ones you ran.
@@ -81,6 +82,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `contracts/` TribeRegistry | claude | done, not deployed |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
 | `apps/web/` site pages: home, `/army/[ticker]`, `/war`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
-| `apps/web/` buy-and-enlist flow at `/account?army=TICKER`, Shareholder Card share image | codex | not started |
+| `apps/web/` buy-and-enlist flow at `/account?army=TICKER` (`components/enlist/EnlistFlow.tsx`, calls from `packages/shared/src/enlist.ts`) | claude | built; simulated on real Base, not yet run with a real wallet |
+| `apps/web/` Shareholder Card share image | codex | not started |
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
 | Telegram bot (`apps/bot/`) | claude | done, needs a BotFather token |
