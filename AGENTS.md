@@ -1,0 +1,66 @@
+# AGENTS.md
+
+Instructions for coding agents (Codex, Claude Code, others) and humans working on Ticker Tribes. `CLAUDE.md` imports this file, so there is one source of truth.
+
+## What this is
+
+Ticker Tribes, our entry for Base "Stocks Maxxing Season" (Meme and Community Economies track). Deadline **Dec 5, 2026, 23:59 UTC**.
+Tokenized stocks on Base become sports teams: you join a stock's army by holding at least $1 of it, keep a daily hold streak, recruit friends, and fight in the Weekend War. Full plan: `docs/PLAN.md`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `contracts/` | Foundry. `TribeRegistry.sol` (armies, enlist/defect/leave, $1 check on chain). Imported badge contract. |
+| `apps/indexer/` | Ponder 0.17. Stock transfers, registry events, daily snapshot (active status, streaks, recruit credit), Hono API. |
+| `apps/web/` | Next.js 14 app (imported from our WhoCasted project, renamed). SIWE, Farcaster, Drizzle/Postgres. |
+| `packages/shared/` | Token addresses and feeds, raw/UI/dollar maths, ABIs. Use it; never hard-code addresses elsewhere. |
+| `tools/kill-checks/` | Read-only checks against Base mainnet. |
+| `docs/` | Plan and kill-check results. |
+
+## Commands
+
+Node 24, pnpm 12 (workspace). Foundry for `contracts/` (on Windows it lives in `~/.foundry/bin`; add it to PATH).
+
+```bash
+pnpm install
+pnpm typecheck                       # all packages
+pnpm test                            # all packages
+pnpm --filter indexer e2e            # anvil end-to-end run of registry + indexer (needs foundry)
+pnpm --filter web dev
+cd contracts && forge build && forge test
+pnpm --filter @ticker-tribes/shared gen:abi   # after changing TribeRegistry.sol
+```
+
+Before you say something works, run the typecheck and tests for what you touched, and say which ones you ran.
+
+## Facts that are easy to get wrong
+
+- The ten stocks (NVDA, META, AAPL, GOOGL, AMZN, MSFT, MSTR, SNDK, SPCX, TSLA) are **B20 precompiles** at `0xb200…` addresses, 8 decimals. Addresses and Chainlink feeds are in `packages/shared/src/tokens.ts`.
+- **Raw balances never change for splits or dividends.** A UI multiplier (WAD, 1e18) does. Value = raw × multiplier / 1e18 × price. SNDK has an 8× multiplier. Use `packages/shared/src/amounts.ts`.
+- Chainlink stock feeds have 8 decimals and do not move on weekends or holidays, so "fresh" means up to 4 days old.
+- Foundry's local EVM cannot run B20 precompiles. Fork tests skip; use the `RegistryProbe` `eth_call` check (`contracts/README.md`) or the anvil e2e with mocks.
+- `mainnet.base.org` refuses `eth_getLogs`. Use `https://base-rpc.publicnode.com` for development.
+
+## Rules (from the competition, not optional)
+
+- **Honest history.** No backdated, padded or fake commits. One commit per real change, message says what it does. Imported code is labelled with its source repo and commit.
+- **No fake traction.** No scripted wallets, self-recruiting or bot activity anywhere, including tests against mainnet.
+- **No secrets in git.** `.env*` files stay local (`.env.example` only). Private keys only through environment variables.
+- **Agents never move real funds.** No swaps, buys, transfers or mainnet deploys from an agent. The team does those by hand.
+- Keep the reuse disclosure in `README.md` accurate when you import code.
+
+## Working together (several agents at once)
+
+- Do not push to `main` directly. Branch as `codex/<topic>` or `claude/<topic>`, open a PR, and make sure typecheck and tests pass.
+- Claim an area in the table below before starting, in the same PR or a tiny one, so two agents never edit the same files.
+- Small PRs. Rebase on `main` before opening.
+- If you change a shared contract (ABI, API route shape, DB schema, `packages/shared`), say so at the top of the PR. Other areas depend on it.
+
+| Area | Owner | Status |
+| --- | --- | --- |
+| `contracts/` TribeRegistry | claude | done, not deployed |
+| `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
+| `apps/web/` army pages, buy-and-enlist, Shareholder Card | unclaimed | |
+| Weekend War scoring | unclaimed | |
+| Telegram bot | unclaimed | |
