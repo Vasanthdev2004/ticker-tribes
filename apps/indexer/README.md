@@ -36,6 +36,8 @@ pnpm e2e                     # local end-to-end run on anvil (needs foundry on P
 | `GET /stats` | Totals for the stats page |
 | `GET /wars` | Weekend Wars, newest first |
 | `GET /wars/current` | The running (or last) war with ranked armies, the next start time and the rules |
+| `GET /wars/:id/timeline` | Every scoring of one war, one point per army, for the chart |
+| `GET /soldiers?limit=100` | Enlisted soldiers across armies, most recruits then longest streak first |
 | `GET /wars/:id` | One war (id = unix time of its Friday 21:00 UTC start) with ranked armies |
 
 Dollar values are in 1e-6 USD (USDC units) as decimal strings.

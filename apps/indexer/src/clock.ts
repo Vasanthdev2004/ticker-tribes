@@ -1,7 +1,7 @@
 import { warPoolByTicker } from "@ticker-tribes/shared";
 import { eq } from "ponder";
 import { type Context, ponder } from "ponder:registry";
-import { clockState, member, snapshot, tribe, war, warArmy, warEntry } from "ponder:schema";
+import { clockState, member, snapshot, tribe, war, warArmy, warEntry, warScore as warScoreTable } from "ponder:schema";
 
 import { dayOf, nextStreak, recruitCreditDue } from "./lib/armies";
 import { type ValuedMember, poolTwapTick, valueMembers } from "./lib/valuation";
@@ -127,6 +127,7 @@ async function startWar(context: Context, w: WarWindow, tribes: Tribe[], members
     }),
   );
   await context.db.insert(warArmy).values(rows.map((r) => ({ warId: w.id, ...r })));
+  await recordScores(context, w.id, now, rows);
 }
 
 /** Live or final score: holders gained and lost since the baseline, plus the pool price move. */
@@ -173,9 +174,24 @@ async function scoreWar(
       .values({ warId: w.id, tribeId, ...rest })
       .onConflictDoUpdate(rest);
   }
+  await recordScores(context, w.id, now, ranked);
   await context.db.update(war, { id: w.id }).set({
     scoredAt: now,
     status: final ? "final" : "live",
     winnerTribeId: final ? (ranked[0]?.tribeId ?? null) : null,
   });
+}
+
+/** Appends one point per army to the war's score timeline. */
+async function recordScores(
+  context: Context,
+  warId: number,
+  at: number,
+  rows: { tribeId: number; score: number; rank: number; active: number }[],
+) {
+  if (rows.length === 0) return;
+  await context.db
+    .insert(warScoreTable)
+    .values(rows.map((r) => ({ warId, at, tribeId: r.tribeId, score: r.score, rank: r.rank, active: r.active })))
+    .onConflictDoNothing();
 }

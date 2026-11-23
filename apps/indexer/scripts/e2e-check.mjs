@@ -50,6 +50,12 @@ const row = (ticker) => {
 expect("TSLA [rank, score, startActive, active, gained, lost, bps]", row("TSLA"), [1, 100, 0, 1, 1, 0, 0]);
 expect("NVDA [rank, score, startActive, active, gained, lost, bps]", row("NVDA"), [2, -50, 3, 2, 0, 1, 500]);
 expect("war list", (await get("/wars")).map((w) => w.id), [Number(WAR_ID)]);
+const timeline = await get(`/wars/${WAR_ID}/timeline`);
+const at = [...new Set(timeline.map((p) => p.at))];
+expect("timeline starts at zero for every army", timeline.filter((p) => p.at === at[0]).every((p) => p.score === 0), true);
+expect("timeline ends at the final scores", timeline.filter((p) => p.at === at.at(-1)).map((p) => [p.tribeId, p.score]).sort((a, b) => a[0] - b[0]).slice(0, 2), [[1, -50], [2, 100]]);
+const soldiers = await get("/soldiers");
+expect("soldiers: enlisted only, most recruits first", [soldiers.length, soldiers[0].account], [5, lc(A1)]);
 
 if (failed) {
   console.error(`${failed} check(s) failed`);
