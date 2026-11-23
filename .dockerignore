@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+.git
+**/.next
+**/.ponder
+**/generated
+contracts/out
+contracts/cache
+contracts/lib
+**/.taste-skill
+**/shots
+**/.env
+**/.env.*
+!**/.env.example
+data
