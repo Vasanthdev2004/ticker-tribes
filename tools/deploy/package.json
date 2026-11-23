@@ -1,0 +1,19 @@
+{
+  "name": "deploy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "registry": "tsx src/registry.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ticker-tribes/shared": "workspace:*",
+    "viem": "2.56.9"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  }
+}

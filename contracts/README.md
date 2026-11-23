@@ -49,12 +49,14 @@ An earlier version multiplied by the UI multiplier and overvalued SNDKc holders 
 
 ## Deploy
 
+Forge's script runner cannot deploy the registry: it simulates on a local EVM first, and that EVM cannot run the B20 stock tokens `addTribe` reads. Use the deploy tool, which simulates against a real Base node and then sends:
+
 ```bash
-export PRIVATE_KEY=...        # fresh deploy wallet; never commit it
-export OWNER_ADDRESS=...      # final owner, ideally a Safe
-forge script script/DeployTribeRegistry.s.sol --rpc-url base --broadcast --verify -vvvv
+forge build
+pnpm --filter deploy registry --from 0xYourDeployWallet        # dry run, read-only
+PRIVATE_KEY=0x... pnpm --filter deploy registry --broadcast    # deploy; see docs/DEPLOY.md
 ```
 
-The script deploys on Base mainnet only, adds the ten armies (addresses match `packages/shared/src/tokens.ts`) and starts the two-step ownership transfer; the owner then calls `acceptOwnership()`.
+It adds the ten armies (addresses from `packages/shared/src/tokens.ts`) and, with `OWNER_ADDRESS`, starts the two-step ownership transfer; that owner then calls `acceptOwnership()`.
 
 `script/Deploy.s.sol` deploys the imported badges contract.
