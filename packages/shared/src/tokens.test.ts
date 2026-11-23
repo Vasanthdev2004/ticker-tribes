@@ -14,6 +14,13 @@ describe("STOCK_TOKENS", () => {
     }
   });
 
+  it("has a lowercase Chainlink feed for every token", () => {
+    for (const t of STOCK_TOKENS) {
+      expect(t.chainlinkFeed).toMatch(/^0x[0-9a-f]{40}$/);
+    }
+    expect(new Set(STOCK_TOKENS.map((t) => t.chainlinkFeed)).size).toBe(10);
+  });
+
   it("looks tokens up by any-case address and ticker", () => {
     const nvda = tokenByTicker("nvda");
     expect(nvda?.symbol).toBe("NVDAc");
