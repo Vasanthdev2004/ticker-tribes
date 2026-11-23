@@ -10,7 +10,7 @@
  *   NOTIFICATIONS_API_URL   — base URL of the wallet-address notifications endpoint
  *                             If unset → dry-run: log but don't HTTP-call.
  *   NOTIFICATIONS_API_KEY   — bearer key for the notifications API
- *   NEXT_PUBLIC_APP_URL     — deep link base (e.g. https://whocasted.app)
+ *   NEXT_PUBLIC_APP_URL     — deep link base (e.g. https://tickertribes.app)
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -56,8 +56,8 @@ export async function GET(req: NextRequest) {
   const apiUrl = process.env.NOTIFICATIONS_API_URL;
   const apiKey = process.env.NOTIFICATIONS_API_KEY;
   const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://whocasted.app";
-  const deepLink = `${appUrl}/play`;
+    process.env.NEXT_PUBLIC_APP_URL || "https://tickertribes.app";
+  const deepLink = `${appUrl}/`;
 
   let notified = 0;
   const errors: string[] = [];

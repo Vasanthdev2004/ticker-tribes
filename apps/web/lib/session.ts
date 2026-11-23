@@ -7,7 +7,7 @@ if (!process.env.SESSION_SECRET) {
 
 const SESSION_OPTIONS = {
   password: process.env.SESSION_SECRET,
-  cookieName: "whocasted-session",
+  cookieName: "tickertribes-session",
   cookieOptions: {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

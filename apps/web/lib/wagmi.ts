@@ -11,7 +11,7 @@ export const config = createConfig({
   chains: [base, baseSepolia],
   connectors: [
     coinbaseWallet({
-      appName: "WhoCasted?",
+      appName: "Ticker Tribes",
       preference: "smartWalletOnly",
     }),
     metaMask(),

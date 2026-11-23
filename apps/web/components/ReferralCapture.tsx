@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const STORAGE_KEY = "whocasted:ref";
+const STORAGE_KEY = "tickertribes:ref";
 
 /**
  * Reads ?ref=<wallet> from the URL on first mount and stashes it in

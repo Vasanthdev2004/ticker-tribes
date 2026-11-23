@@ -8,7 +8,7 @@ export function createSiweMessage(address: string, nonce: string, uri: string): 
   const message = new SiweMessage({
     domain: DOMAIN,
     address,
-    statement: "Sign in to WhoCasted?",
+    statement: "Sign in to Ticker Tribes",
     uri,
     version: "1",
     chainId: 1,
