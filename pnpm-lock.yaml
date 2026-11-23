@@ -167,6 +167,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.51.0
         version: 5.108.2(@types/react@18.3.31)(react@18.3.1)
+      '@ticker-tribes/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       clsx:
         specifier: ^2.1.0
         version: 2.1.1

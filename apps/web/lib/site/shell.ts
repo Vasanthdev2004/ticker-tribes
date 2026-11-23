@@ -1,0 +1,174 @@
+/** The shared page shell: head, nav, footer and the kit's scripts (markup follows public/assets starter). */
+import { STOCK_TOKENS } from "@ticker-tribes/shared";
+
+import { COMPANY } from "./data";
+import { html, raw, type Raw } from "./html";
+
+export const MAIN_ACTION = "Join an army";
+
+const ARROW = raw(
+  '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>',
+);
+export const arrow = () => ARROW;
+
+const CHEV = raw(
+  '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+);
+
+const logo = (href: string) =>
+  html`<a class="nav__logo" href="${href}"><span class="mark" data-mark="stack" aria-hidden="true"></span>Ticker Tribes</a>`;
+
+export interface ShellOptions {
+  title: string;
+  description: string;
+  /** "" on the home page (links are #ids there), "/" elsewhere. */
+  home: "" | "/";
+  /** Which nav word is the current page, on inner pages. */
+  current?: "war" | "stats";
+  /** Extra head markup (moment preloads on the home page). */
+  head?: Raw;
+  /** Kit moments are only mounted on the home page. */
+  moments?: boolean;
+}
+
+function head(o: ShellOptions): Raw {
+  return html`<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${o.title}</title>
+<meta name="description" content="${o.description}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${o.title}">
+<meta property="og:description" content="${o.description}">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/site.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>try{var r=new URLSearchParams(location.search).get('ref');if(r&&/^0x[0-9a-fA-F]{40}$/.test(r)&&!localStorage.getItem('tickertribes:ref'))localStorage.setItem('tickertribes:ref',r)}catch(e){}</script>
+${o.head ?? ""}
+</head>`;
+}
+
+function nav(o: ShellOptions): Raw {
+  const h = o.home;
+  const groups = [STOCK_TOKENS.slice(0, 4), STOCK_TOKENS.slice(4, 7), STOCK_TOKENS.slice(7, 10)];
+  const labels = ["Armies 1 to 4", "Armies 5 to 7", "Armies 8 to 10"];
+  return html`<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    ${logo(h ? "/" : "#top")}
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="${h}#join">Armies ${CHEV}</a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            ${groups.map(
+              (g, i) => html`<div class="menu-col span-3">
+              <p class="t-label">${labels[i]}</p>
+              ${g.map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army<span>${COMPANY[t.ticker]} stock, ${t.symbol}</span></a>`)}
+            </div>`,
+            )}
+            <a class="menu-card span-3 start-10" href="/war">
+              <div class="panel tt-menu-panel" aria-hidden="true"><span class="tt-menu-panel__big">+100</span><span class="tt-menu-panel__small">per holder gained</span></div>
+              <span class="t-card">Weekend War</span>
+              <span class="t-small muted">Friday 21:00 UTC to Sunday night</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="${h}#how">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="/war"${o.current === "war" ? raw(' aria-current="page"') : ""}>War</a></div>
+      <div class="nav__item"><a class="nav__link" href="/stats"${o.current === "stats" ? raw(' aria-current="page"') : ""}>Stats</a></div>
+      <div class="nav__item"><a class="nav__link" href="${h}#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="${h}#join">${MAIN_ACTION}</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>`;
+}
+
+/** The close (row 1) and the dark footer (row 2), one last screen. */
+export function footer(o: ShellOptions, close: { h2: string; line: string }): Raw {
+  const h = o.home;
+  return html`<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">${close.h2}</h2>
+        <p>${close.line}</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="${h}#join">${MAIN_ACTION}${ARROW}</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          ${logo(h ? "/" : "#top")}
+          <p class="footer__lede">Army leaderboards for the ten Coinbase tokenized stocks on Base. The stock stays in your own wallet.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Armies</h3><ul>${STOCK_TOKENS.slice(0, 5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
+        <div class="span-2 footer__col"><h3>More armies</h3><ul>${STOCK_TOKENS.slice(5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
+        <div class="span-2 footer__col"><h3>Game</h3><ul><li><a href="${h}#how">Rules</a></li><li><a href="/war">Weekend War</a></li><li><a href="/stats">Stats</a></li><li><a href="${h}#questions">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Open source</h3><ul><li><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></li><li><a href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">War rules in full</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice.</span>
+        <div class="socials"></div>
+        <span>Stock names and tickers are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>`;
+}
+
+export function shell(o: ShellOptions, main: Raw, foot: Raw): Raw {
+  return html`<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="arrow" data-motion>
+${head(o)}
+<body>
+<!-- type: software
+     deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm space, buttons arrow, mark stack,
+     palette cool-grey-cobalt, type plex, radius sharp, ground sky
+     moments: pinned-chapters (#how) -->
+${nav(o)}
+${main}
+${foot}
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+</body>
+</html>`;
+}
