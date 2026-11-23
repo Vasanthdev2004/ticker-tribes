@@ -28,5 +28,6 @@ Built during Stocks Maxxing Season (Nov 5 to Dec 5, 2026), on top of earlier wor
 
 - `apps/web` and `contracts` start from [WhoCasted](https://github.com/Vasanthdev2004/whocasted) (`36fcd33`): sign-in, Farcaster data, database, streaks, referrals, share cards, badges.
 - `apps/indexer` follows the structure of the indexer in our earlier launchpad project (`giwa-launchpad`, `47c6cf4`).
+- `apps/web/public/assets` is a subset of the open-source [taste-skill](https://github.com/Leonxlnx/taste-skill) design kit 2.5.1 (MIT, licence in that folder): the CSS and scripts for layout, type, motion and UI fragments. The pages, copy and data are ours.
 
 Everything after those import commits was written during the season.
