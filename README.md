@@ -1,0 +1,32 @@
+# Ticker Tribes
+
+**Pick your stock. Join its army. Prove it onchain.**
+
+Ticker Tribes turns Coinbase tokenized stocks on Base into sports teams. You join NVDA Army, TSLA Army or another army by holding at least $1 of that stock in your own wallet. Armies compete on live leaderboards, recruit friends, and battle every weekend, when Wall Street is closed but onchain stocks keep trading.
+
+Built for Base **Stocks Maxxing Season**, track **Meme and Community Economies**. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+
+> Coinbase tokenized stocks are not available to US persons. Nothing here is investment advice.
+
+## Status
+
+Day 1 (Nov 23, 2026): repository set up. Nothing is deployed yet.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `apps/web` | Next.js mini app and API (Farcaster / Base app sign-in, armies, cards, leaderboards) |
+| `apps/indexer` | Ponder indexer for the B20 stock tokens on Base |
+| `packages/shared` | Token list, chain constants and maths shared by the app and the indexer |
+| `contracts` | Foundry workspace (`TribeRegistry`, badges) |
+| `docs` | Plan and notes |
+
+## What is reused
+
+Built during Stocks Maxxing Season (Nov 5 to Dec 5, 2026), on top of earlier work by the same team. Each import is its own commit that names the source repository and commit:
+
+- `apps/web` and `contracts` start from [WhoCasted](https://github.com/Vasanthdev2004/whocasted) (`36fcd33`): sign-in, Farcaster data, database, streaks, referrals, share cards, badges.
+- `apps/indexer` follows the structure of the indexer in our earlier launchpad project (`giwa-launchpad`, `47c6cf4`).
+
+Everything after those import commits was written during the season.
