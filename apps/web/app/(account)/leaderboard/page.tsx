@@ -27,7 +27,7 @@ export default function LeaderboardPage() {
           onClick={() => setScope("global")}
           className={`px-5 py-2 rounded-lg font-medium transition-colors ${
             scope === "global"
-              ? "bg-base-blue text-white"
+              ? "bg-base-blue text-on-accent"
               : "bg-base-gray text-gray-400 hover:text-white"
           }`}
         >
@@ -41,7 +41,7 @@ export default function LeaderboardPage() {
           }
           className={`px-5 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 ${
             scope === "friends"
-              ? "bg-base-blue text-white"
+              ? "bg-base-blue text-on-accent"
               : "bg-base-gray text-gray-400 hover:text-white"
           }`}
         >
@@ -55,7 +55,7 @@ export default function LeaderboardPage() {
           onClick={() => setType("today")}
           className={`px-6 py-2 rounded-lg font-medium transition-colors ${
             type === "today"
-              ? "bg-base-blue text-white"
+              ? "bg-base-blue text-on-accent"
               : "bg-base-gray text-gray-400 hover:text-white"
           }`}
         >
@@ -65,7 +65,7 @@ export default function LeaderboardPage() {
           onClick={() => setType("alltime")}
           className={`px-6 py-2 rounded-lg font-medium transition-colors ${
             type === "alltime"
-              ? "bg-base-blue text-white"
+              ? "bg-base-blue text-on-accent"
               : "bg-base-gray text-gray-400 hover:text-white"
           }`}
         >

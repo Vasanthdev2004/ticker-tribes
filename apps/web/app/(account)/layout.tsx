@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Header } from "@/components/Header";
 import { ReferralCapture } from "@/components/ReferralCapture";
+import { THEME_BOOT } from "@/lib/site/theme";
 
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500"] });
 
@@ -24,7 +25,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* before the first paint: the theme chosen on the site pages (dark unless "light" was picked) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className={plex.className}>
         <Providers>
           <ReferralCapture />

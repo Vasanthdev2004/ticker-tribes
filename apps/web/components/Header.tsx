@@ -1,6 +1,7 @@
 "use client";
 
 import { ConnectButton } from "./ConnectButton";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Header of the wallet pages. Plain links: the site pages are server-rendered HTML, not React routes. */
 export function Header() {
@@ -21,7 +22,10 @@ export function Header() {
             Stats
           </a>
         </nav>
-        <ConnectButton />
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <ConnectButton />
+        </div>
       </div>
     </header>
   );

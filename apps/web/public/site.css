@@ -2,7 +2,7 @@
    ui/base.css); this file only styles what sits inside a visual, the app-frame recipe, and the data pages. */
 
 /* ── inside visuals: shared small pieces ─────────────────────────────────────────────────────────── */
-:root { --tt-neg-bg: color-mix(in oklab, #ff5a47 22%, #111318); --tt-neg-ink: #ff9486; --tt-glow: color-mix(in oklab, var(--p-accent) 55%, #0a0b0d); --tt-stage: #0e1014; }
+:root { --tt-neg-bg: color-mix(in oklab, #ff5a47 22%, #111318); --tt-neg-ink: #ff9486; --tt-glow: color-mix(in oklab, var(--p-accent) 55%, #0a0b0d); --tt-stage: #0e1014; --tt-foot: #050607; }
 .ui { --fx-accent: #4d82ff; --fx-accent-ink: #ffffff; --ui-font: var(--font-text); --ui-mono: var(--font-mono); }
 /* the blue stage behind a UI card: Base blue with one soft light, clearly lighter than the card on it */
 :root { --tt-lit: radial-gradient(80% 70% at 15% 10%, #3d7bff, transparent 70%), radial-gradient(70% 60% at 95% 100%, #0a3fd6, transparent 70%), #0052ff; }
@@ -153,7 +153,7 @@
 .app-table .mono, .mono { font-family: var(--font-mono); font-size: var(--t-small); }
 .app-table tr.is-win td { font-weight: 500; }
 .app-empty { margin: 0; padding: var(--s-5) 0; color: var(--muted); border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
-.app-footer { padding: var(--s-7) 0; background: #050607; border-top: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); color: var(--p-muted); font-size: var(--t-small); }
+.app-footer { padding: var(--s-7) 0; background: var(--tt-foot); border-top: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); color: var(--p-muted); font-size: var(--t-small); }
 .app-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); justify-content: space-between; }
 .app-footer a { color: var(--p-ink); }
 @media (max-width: 1023px) { .app-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -179,3 +179,29 @@
 .soldier-share { display: grid; gap: var(--s-3); }
 .soldier-share .btn { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .soldier-card { transition: none; } }
+
+/* ── the light theme (html[data-theme="light"], set by the nav's theme button) ───────────────────── */
+:root[data-theme="light"] { --tt-neg-bg: #fbe6e3; --tt-neg-ink: #a3271b; --tt-glow: color-mix(in oklab, var(--p-accent) 38%, #dfe6f3); --tt-stage: #dfe6f3; --tt-foot: #e6e9f0; }
+/* UI cards are white on the blue stages and on the page */
+:root[data-theme="light"] .ui { --fx-bg: #ffffff; --fx-surface: #f1f3f7; --fx-ink: #0a0b0d; --fx-muted: #555b66; --fx-accent: #0052ff; }
+
+/* the theme button: the sun in the dark theme, the moon in the light one */
+.tt-theme { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; transition: background .2s var(--ease, ease), border-color .2s var(--ease, ease), transform .15s var(--ease, ease); }
+.tt-theme:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); border-color: color-mix(in oklab, var(--accent) 70%, transparent); }
+.tt-theme:active { transform: scale(.94); }
+.tt-theme svg { grid-area: 1 / 1; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--ease, ease), opacity .25s var(--ease, ease); }
+.tt-theme__moon, :root[data-theme="light"] .tt-theme__sun { opacity: 0; transform: rotate(-90deg) scale(.5); }
+:root[data-theme="light"] .tt-theme__moon { opacity: 1; transform: none; }
+.tt-theme__label { display: none; }
+/* while the theme flips, colours cross-fade once */
+.tt-theming, .tt-theming *, .tt-theming *::before, .tt-theming *::after { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
+/* a tablet keeps the button in the bar; a phone has it in the menu sheet, as a labelled row */
+@media (min-width: 640px) and (max-width: 1023px) { .nav:not(.is-open) .nav__actions > .tt-theme { display: inline-grid; } }
+@media (max-width: 1023px) {
+  .nav.is-open .nav__actions > .tt-theme { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); width: 100%; height: 48px; border-radius: var(--r-btn); font: inherit; font-size: var(--t-body); }
+  .nav.is-open .tt-theme svg { position: static; }
+  .nav.is-open .tt-theme__moon, :root[data-theme="light"] .nav.is-open .tt-theme__sun { display: none; }
+  :root[data-theme="light"] .nav.is-open .tt-theme__moon { display: block; }
+  .nav.is-open .tt-theme__label { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .tt-theme, .tt-theme svg { transition: none; } .tt-theming, .tt-theming * { transition: none !important; } }

@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tailwind's neutral colours are variables (tailwind.config.ts), so the dark-first classes of the wallet pages
+   flip with html[data-theme]. "white" is the text colour, "black" its opposite; text on Base blue uses on-accent. */
+:root {
+  color-scheme: dark;
+  --c-page: 10 11 13; --c-panel: 26 27 30; --c-card: 17 19 24; --c-white: 255 255 255; --c-black: 0 0 0;
+  --c-gray-200: 229 231 235; --c-gray-300: 209 213 219; --c-gray-400: 156 163 175; --c-gray-500: 107 114 128;
+  --c-gray-600: 75 85 99; --c-gray-700: 55 65 81; --c-gray-800: 31 41 55;
+  --c-warn: 253 230 138; --c-danger: 248 113 113; --c-danger-soft: 254 226 226; --c-ok: 74 222 128;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --c-page: 244 246 250; --c-panel: 230 233 240; --c-card: 255 255 255; --c-white: 10 11 13; --c-black: 255 255 255;
+  --c-gray-200: 31 41 55; --c-gray-300: 55 65 81; --c-gray-400: 75 85 99; --c-gray-500: 96 103 115;
+  --c-gray-600: 190 196 206; --c-gray-700: 209 213 219; --c-gray-800: 222 226 232;
+  --c-warn: 133 77 14; --c-danger: 185 28 28; --c-danger-soft: 153 27 27; --c-ok: 21 128 61;
+}
+
 body {
   @apply bg-base-dark text-white;
 }

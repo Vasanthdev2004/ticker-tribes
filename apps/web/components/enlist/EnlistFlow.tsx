@@ -191,7 +191,7 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
       : `Buy $${usd} and ${inOtherArmy ? "defect" : "enlist"}`;
 
   return (
-    <div className="w-full max-w-xl mx-auto rounded-3xl border border-white/10 bg-[#111318] p-6 sm:p-8 text-left space-y-6">
+    <div className="w-full max-w-xl mx-auto rounded-3xl border border-white/10 bg-base-card p-6 sm:p-8 text-left space-y-6">
       <div>
         <p className="text-sm text-gray-400">Join an army</p>
         <h1 className="text-3xl sm:text-4xl font-medium tracking-tight mt-1">{ticker} Army</h1>
@@ -214,7 +214,7 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
               onClick={() => setTicker(t.ticker)}
               disabled={!!busy}
               className={`h-11 rounded-full font-mono text-sm transition-all duration-200 active:scale-95 ${
-                t.ticker === ticker ? "bg-base-blue text-white shadow-[0_0_0_4px_rgba(0,82,255,0.25)]" : "bg-white/5 text-gray-200 hover:bg-white/10"
+                t.ticker === ticker ? "bg-base-blue text-on-accent shadow-[0_0_0_4px_rgba(0,82,255,0.25)]" : "bg-white/5 text-gray-200 hover:bg-white/10"
               }`}
             >
               {t.ticker}
@@ -238,7 +238,7 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
           <p className="text-xl font-medium">You are in the {ticker} Army.</p>
           <p className="text-gray-200">Your hold streak starts at the next daily snapshot, just after 00:00 UTC.</p>
           <div className="flex flex-wrap gap-3 pt-1">
-            <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-6 font-medium text-white transition-transform hover:translate-x-0.5 active:scale-95" href={`/army/${ticker}`}>
+            <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-6 font-medium text-on-accent transition-transform hover:translate-x-0.5 active:scale-95" href={`/army/${ticker}`}>
               See the {ticker} Army
             </a>
             <a className="inline-flex h-11 items-center rounded-full bg-white/10 px-6 font-medium transition-colors hover:bg-white/15 active:scale-95" href={`/soldier/${account?.toLowerCase()}`}>
@@ -321,7 +321,7 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
               type="button"
               onClick={run}
               disabled={!plan || !confirmed || !!busy || shortUsdc || (needsBuy && expected === 0n)}
-              className="group w-full h-14 rounded-full bg-base-blue text-white text-lg font-medium transition-all duration-200 hover:shadow-[0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
+              className="group w-full h-14 rounded-full bg-base-blue text-on-accent text-lg font-medium transition-all duration-200 hover:shadow-[0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
             >
               {busy ?? action}
               {!busy && <span className="inline-block ml-2 transition-transform duration-200 group-hover:translate-x-1">→</span>}

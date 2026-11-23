@@ -3,6 +3,7 @@ import { STOCK_TOKENS } from "@ticker-tribes/shared";
 
 import { COMPANY } from "./data";
 import { html, raw, type Raw } from "./html";
+import { THEME_BOOT, THEME_COLOR, THEME_KEY } from "./theme";
 
 export const MAIN_ACTION = "Join an army";
 
@@ -17,6 +18,14 @@ const CHEV = raw(
 
 const logo = (href: string) =>
   html`<a class="nav__logo" href="${href}"><span class="mark" data-mark="stack" aria-hidden="true"></span>Ticker Tribes</a>`;
+
+const THEME_BUTTON = raw(
+  `<button class="tt-theme" type="button" data-theme-toggle aria-label="Switch to the light theme">
+        <svg class="tt-theme__sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4"/></svg>
+        <svg class="tt-theme__moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 12.1A6.8 6.8 0 0 1 7.9 3.8a6.8 6.8 0 1 0 8.3 8.3z"/></svg>
+        <span class="tt-theme__label">Light theme</span>
+      </button>`,
+);
 
 export interface ShellOptions {
   title: string;
@@ -38,6 +47,7 @@ function head(o: ShellOptions): Raw {
   return html`<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>${raw(THEME_BOOT)}</script>
 <title>${o.title}</title>
 <meta name="description" content="${o.description}">
 <meta property="og:type" content="website">
@@ -71,6 +81,13 @@ function head(o: ShellOptions): Raw {
   --display-tracking: -0.025em;
   --display-tracking-xl: -0.035em;
   --ly-scale: 0.98;
+  color-scheme: dark;
+}
+/* the light theme: the same Base blue on a cool white page; the footer turns dark */
+:root[data-theme="light"] {
+  --p-bg: #f4f6fa; --p-surface: #e6e9f0; --p-ink: #0a0b0d; --p-muted: #555b66;
+  --p-inv-bg: #0a0b0d; --p-inv-surface: #14161b; --p-inv-ink: #f4f6fa; --p-inv-muted: #9aa1ad;
+  color-scheme: light;
 }
 </style>
 <link rel="stylesheet" href="/assets/ui/base.css">
@@ -116,6 +133,7 @@ function nav(o: ShellOptions): Raw {
       <div class="nav__item"><a class="nav__link" href="${h}#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
+      ${THEME_BUTTON}
       <a class="btn btn--primary" href="${h}#join">${MAIN_ACTION}</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
@@ -177,6 +195,13 @@ ${foot}
 (function(){var els=document.querySelectorAll('[data-until]');if(!els.length)return;function p(n){return String(n).padStart(2,'0')}
 function tick(){var now=Date.now()/1000;els.forEach(function(el){var s=Math.max(0,Math.floor(+el.dataset.until-now));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);el.textContent=(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(s%60)})}
 tick();setInterval(tick,1000)})();
+/* theme button: flips dark and light, remembers the choice, and keeps the browser bar's colour in step */
+(function(){var root=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');
+function show(){var light=root.dataset.theme==='light';if(meta)meta.content=light?'${THEME_COLOR.light}':'${THEME_COLOR.dark}';
+document.querySelectorAll('[data-theme-toggle]').forEach(function(b){b.setAttribute('aria-label','Switch to the '+(light?'dark':'light')+' theme');var l=b.querySelector('.tt-theme__label');if(l)l.textContent=light?'Dark theme':'Light theme'})}
+show();document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-toggle]');if(!b)return;var light=root.dataset.theme!=='light';
+root.classList.add('tt-theming');if(light)root.dataset.theme='light';else delete root.dataset.theme;try{localStorage.setItem('${THEME_KEY}',light?'light':'dark')}catch(x){}
+show();setTimeout(function(){root.classList.remove('tt-theming')},320)})})();
 /* copy buttons: <button data-copy="text"> copies it and says so for two seconds */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copy]');if(!b||!navigator.clipboard)return;navigator.clipboard.writeText(b.dataset.copy).then(function(){var t=b.textContent;b.textContent=b.dataset.copied||'Copied';setTimeout(function(){b.textContent=t},2000)})});
 </script>
