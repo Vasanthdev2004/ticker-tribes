@@ -67,7 +67,7 @@ Vercel, root directory `apps/web`. Environment:
 | `SESSION_SECRET` | 64 random hex characters |
 | `DATABASE_URL` | a Postgres database for the sign-in tables (Neon) |
 | `NEYNAR_API_KEY` | a Neynar key |
-| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | a WalletConnect project id |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | a WalletConnect project id (without it the WalletConnect option is not offered; other wallets still work) |
 
 Then check: `/` shows ten armies, `/account?army=NVDA` offers the buy, `/card/<any wallet>` returns an image.
 
