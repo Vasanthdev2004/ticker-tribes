@@ -1,128 +1,60 @@
-# WhoCasted? — Smart Contracts
+# Contracts
 
-Solidity contracts for the **WhoCasted?** daily social guessing game on Base.
-Built with [Foundry](https://book.getfoundry.sh/).
+Solidity contracts for Ticker Tribes on Base, built with [Foundry](https://getfoundry.sh/).
 
-## Contracts
+| Contract | What it does |
+| --- | --- |
+| `src/TribeRegistry.sol` | Armies. `enlist(tribeId, referrer)` checks that the caller holds at least $1 of the army's stock (raw balance × B20 UI multiplier × Chainlink price) and records the army; joining another army is a public `Defected` event; `leave()` exits. Holds no funds. |
+| `src/WhoCastedBadges.sol` | ERC-721 streak badges imported from WhoCasted. Upgradeable and charges an optional USDC mint fee; to be simplified into army/war badges before use. |
 
-| Contract | Description |
-|---|---|
-| `src/WhoCastedPot.sol` | UUPS-upgradeable daily USDC prize pot. Players enter, backend signer commits Merkle roots, winners claim trustlessly. |
-| `src/WhoCastedBadges.sol` | ERC-721 streak badge NFTs. Backend-signed eligibility proofs, optional USDC mint fee. |
+## TribeRegistry
 
-## Prerequisites
+- **No custody.** The registry never holds or moves tokens. It only reads balances and prices.
+- **Enlisted is not active.** A member can sell after enlisting. `isActive(account)` re-checks the holding live, and the app decides who is active from daily snapshots, so buying, enlisting and selling in one transaction gains nothing lasting.
+- **Referrers.** Recorded on a wallet's first enlistment only, and only if the referrer has enlisted before. Self-referral is ignored. Recruit credit itself is decided off-chain (after 24 hours active).
+- **Prices.** A feed answer must be positive and at most `maxPriceAge` old (default 4 days, because stock feeds do not move on weekends and holidays, and freeze during corporate actions).
+- **Owner powers.** Add an army, change its feed, open or close it to new members, set the minimum value ($0.000001 to $1,000) and the maximum price age (1 hour to 30 days). Ownership transfer is two-step. The owner cannot change anyone's membership or touch funds.
+- **Smart wallets.** A Base app / Coinbase smart wallet can batch the swap and `enlist` into one confirmation.
 
-- [Foundry](https://getfoundry.sh/) — `forge`, `cast`, `anvil`
-- USDC on Base Sepolia: `0x036CbD53842c5426634e7929541eC2318f3dCF7e`
-- USDC on Base mainnet: `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
+Events for the indexer: `TribeAdded`, `TribeUpdated`, `Enlisted`, `Defected`, `Left`, `MinUsdUpdated`, `MaxPriceAgeUpdated`.
 
-## Build
+## Build and test
 
 ```bash
 forge build
+forge test                                   # unit, fuzz and invariant tests
+forge test --match-contract TribeRegistry -vv
 ```
 
-## Test
+Libraries are git submodules (`forge-std` v1.9.7, OpenZeppelin v5.1.0). After cloning: `git submodule update --init --recursive`.
+
+## Checking against Base mainnet
+
+Foundry's local EVM cannot run Base's B20 precompiles (forge 1.8.3, Nov 2026), so the mainnet fork test only skips with a message:
 
 ```bash
-# Verbose output
-forge test -vv
-
-# Single file
-forge test --match-path test/WhoCastedPot.t.sol -vv
-forge test --match-path test/WhoCastedBadges.t.sol -vv
+BASE_RPC_URL=https://base-rpc.publicnode.com forge test --match-contract Fork -vv
 ```
 
-## Coverage
+`script/RegistryProbe.sol` checks the registry inside a real Base node instead, with `eth_call` of its creation code. Nothing is deployed or sent. It deploys a registry inside the call, adds one army and returns `(tokenDecimals, feedDecimals, rawBalance, valueUsdMicros, wouldPass)` for a holder:
 
 ```bash
-forge coverage --report summary
+R=https://base-rpc.publicnode.com
+BC=$(forge inspect RegistryProbe bytecode)
+ARGS=$(cast abi-encode "f(address,address,address)" <token> <feed> <holder>)
+cast abi-decode "f()(uint8,uint8,uint256,uint256,bool)" $(cast call --rpc-url $R --create "${BC}${ARGS:2}")
 ```
 
-Current coverage (src/ contracts only):
+On 2026-11-23 this matched the off-chain maths for an NVDAc holder (3.547 raw shares × 1.000538 × $136.11 = $483.10) and an SNDKc holder after its 8-for-1 split ($620,177).
 
-| Contract | Lines | Statements | Functions |
-|---|---|---|---|
-| WhoCastedPot.sol | 98.15% | 94.83% | 100% |
-| WhoCastedBadges.sol | 97.78% | 94.64% | 100% |
-
-## Deploy to Base Sepolia
-
-Set environment variables:
+## Deploy
 
 ```bash
-export PRIVATE_KEY=0x...          # Deployer private key
-export BACKEND_SIGNER=0x...       # Backend hot wallet address
-export OWNER_ADDRESS=0x...        # Owner (use a Safe multisig on mainnet)
-export BASESCAN_API_KEY=...        # For contract verification
+export PRIVATE_KEY=...        # fresh deploy wallet; never commit it
+export OWNER_ADDRESS=...      # final owner, ideally a Safe
+forge script script/DeployTribeRegistry.s.sol --rpc-url base --broadcast --verify -vvvv
 ```
 
-Run the deploy script:
+The script deploys on Base mainnet only, adds the ten armies (addresses match `packages/shared/src/tokens.ts`) and starts the two-step ownership transfer; the owner then calls `acceptOwnership()`.
 
-```bash
-forge script script/Deploy.s.sol \
-  --rpc-url base_sepolia \
-  --broadcast \
-  --verify \
-  -vvvv
-```
-
-## Deploy to Base Mainnet
-
-> **WARNING:** Before deploying to mainnet, `OWNER_ADDRESS` MUST be a
-> 3-of-5 Safe multisig as specified in the PRD §11 security model.
-> Using an EOA as the owner on mainnet defeats the upgrade security model
-> and puts all user funds at risk from a single compromised key.
-
-```bash
-forge script script/Deploy.s.sol \
-  --rpc-url base \
-  --broadcast \
-  --verify \
-  -vvvv
-```
-
-## Architecture
-
-### WhoCastedPot.sol (UUPS upgradeable)
-
-- Players call `enterRound(dayId)` — pulls `entryPrice` USDC via `transferFrom`.
-- After the game day closes, the backend signer calls `distributePot(dayId, merkleRoot)` committing the winner allocation (one-shot, irreversible).
-- Winners call `claimWinnings(dayId, amount, proof)` with their Merkle proof.
-- The 5% house cut stays in the contract until the owner calls `withdrawHouse`.
-
-**ERC-8021 Builder Code:** WhoCasted? appends a Builder Code data suffix to
-`enterRound` calldata client-side for onchain attribution. The contract ignores
-trailing calldata (Solidity discards bytes beyond ABI-decoded params) — no
-on-chain parsing required.
-
-### WhoCastedBadges.sol (ERC-721)
-
-- Badge levels: 1=Bronze (3-day streak), 2=Silver (7-day), 3=Gold (30-day), 4=Perfect (10/10).
-- Each wallet can hold one badge per level.
-- Eligibility is proven via ECDSA signature from `backendSigner`.
-- Optional `mintFee` (default 0.5 USDC) goes directly to the owner.
-
-### Security model
-
-| Layer | Implementation |
-|---|---|
-| Ownership | `Ownable2Step` — two-step transfer prevents fat-finger handoffs |
-| Upgrades | UUPS — only owner can authorise; production should add 48h timelock |
-| Reentrancy | `ReentrancyGuard` on all state-changing external functions |
-| Emergency | `Pausable` — owner can halt `enterRound` and `claimWinnings` |
-| Backend key | Separate hot wallet (`backendSigner`) — not the owner |
-| Daily cap | Default 5,000 USDC/day — prevents unchecked TVL before audit |
-| USDC transfers | `SafeERC20` — handles non-standard ERC-20 return values |
-
-## Gas snapshots
-
-```bash
-forge snapshot
-```
-
-## Format
-
-```bash
-forge fmt
-```
+`script/Deploy.s.sol` deploys the imported badges contract.
