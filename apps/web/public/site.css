@@ -205,3 +205,96 @@
   .nav.is-open .tt-theme__label { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .tt-theme, .tt-theme svg { transition: none; } .tt-theming, .tt-theming * { transition: none !important; } }
+
+/* ── deal round 2: the War Room, the score chart and the ranks ───────────────────────────────────── */
+/* the hero window: the standings card sits on the gradient-mesh frame */
+.hero__window .tt-room { width: 100%; }
+/* the kit takes the window card colours from the lit ground; this page has none, so the card keeps the page's dark UI */
+.hero--centred .hero__window { background: #050b22; --fx-bg: #111318; --fx-surface: #181b21; --fx-ink: #f4f6fa; --fx-muted: #9aa1ad; --fx-accent: #4d82ff; }
+@media (max-width: 639px) { .hero__window .ui-win__row:nth-child(n + 6) { display: none; } }
+
+/* the score chart: one line per army, drawn once on load; the leaders in blue */
+.tt-chartcard { padding: 16px 18px; font: 400 13px/1.4 var(--font-text); color: var(--u-ink); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.tt-warframe .tt-chartcard { width: min(100%, 560px); }
+.tt-chart { display: block; width: 100%; height: auto; margin: 4px 0 8px; overflow: visible; }
+.tt-chart__grid { stroke: var(--u-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tt-chart__grid.is-zero { stroke: var(--u-line-2); stroke-dasharray: 4 4; }
+.tt-chart__x, .tt-chart__y { font: 400 11px var(--font-mono); fill: var(--u-muted); }
+.tt-chart__y { text-anchor: end; }
+.tt-chart__x { text-anchor: middle; }
+.tt-chart__x.is-start { text-anchor: start; } .tt-chart__x.is-end { text-anchor: end; }
+.tt-chart__line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: tt-draw 1.6s var(--ease, ease) .2s forwards; }
+.tt-chart__line.is-lead { stroke: var(--fx-accent, #4d82ff); stroke-width: 3; }
+.tt-chart__line.is-top { stroke: color-mix(in oklab, var(--fx-accent, #4d82ff) 55%, var(--u-muted)); }
+.tt-chart__line.is-rest { stroke: color-mix(in oklab, var(--u-muted) 55%, transparent); }
+.tt-chart__dot { fill: var(--u-bg); stroke-width: 2; opacity: 0; animation: tt-fade .3s ease 1.7s forwards; }
+.tt-chart__dot.is-lead { stroke: var(--fx-accent, #4d82ff); }
+.tt-chart__dot.is-top, .tt-chart__dot.is-rest { stroke: var(--u-muted); }
+.tt-chart__end { font: 500 11px var(--font-mono); fill: var(--u-text-2); opacity: 0; animation: tt-fade .3s ease 1.8s forwards; }
+.tt-chart__end.is-lead { fill: var(--fx-accent, #4d82ff); }
+@keyframes tt-draw { to { stroke-dashoffset: 0; } }
+@keyframes tt-fade { to { opacity: 1; } }
+
+/* the race board: every row sits at its rank, so a new order slides the rows */
+.tt-room-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); }
+.tt-room-updated { font-size: var(--t-small); color: var(--muted); }
+.tt-race { --row: 60px; position: relative; height: calc(var(--n) * var(--row)); margin: 0; padding: 0; list-style: none; }
+.tt-race__row { position: absolute; inset: 0 0 auto 0; height: var(--row); display: grid; grid-template-columns: 28px minmax(0, 200px) minmax(0, 1fr) 96px 72px 64px; align-items: center; gap: var(--s-4); padding: 0 var(--s-3); border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); transform: translateY(calc((var(--rank) - 1) * var(--row))); transition: transform .8s cubic-bezier(.2, .8, .2, 1), background .3s ease; font-variant-numeric: tabular-nums; }
+.tt-race__row:hover { background: color-mix(in oklab, var(--p-accent) 8%, transparent); }
+.tt-race__rank { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
+.tt-race__army { display: flex; align-items: center; gap: var(--s-3); min-width: 0; color: inherit; text-decoration: none; }
+.tt-race__army .tt-tick--row { padding: 0 8px; min-width: 56px; }
+.tt-race__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-race__army:hover .tt-race__name { text-decoration: underline; text-underline-offset: 4px; }
+.tt-race__track { position: relative; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--p-ink) 8%, transparent); overflow: hidden; }
+.tt-race__bar { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); border-radius: inherit; background: var(--p-accent); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.tt-race__bar.is-neg { background: #ff5a47; }
+.tt-race__stat { font-size: var(--t-small); color: var(--muted); text-align: right; white-space: nowrap; }
+.tt-race__score { text-align: right; font: 500 var(--t-body) var(--font-mono); }
+.tt-race__row.is-lead { background: color-mix(in oklab, var(--p-accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--p-accent); }
+.tt-race__row.is-changed .tt-race__score { animation: tt-flash 1.2s ease; }
+@keyframes tt-flash { 0% { color: var(--p-accent); transform: scale(1.12); } 100% { color: inherit; transform: none; } }
+@media (max-width: 1279px) { .tt-race__row { grid-template-columns: 24px minmax(0, 160px) minmax(0, 1fr) 72px 56px; } .tt-race__row [data-f="holders"] { display: none; } }
+@media (max-width: 639px) { .tt-race { --row: 56px; } .tt-race__row { grid-template-columns: 20px auto minmax(0, 1fr) 56px; gap: var(--s-3); } .tt-race__row .hide-sm, .tt-race__name { display: none; } }
+
+/* the feed of moves */
+.tt-feed { display: grid; margin: 0; padding: 0; list-style: none; }
+.tt-feed__item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 52px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); font-size: var(--t-small); }
+.tt-feed__icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font: 500 14px/1 var(--font-mono); background: color-mix(in oklab, var(--p-accent) 18%, transparent); color: var(--p-ink); }
+.tt-feed__icon.is-leave, .tt-feed__icon.is-defect { background: color-mix(in oklab, #ff5a47 20%, transparent); }
+.tt-feed__text b { font-weight: 500; }
+.tt-feed__when { color: var(--muted); white-space: nowrap; font-size: var(--t-label); }
+.tt-feed__item.is-new { animation: tt-new 2.4s ease; }
+@keyframes tt-new { 0% { background: color-mix(in oklab, var(--p-accent) 28%, transparent); } 100% { background: transparent; } }
+.tt-room-chart .tt-chartcard { max-width: 920px; padding: 20px 24px; }
+
+/* the rank ladder and the rank badge: eight levels, the badge fills toward General */
+.tt-ladder { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tt-ladder th { text-align: left; font-size: var(--t-label); font-weight: 500; color: var(--muted); padding: var(--s-3) var(--s-4) var(--s-3) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
+.tt-ladder td { padding: var(--s-3) var(--s-4) var(--s-3) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
+.tt-ladder .num { text-align: right; padding-right: 0; }
+.tt-ladder tbody tr { transition: background .18s ease; }
+.tt-ladder tbody tr:hover { background: color-mix(in oklab, var(--p-accent) 9%, transparent); }
+.tt-rank { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: var(--s-3); vertical-align: middle; border-radius: 6px; font: 500 12px/1 var(--font-mono); color: var(--p-ink); border: 1px solid color-mix(in oklab, var(--p-accent) 60%, transparent); background: color-mix(in oklab, var(--p-accent) 10%, transparent); }
+.tt-rank[data-level="0"] { border-color: color-mix(in oklab, var(--p-ink) 25%, transparent); background: transparent; color: var(--muted); }
+.tt-rank[data-level="3"], .tt-rank[data-level="4"] { background: color-mix(in oklab, var(--p-accent) 30%, transparent); }
+.tt-rank[data-level="5"], .tt-rank[data-level="6"] { background: color-mix(in oklab, var(--p-accent) 60%, transparent); color: #fff; }
+.tt-rank[data-level="7"] { background: var(--p-accent); color: #fff; border-color: var(--p-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 30%, transparent); }
+.app-figs dd.app-figs__small { font-size: var(--t-body); line-height: 1.35; }
+.app-figs dd .tt-rank { margin-right: var(--s-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-chart__line { animation: none; stroke-dashoffset: 0; }
+  .tt-chart__dot, .tt-chart__end { animation: none; opacity: 1; }
+  .tt-race__row, .tt-race__bar { transition: none; }
+  .tt-race__row.is-changed .tt-race__score, .tt-feed__item.is-new { animation: none; }
+}
+/* the step pictures keep the blue stage inside the surface band (the kit panel would paint them the ground colour) */
+.card .panel.tt-fig { background: var(--tt-lit); }
+/* a phone bar holds the logo, the main action and the menu; the theme button moves into the menu sheet */
+@media (max-width: 639px) { .nav:not(.is-open) .nav__actions > .tt-theme { display: none; } }
+/* close-word: the kit sizes the word for 8 letters; "Ticker Tribes" has 13, so it is set smaller to stay inside the wrap */
+.close__word { font-size: clamp(48px, 9.4vw, 140px); line-height: 1; min-width: 0; }
+@media (max-width: 639px) { .close__word { font-size: clamp(36px, 11vw, 72px); } }
+/* a phone: the war chart frame hugs its card, and the three steps read as text (their pictures would take three screens) */
+@media (max-width: 639px) { #war .tt-warframe { --ratio: 0px; min-height: 0; padding: var(--s-4); } #how .card > .panel.tt-fig { display: none; } }

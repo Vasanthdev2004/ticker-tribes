@@ -23,7 +23,7 @@ const member: SoldierMember = {
 
 describe("cardModel", () => {
   it("builds the card from the indexer's record", () => {
-    expect(cardModel(member, armies)).toMatchObject({ ticker: "NVDA", company: "Nvidia", soldierNumber: 142, enlisted: "27 Nov", streak: 6, recruits: 2, holding: "$136.00", armyRank: 2, armyActive: 10 });
+    expect(cardModel(member, armies)).toMatchObject({ ticker: "NVDA", company: "Nvidia", soldierNumber: 142, enlisted: "27 Nov", streak: 6, recruits: 2, holding: "$136.00", armyRank: 2, armyActive: 10, rank: "Sergeant", rankLevel: 3, nextRank: "Lieutenant in 1 more day" });
   });
   it("is null for a wallet that never enlisted or has left", () => {
     expect(cardModel(null, armies)).toBeNull();
@@ -32,6 +32,7 @@ describe("cardModel", () => {
   it("says so when the wallet is inactive", () => {
     const c = cardModel({ ...member, active: false, currentStreak: 0 }, armies)!;
     expect(streakLine(c)).toBe("Inactive: below $1 at the last snapshot");
+    expect(c.rank).toBe("Recruit");
     expect(shareText(c)).not.toContain("streak");
   });
 });
@@ -41,7 +42,7 @@ describe("sharing", () => {
   const origin = "https://tickertribes.example";
 
   it("writes the post", () => {
-    expect(shareText(c)).toBe("NVDA Army · Soldier #142\n6-day hold streak\n2 recruits\n\nPick your stock. Join its army.");
+    expect(shareText(c)).toBe("Sergeant of the NVDA Army · Soldier #142\n6-day hold streak\n2 recruits\n\nPick your stock. Join its army.");
   });
   it("puts the sharer's wallet in every link, so recruits count", () => {
     expect(recruitUrl(origin, c)).toBe(`${origin}/army/NVDA?ref=${A}`);

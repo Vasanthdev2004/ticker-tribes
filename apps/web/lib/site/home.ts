@@ -1,5 +1,8 @@
-/** The landing page: hero, the product window, how an army works, the Weekend War, the army picker, questions. */
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
+/**
+ * The landing page (deal round 2): centred hero with the War Room window, the armies app-frame, the War Room,
+ * a statement, ranks, how an army works, questions, the army picker, the close.
+ */
+import { RANKS, STOCK_TOKENS } from "@ticker-tribes/shared";
 
 import {
   COMPANY,
@@ -7,6 +10,7 @@ import {
   type Army,
   type CurrentWar,
   type Member,
+  type ScorePoint,
   nextWarWindow,
   pct,
   rankArmies,
@@ -17,6 +21,7 @@ import {
 } from "./data";
 import { html, raw, type Raw } from "./html";
 import { MAIN_ACTION, arrow, footer, shell, type ShellOptions } from "./shell";
+import { scoreChart } from "./war-room";
 
 export interface HomeData {
   armies: Army[];
@@ -25,23 +30,81 @@ export interface HomeData {
   /** Streak leaders and recent activity of the top army, for the product window. */
   leaders: Member[];
   activity: Activity[];
+  /** Every scoring of the current war, for the chart. */
+  timeline: ScorePoint[];
 }
 
 const OPTIONS: ShellOptions = {
   title: "Ticker Tribes: army leaderboards for tokenized stocks on Base",
   description:
-    "Hold $1 or more of a Coinbase tokenized stock in your own wallet to join its army, keep a daily hold streak, recruit friends and fight the Weekend War.",
+    "Hold $1 or more of a Coinbase tokenized stock in your own wallet to join its army, keep a daily hold streak, earn a rank, recruit friends and fight the Weekend War.",
   home: "",
   head: raw(`<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="/assets/moments/moments.js">
 <link rel="modulepreload" href="/assets/moments/lib.js">
-<link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js">
-<link rel="modulepreload" href="/assets/moments/word-highlight/moment.js">`),
+<link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="/assets/moments/line-carries-colour/moment.js">`),
 };
 
 const holders = (n: number) => `${n} active`;
 
-/** The armies list as the kit's window fragment: one row per army, ranked. */
+/** The War Room as a window: armies ranked by score, the rows arriving one by one (the hero's loop). */
+function warWindow(d: HomeData, ranked: Army[]): Raw {
+  const w = d.war.war;
+  const rows = w
+    ? w.armies.map((a) => ({ ticker: a.ticker, line: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`, score: signed(a.score), rank: a.rank }))
+    : ranked.map((a, i) => ({ ticker: a.ticker, line: `${holders(a.activeMembers)} at the start`, score: "0", rank: i + 1 }));
+  const status = w?.status === "live" ? "Live" : w?.status === "final" ? `Final · ${w.label}` : utc((d.war.next ?? nextWarWindow(d.war.now)).startAt);
+  return html`<div class="ui ui-panel ui-win tt-room" data-ui="window">
+  <div class="ui-win__bar">
+    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="ui-win__crumb">Ticker Tribes <i>/</i> <b>War Room</b></span>
+    <span class="ui-spacer"></span>
+    <span class="tt-chip">${status}</span>
+  </div>
+  <div class="ui-win__body">
+    <nav class="ui-win__side" aria-hidden="true">
+      <span class="ui-win__nav is-on">Standings<em>10</em></span>
+      <span class="ui-win__nav">Score chart</span>
+      <span class="ui-win__nav">Moves</span>
+      <span class="ui-win__label">Points</span>
+      <span class="ui-win__nav">+100 holder gained</span>
+      <span class="ui-win__nav">−100 holder lost</span>
+      <span class="ui-win__nav">±10 per 1% price</span>
+    </nav>
+    <div class="ui-win__main">
+      <div class="ui-win__cols" aria-hidden="true"><span>Army</span><span>This war</span><span>Score</span><span>Rank</span></div>
+      <ul class="ui-win__rows" data-ly-steps="520">
+        ${rows.map(
+          (r, i) =>
+            html`<li class="ui-win__row" data-row${i < 5 ? raw(" data-step") : ""}><span class="ui-avatar tt-tick" data-tone="${(i % 5) + 1}">${r.ticker.slice(0, 2)}</span><span class="ui-win__who">${r.ticker} Army</span><span class="ui-win__sub">${r.line}</span><span class="ui-win__st${i === 0 ? " is-done" : ""}" data-st>${r.score}</span><span class="ui-win__age">#${r.rank}</span></li>`,
+        )}
+      </ul>
+    </div>
+  </div>
+</div>`;
+}
+
+function hero(d: HomeData, ranked: Army[]): Raw {
+  const w = d.war;
+  const next = w.next ?? nextWarWindow(w.now);
+  const pill = w.war?.status === "live" ? `Weekend War live until ${utc(w.war.endAt)}` : `Next Weekend War starts ${utc(next.startAt)}`;
+  return html`<section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="/war"><span>${pill}</span><span class="muted">War Room</span></a>
+        <h1 id="hero-h" aria-label="Army leaderboards for Base stocks"><span class="ly-mark" aria-hidden="true"></span> Army leaderboards for Base stocks</h1>
+        <p class="hero__lead">Hold $1 or more of NVDA, TSLA or eight other Coinbase tokenized stocks in your own wallet and you are a soldier in that stock's army.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#join">${MAIN_ACTION}</a><a class="btn btn--secondary" href="#armies">See the ten armies</a></div>
+      </div>
+      <div class="hero__window" data-fx="gradient-mesh" data-fx-palette='{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}' data-fx-seed="11" role="img" aria-label="The War Room: ten stock armies ranked by their Weekend War score">
+        <div class="ly-piece" aria-hidden="true">${warWindow(d, ranked)}</div>
+      </div>
+    </div></div>
+  </section>`;
+}
+
+/** The armies list as the kit's window fragment: one row per army, ranked by active holders. */
 function armiesWindow(ranked: Army[], war: CurrentWar): Raw {
   return html`<div class="ui ui-panel ui-win" data-ui="window">
   <div class="ui-win__bar">
@@ -53,7 +116,7 @@ function armiesWindow(ranked: Army[], war: CurrentWar): Raw {
     <nav class="ui-win__side" aria-hidden="true">
       <span class="ui-win__nav is-on">Armies<em>${ranked.length}</em></span>
       <span class="ui-win__nav">War${war.war?.status === "live" ? raw("<em>live</em>") : ""}</span>
-      <span class="ui-win__nav">Recruits</span>
+      <span class="ui-win__nav">Ranks</span>
       <span class="ui-win__nav">Stats</span>
       <span class="ui-win__label">Top armies</span>
       ${ranked.slice(0, 3).map((a) => html`<span class="ui-win__nav"><span class="ui-win__hash">#</span>${a.ticker}</span>`)}
@@ -68,34 +131,6 @@ function armiesWindow(ranked: Army[], war: CurrentWar): Raw {
     </div>
   </div>
 </div>`;
-}
-
-function hero(d: HomeData, ranked: Army[]): Raw {
-  const w = d.war;
-  const next = w.next ?? nextWarWindow(w.now);
-  const proof =
-    w.war?.status === "live"
-      ? `Weekend War ${w.war.label} is live until ${utc(w.war.endAt)}.`
-      : `Ten armies. The next Weekend War starts ${utc(next.startAt)}.`;
-  return html`<section class="hero hero--collage" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <h1 id="hero-h">Army leaderboards for tokenized stocks on Base</h1>
-        <p class="hero__lead">Hold $1 or more of NVDA, TSLA or eight other Coinbase tokenized stocks in your own wallet and you are in that stock's army. Armies fight every weekend.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#join">${MAIN_ACTION}${arrow()}</a><a class="btn btn--secondary" href="#war">See the war rules</a></div>
-        <p class="hero__proof">${proof}</p>
-      </div>
-      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-palette='{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}' data-fx-seed="7" role="img" aria-label="The Ticker Tribes army leaderboard: ten stock armies ranked by active holders, and the Weekend War scoring">
-        <div class="ly-piece ly-piece--main" aria-hidden="true">${armiesWindow(ranked, w)}</div>
-        <div class="ly-piece ly-piece--note ui tt-note" aria-hidden="true" data-ly-steps="700">
-          <div class="tt-note__row"><h5>Weekend War score</h5><span class="tt-chip" data-step data-step-at="4">${w.war?.status === "live" ? "Live" : "Fri 21:00 UTC"}</span></div>
-          <div class="tt-note__line" data-step><i>+</i><span><b>100 points</b> per holder gained</span></div>
-          <div class="tt-note__line" data-step><i class="warn">−</i><span><b>100 points</b> per holder lost</span></div>
-          <div class="tt-note__line" data-step><i>+</i><span><b>10 points</b> per 1% price move</span></div>
-        </div>
-      </div>
-    </div></div>
-  </section>`;
 }
 
 /** The open army beside the list: its facts, its streak leaders and its latest enlistments. */
@@ -143,19 +178,18 @@ function armyPane(a: Army, rank: number, d: HomeData): Raw {
   <div class="tt-row"><span class="tt-row__n">1</span><span class="tt-row__who">Balance</span><span class="tt-row__meta">${token.symbol} tokens in your own wallet</span></div>
   <div class="tt-row"><span class="tt-row__n">2</span><span class="tt-row__who">Price</span><span class="tt-row__meta">Chainlink ${a.ticker} feed, at most 4 days old</span></div>
   <div class="tt-row"><span class="tt-row__n">3</span><span class="tt-row__who">Snapshot</span><span class="tt-row__meta">daily, just after 00:00 UTC</span></div>
-  <div class="tt-row"><span class="tt-row__n">4</span><span class="tt-row__who">War price</span><span class="tt-row__meta">30-minute average from the Aerodrome USDC pool</span></div>
 </div>`;
 }
 
-function product(d: HomeData, ranked: Army[]): Raw {
+function armies(d: HomeData, ranked: Army[]): Raw {
   const top = ranked[0]!;
   return html`<section class="section" id="armies" aria-labelledby="armies-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="armies-h">Ten armies on one leaderboard</h2>
-        <p class="span-6 start-7 tt-lede">Each army is one stock. The board ranks armies by active holders, the wallets holding $1 or more at the daily snapshot. Open an army for its streak leaders and every enlistment. <a class="link" href="/stats">See the stats</a></p>
+        <h2 class="span-5" id="armies-h">Ten armies on one board</h2>
+        <p class="span-6 start-7 tt-lede">Each army is one stock. Armies rank by active holders: wallets holding $1 or more at the daily snapshot. <a class="link" href="/army/${top.ticker}">Open the ${top.ticker} Army</a></p>
       </div>
-      <div class="ui app fill" role="img" aria-label="The army leaderboard beside the open ${top.ticker} Army: its holders, streak leaders and latest moves">
+      <div class="ui app fill" role="img" aria-label="The army board beside the open ${top.ticker} Army: its holders, streak leaders and latest moves">
         <div class="app__pane app__pane--list">${armiesWindow(ranked, d.war)}</div>
         <div class="app__pane app__pane--open">${armyPane(top, 1, d)}</div>
       </div>
@@ -163,105 +197,134 @@ function product(d: HomeData, ranked: Army[]): Raw {
   </section>`;
 }
 
-/** Three steps, pinned for two screens (the page's one moment). Each step's picture is drawn UI. */
-function how(): Raw {
-  return html`<section class="section" id="how" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="how-h">
-    <div class="wrap mo-pc__grid">
-      <div class="mo-pc__text">
-        <h2 id="how-h">How an army works</h2>
-        <ol class="mo-pc__steps">
-          <li class="mo-pc__step">
-            <h3>Hold $1 of the stock to enlist</h3>
-            <p>Buy the token on Base, or use what you already hold. Enlisting records your army onchain. The stock never leaves your wallet.</p>
-            <figure class="mo-pc__visual tt-fig" role="img" aria-label="The holding check: wallet token balance times the Chainlink price of one token must be at least one dollar">
-              <div class="ui ui-panel tt-check">
-                <div class="tt-check__head"><b>Holding check</b><span class="tt-chip">Active</span></div>
-                <div class="tt-check__line"><span>Token balance in your wallet</span><code>balanceOf</code></div>
-                <div class="tt-check__line"><span>× Chainlink price of one token</span><code>latestRoundData</code></div>
-                <div class="tt-check__line"><span>Splits and dividends</span><code>already in the price</code></div>
-                <div class="tt-check__sum"><span>Must be at least</span><b>$1.00</b></div>
-              </div>
-            </figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Keep your daily hold streak</h3>
-            <p>A snapshot just after 00:00 UTC checks every soldier. Each day at $1 or more adds a day. Drop below and the streak goes back to zero.</p>
-            <figure class="mo-pc__visual tt-fig" role="img" aria-label="A week of snapshots: three days held, one day below a dollar that resets the streak, then the streak starts again">
-              <div class="ui ui-panel tt-week">
-                <div class="tt-check__head"><b>Daily snapshots</b><span class="tt-chip">Streak 2</span></div>
-                <div class="tt-week__days">
-                  <div class="is-on"><small>Mon</small><b>1</b></div>
-                  <div class="is-on"><small>Tue</small><b>2</b></div>
-                  <div class="is-on"><small>Wed</small><b>3</b></div>
-                  <div class="is-off"><small>Thu</small><b>0</b></div>
-                  <div class="is-on"><small>Fri</small><b>1</b></div>
-                  <div class="is-on"><small>Sat</small><b>2</b></div>
-                  <div><small>Sun</small><b>·</b></div>
-                </div>
-                <div class="tt-check__line"><span>Thursday: below $1 at the snapshot</span><code>streak 0</code></div>
-              </div>
-            </figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Recruits count after 24 hours</h3>
-            <p>Share your link. A recruit counts for you once they have held $1 or more for 24 hours. The top recruiters are the army's Generals.</p>
-            <figure class="mo-pc__visual tt-fig" role="img" aria-label="A recruit link, the recruit enlisting, twenty-four hours active, then the recruit counted">
-              <div class="ui ui-panel tt-check">
-                <div class="tt-check__head"><b>Recruit link</b><span class="tt-chip">Counted</span></div>
-                <div class="tt-link"><code>/army/NVDA?ref=0xYourWallet</code></div>
-                <div class="tt-check__line"><span>Recruit enlists through the link</span><code>Enlisted</code></div>
-                <div class="tt-check__line"><span>Holds $1 or more for 24 hours</span><code>snapshot</code></div>
-                <div class="tt-check__sum"><span>Your recruits</span><b>+1</b></div>
-              </div>
-            </figure>
-          </li>
-        </ol>
-      </div>
-      <div class="mo-pc__visuals frame"></div>
-    </div>
-  </section>`;
-}
-
-/** One statement in its own screen; the words turn to ink as it crosses the middle (the page's second moment). */
-function statement(): Raw {
-  return html`<section class="section statement" id="weekend" data-moment="word-highlight" aria-label="The weekend">
-    <div class="wrap">
-      <p class="t-label">The weekend</p>
-      <p class="mo-wh__text">Wall Street closes at 21:00 UTC on Friday. Tokenized stocks on Base keep trading, so for 51 hours every stock army fights for <strong>new holders</strong>.</p>
-    </div>
-  </section>`;
-}
-
 function war(d: HomeData): Raw {
   const w = d.war;
   const next = w.next ?? nextWarWindow(w.now);
-  const standings = w.war?.armies.slice(0, 6) ?? [];
-  return html`<section class="section" id="war" style="--hm: 2" aria-labelledby="war-h">
+  return html`<section class="section" id="war" aria-labelledby="war-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="war-h">A war every weekend</h2>
+          <p class="t-lead">From Friday 21:00 UTC to Monday 00:00, while Wall Street is closed, armies are scored every hour on the holders they win and lose.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Holder gained</span><span class="rows__value">+100</span></li>
+            <li><span class="rows__name">Holder lost</span><span class="rows__value">−100</span></li>
+            <li><span class="rows__name">Price move, per 1%</span><span class="rows__value">±10</span></li>
+          </ul>
+          <a class="link" href="/war">Open the War Room</a>
+        </div>
+        <div class="frame frame--lit span-6 start-7 tt-warframe" role="img" aria-label="${w.war ? `The score of every army through the Weekend War ${w.war.label}` : `The score chart of the next Weekend War, starting ${utc(next.startAt)}`}">
+          ${scoreChart(d.war, d.timeline, { compact: true })}
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+/** One statement in its own screen; its letters fly into the line (the page's first moment). */
+function statement(): Raw {
+  return html`<section class="section" id="soldier" data-moment="letters-assemble" aria-labelledby="soldier-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="soldier-h">Every holder is a soldier</h2>
+      <p class="mo-la__sub">Your wallet gets a soldier number when it enlists. The daily snapshot keeps your streak, and the streak and your recruits set your rank.</p>
+    </div>
+  </section>`;
+}
+
+/** The rank ladder, on the surface ground; a line climbs through it and brings it in (the second moment). */
+function ranks(): Raw {
+  return html`<section class="section ground-surface" id="ranks" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="ranks-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="ranks-h">The rank ladder, Recruit to General</h2>
+          <p class="t-lead">A rank needs a hold streak, and from Sergeant up, recruits who stayed. Sell below $1 and the streak and the rank start again.</p>
+          <a class="link" href="/ranks">See the ranks board</a>
+        </div>
+        <div class="span-6 start-7">
+          <table class="tt-ladder">
+            <thead><tr><th>Rank</th><th class="num">Hold streak</th><th class="num">Recruits</th></tr></thead>
+            <tbody>
+              ${[...RANKS].reverse().map(
+                (r) => html`<tr><td><span class="tt-rank" data-level="${r.level}">${r.level}</span>${r.name}</td><td class="num">${r.streak ? `${r.streak} ${r.streak === 1 ? "day" : "days"}` : "enlisted"}</td><td class="num">${r.recruits || "none"}</td></tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function how(): Raw {
+  return html`<section class="section ground-surface" id="how" aria-labelledby="how-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="war-h">The Weekend War. <span class="muted">Friday 21:00 UTC to Monday 00:00.</span></h2>
+        <h2 id="how-h">Join an army in 3 steps</h2>
       </div>
-      <div class="grid grid--top fill">
-        <div class="span-5">
-          <ul class="rows">
-            <li><span class="rows__name">Holder gained</span><p>A wallet that reaches $1 of your stock, or defects to you.</p><span class="rows__value">+100</span></li>
-            <li><span class="rows__name">Holder lost</span><p>A wallet that sells below $1, or defects away.</p><span class="rows__value">−100</span></li>
-            <li><span class="rows__name">Price move</span><p>Per 1% while Wall Street is closed, counted up to 20%.</p><span class="rows__value">±10</span></li>
-          </ul>
-        </div>
-        <div class="frame frame--lit span-6 start-7 tt-warframe" role="img" aria-label="${standings.length ? `The Weekend War ${w.war!.label} standings` : "The Weekend War score sheet"}">
-          <div class="ui ui-panel tt-war">
-            <div class="tt-check__head"><b>${w.war ? `Weekend War ${w.war.label}` : "Weekend War"}</b><span class="tt-chip">${w.war?.status === "live" ? "Live" : w.war?.status === "final" ? "Final" : utc(next.startAt)}</span></div>
-            <div class="tt-war__cols"><span>Army</span><span>Holders</span><span>Price</span><span>Score</span></div>
-            ${
-              standings.length
-                ? standings.map(
-                    (a) => html`<div class="tt-war__row"><span><i>${a.rank}</i>${a.ticker}</span><span>${signed(a.gained - a.lost)}</span><span>${pct(a.priceMoveBps)}</span><b>${signed(a.score)}</b></div>`,
-                  )
-                : d.armies.slice(0, 6).map((a, i) => html`<div class="tt-war__row"><span><i>${i + 1}</i>${a.ticker}</span><span>0</span><span>0.00%</span><b>0</b></div>`)
-            }
-            <div class="tt-check__line"><span>Price source</span><code>Aerodrome 30-min TWAP</code></div>
+      <div class="grid fill">
+        <article class="card card--open span-4">
+          <h3 class="t-card">Enlist with $1 of the stock</h3>
+          <p>Buy $5 on Base and enlist in one go, or use stock you already hold.</p>
+          <div class="panel tt-fig" aria-hidden="true">
+            <div class="ui ui-panel tt-check">
+              <div class="tt-check__head"><b>Holding check</b><span class="tt-chip">Active</span></div>
+              <div class="tt-check__line"><span>Tokens in your wallet</span><code>balanceOf</code></div>
+              <div class="tt-check__line"><span>× Chainlink price</span><code>latestRoundData</code></div>
+              <div class="tt-check__sum"><span>At least</span><b>$1.00</b></div>
+            </div>
           </div>
+        </article>
+        <article class="card card--open span-4">
+          <h3 class="t-card">Hold through each snapshot</h3>
+          <p>Each day at $1 or more just after 00:00 UTC adds a day to your streak.</p>
+          <div class="panel tt-fig" aria-hidden="true">
+            <div class="ui ui-panel tt-week">
+              <div class="tt-check__head"><b>Daily snapshots</b><span class="tt-chip">Streak 2</span></div>
+              <div class="tt-week__days">
+                <div class="is-on"><small>Mon</small><b>1</b></div>
+                <div class="is-on"><small>Tue</small><b>2</b></div>
+                <div class="is-on"><small>Wed</small><b>3</b></div>
+                <div class="is-off"><small>Thu</small><b>0</b></div>
+                <div class="is-on"><small>Fri</small><b>1</b></div>
+                <div class="is-on"><small>Sat</small><b>2</b></div>
+                <div><small>Sun</small><b>·</b></div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="card card--open span-4">
+          <h3 class="t-card">Share your recruit link</h3>
+          <p>A recruit counts for you once they have held $1 for 24 hours.</p>
+          <div class="panel tt-fig" aria-hidden="true">
+            <div class="ui ui-panel tt-check">
+              <div class="tt-check__head"><b>Recruit link</b><span class="tt-chip">Counted</span></div>
+              <div class="tt-link"><code>/army/NVDA?ref=0xYou</code></div>
+              <div class="tt-check__line"><span>Held $1 for 24 hours</span><code>snapshot</code></div>
+              <div class="tt-check__sum"><span>Your recruits</span><b>+1</b></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>`;
+}
+
+function questions(): Raw {
+  return html`<section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p>The contract, the indexer and the scoring rules are open source.</p>
+          <p><a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes">Read the code on GitHub</a></p>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Does Ticker Tribes hold my stock?</h3><p>No. The registry holds no funds and only reads balances.</p></div>
+          <div class="faq__item"><h3>Who can join an army?</h3><p>Anyone who can hold these stocks. They are not sold to US persons.</p></div>
+          <div class="faq__item"><h3>What does the enlist transaction cost?</h3><p>Only the network fee. The minimum holding is $1.</p></div>
+          <div class="faq__item"><h3>Can I switch armies?</h3><p>Yes, with $1 of the new stock. Your streak and rank restart.</p></div>
+          <div class="faq__item"><h3>Does a quick buy and sell count for the streak?</h3><p>No. Only holders at the snapshot count.</p></div>
         </div>
       </div>
     </div>
@@ -304,37 +367,19 @@ function join(ranked: Army[], d: HomeData): Raw {
   </section>`;
 }
 
-function questions(): Raw {
-  return html`<section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="questions-h">Questions</h2>
-          <p>The contract, the indexer and the scoring rules are open source.</p>
-          <p><a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes">Read the code on GitHub</a></p>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Does Ticker Tribes hold my stock?</h3><p>No. The registry holds no funds and only reads balances.</p></div>
-          <div class="faq__item"><h3>Who can join an army?</h3><p>Anyone who can hold these stocks. They are not sold to US persons.</p></div>
-          <div class="faq__item"><h3>What does enlisting cost?</h3><p>Only the network fee. The minimum holding is $1.</p></div>
-          <div class="faq__item"><h3>Can I switch armies?</h3><p>Yes, with $1 of the new stock. Your streak restarts.</p></div>
-          <div class="faq__item"><h3>Can I buy the stock, enlist and sell?</h3><p>It gains nothing. Only holders at the snapshot count.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>`;
-}
-
 export function homePage(d: HomeData): Raw {
   const ranked = rankArmies(d.armies);
   const main = html`<main id="top">
   ${hero(d, ranked)}
-  ${product(d, ranked)}
-  ${how()}
-  ${statement()}
+  ${armies(d, ranked)}
   ${war(d)}
+  ${statement()}
+  ${ranks()}
+  ${how()}
   ${questions()}
   ${join(ranked, d)}
 </main>`;
   return shell(OPTIONS, main, footer(OPTIONS, { h2: "Join an army with $1 of stock", line: "Enlisting costs a network fee. The stock stays in your wallet." }));
 }
+
+export { arrow };

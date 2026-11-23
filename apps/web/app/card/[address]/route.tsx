@@ -89,7 +89,7 @@ export async function GET(_req: Request, { params }: { params: { address: string
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ fontSize: 96, fontWeight: 500, color: INK, letterSpacing: "-0.035em", lineHeight: 1 }}>{c ? `${c.ticker} Army` : "Join an army"}</div>
-            <div style={{ fontSize: 40, color: c ? INK : MUTED }}>{c ? `Soldier #${c.soldierNumber} · ${streakLine(c)}` : "Hold $1 of a stock in your own wallet"}</div>
+            <div style={{ fontSize: 40, color: c ? INK : MUTED }}>{c ? `${c.rank} · Soldier #${c.soldierNumber} · ${streakLine(c)}` : "Hold $1 of a stock in your own wallet"}</div>
           </div>
 
           {c ? (

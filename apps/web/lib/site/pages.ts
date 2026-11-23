@@ -32,11 +32,11 @@ const ago = (now: number, ts: number) => {
   return s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86_400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86_400)} d ago`;
 };
 
-function appFooter(): Raw {
+export function appFooter(): Raw {
   return html`<footer class="app-footer">
   <div class="wrap">
     <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice.</span>
-    <span><a href="/">Home</a> &nbsp; <a href="/war">Weekend War</a> &nbsp; <a href="/stats">Stats</a> &nbsp; <a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></span>
+    <span><a href="/">Home</a> &nbsp; <a href="/war">War Room</a> &nbsp; <a href="/ranks">Ranks</a> &nbsp; <a href="/stats">Stats</a> &nbsp; <a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></span>
   </div>
 </footer>`;
 }
@@ -147,80 +147,6 @@ export function armyPage(d: ArmyData): Raw {
 
 // ── /war ───────────────────────────────────────────────────────────────────────────────────────────
 
-export function warPage(d: { war: CurrentWar; wars: War[] }): Raw {
-  const w = d.war.war;
-  const next = d.war.next ?? (w?.status === "live" ? null : nextWarWindow(d.war.now));
-  const o: ShellOptions = {
-    title: "Weekend War: the score of every stock army on Ticker Tribes",
-    description: "Every weekend from Friday 21:00 UTC the ten stock armies are scored on holders gained and lost and the onchain price move. Live standings and past wars.",
-    home: "/",
-    current: "war",
-  };
-  const main = html`<main id="top" class="app-main">
-  <div class="wrap">
-    <div class="app-head">
-      <p class="app-crumb">Friday 21:00 UTC to Monday 00:00 UTC, every weekend</p>
-      <h1>${w ? `Weekend War ${w.label}` : "Weekend War"}</h1>
-      <p class="t-lead">${
-        w?.status === "live"
-          ? html`<span class="app-live">Live.</span> Scores update every hour from onchain data. Ends in <span class="app-countdown" data-until="${w.endAt}">${utc(w.endAt)}</span>`
-          : w
-            ? `Final. ${w.armies[0]?.ticker ?? ""} Army won.`
-            : "No war has started yet."
-      }</p>
-      ${
-        w?.status !== "live"
-          ? html`<p>The next war starts ${utc((next ?? nextWarWindow(d.war.now)).startAt)}, in <span class="app-countdown" data-until="${(next ?? nextWarWindow(d.war.now)).startAt}"></span></p>`
-          : ""
-      }
-    </div>
-    ${
-      w
-        ? html`<dl class="app-figs">
-      <div><dt>Status</dt><dd>${w.status === "live" ? "Live" : "Final"}</dd></div>
-      <div><dt>Started, UTC</dt><dd>${utc(w.startAt).slice(4, -4)}</dd></div>
-      <div><dt>${w.status === "live" ? "Ends" : "Ended"}</dt><dd>${utc(w.endAt).slice(4, -4)}</dd></div>
-      <div><dt>Last scored</dt><dd>${utc(w.scoredAt).slice(4, -4)}</dd></div>
-    </dl>
-    <div class="app-block">
-      <h2>Standings</h2>
-      <table class="app-table">
-        <thead><tr><th>#</th><th>Army</th><th class="hide-sm">Holders at start</th><th class="hide-sm">Now</th><th>Gained</th><th>Lost</th><th>Price</th><th class="num">Score</th></tr></thead>
-        <tbody>${w.armies.map(
-          (a) => html`<tr${a.rank === 1 ? raw(' class="is-win"') : ""}><td>${a.rank}</td><td><a href="/army/${a.ticker}">${a.ticker} Army</a></td><td class="hide-sm">${a.startActive}</td><td class="hide-sm">${a.active}</td><td>${a.gained}</td><td>${a.lost}</td><td>${pct(a.priceMoveBps)}</td><td class="num">${signed(a.score)}</td></tr>`,
-        )}</tbody>
-      </table>
-    </div>`
-        : ""
-    }
-    <div class="grid grid--top">
-      <div class="app-block span-7">
-        <h2>How the score is counted</h2>
-        <ul class="rows">
-          <li><span class="rows__name">Holder gained</span><p>A wallet that was not an active holder of the army when the war started and is one now.</p><span class="rows__value">+100</span></li>
-          <li><span class="rows__name">Holder lost</span><p>A wallet that was an active holder at the start and is not now: it sold below $1 or defected.</p><span class="rows__value">−100</span></li>
-          <li><span class="rows__name">Price move</span><p>10 points per 1% move of the stock's Aerodrome USDC pool, 30-minute average, counted up to 20%.</p><span class="rows__value">±10</span></li>
-        </ul>
-        <p><a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p>
-      </div>
-      <div class="app-block span-4 start-9">
-        <h2>Past wars</h2>
-        ${
-          d.wars.filter((x) => x.status === "final").length
-            ? html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${d.wars
-                .filter((x) => x.status === "final")
-                .map((x) => html`<tr><td>${x.label}</td><td class="num">${STOCK_TOKENS[(x.winnerTribeId ?? 0) - 1]?.ticker ?? "none"}</td></tr>`)}</tbody></table>`
-            : html`<p class="app-empty">No finished wars yet.</p>`
-        }
-      </div>
-    </div>
-  </div>
-</main>`;
-  return shell(o, main, appFooter());
-}
-
-// ── /stats ─────────────────────────────────────────────────────────────────────────────────────────
-
 export function statsPage(d: { stats: Stats; armies: Army[]; live: boolean; activity: Activity[]; now: number }): Raw {
   const s = d.stats;
   const ranked = rankArmies(d.armies);
@@ -301,7 +227,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
   <div class="wrap">
     <div class="app-head">
       <p class="app-crumb">${c ? html`<a href="/army/${c.ticker}">${c.ticker} Army</a> / ` : ""}<a class="mono" href="${SCAN}/address/${d.address}">${short(d.address)}</a></p>
-      <h1>${c ? `Soldier #${c.soldierNumber} of the ${c.ticker} Army` : "This wallet is not in an army"}</h1>
+      <h1>${c ? `${c.rank} of the ${c.ticker} Army, Soldier #${c.soldierNumber}` : "This wallet is not in an army"}</h1>
       <p class="t-lead">${
         c
           ? `Enlisted ${c.enlisted}. ${c.active ? `Holding ${c.holding} of ${c.company} stock. Hold streak: ${c.streak} ${c.streak === 1 ? "day" : "days"}.` : "Holding less than $1 at the last snapshot, so the streak is at zero."}`
@@ -333,10 +259,10 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
     ${
       c && d.member
         ? html`<dl class="app-figs">
+      <div><dt>Rank</dt><dd><span class="tt-rank" data-level="${c.rankLevel}">${c.rankLevel}</span>${c.rank}</dd></div>
       <div><dt>Hold streak</dt><dd>${c.active ? `${c.streak} days` : "0 days"}</dd></div>
-      <div><dt>Longest streak</dt><dd>${c.longestStreak} days</dd></div>
       <div><dt>Recruits counted</dt><dd>${c.recruits}</dd></div>
-      <div><dt>Defections</dt><dd>${d.member.defections}</dd></div>
+      <div><dt>Next rank</dt><dd class="app-figs__small">${c.nextRank ?? "Top rank"}</dd></div>
     </dl>
     <div class="grid grid--top">
       <div class="app-block span-7">
