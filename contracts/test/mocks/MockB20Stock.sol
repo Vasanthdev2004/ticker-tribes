@@ -7,12 +7,27 @@ contract MockB20Stock {
     uint8 public immutable decimals;
     uint256 public uiMultiplier = 1e18;
 
+    event Transfer(address indexed from, address indexed to, uint256 amount);
+
     constructor(uint8 decimals_) {
         decimals = decimals_;
     }
 
     function setBalance(address account, uint256 raw) external {
         balanceOf[account] = raw;
+    }
+
+    /// @dev Adds to a balance and emits Transfer like a real mint, so an indexer can follow it (local end-to-end runs).
+    function mint(address to, uint256 raw) external {
+        balanceOf[to] += raw;
+        emit Transfer(address(0), to, raw);
+    }
+
+    function transfer(address to, uint256 raw) external returns (bool) {
+        balanceOf[msg.sender] -= raw;
+        balanceOf[to] += raw;
+        emit Transfer(msg.sender, to, raw);
+        return true;
     }
 
     function setMultiplier(uint256 m) external {
