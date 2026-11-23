@@ -15,6 +15,7 @@ Tokenized stocks on Base become sports teams: you join a stock's army by holding
 | `apps/indexer/` | Ponder 0.17. Stock transfers, registry events, daily snapshot (active status, streaks, recruit credit), Hono API. |
 | `apps/web/` | Next.js 14 app (imported from our WhoCasted project, renamed). SIWE, Farcaster, Drizzle/Postgres. |
 | `packages/shared/` | Token addresses and feeds, raw/UI/dollar maths, ABIs. Use it; never hard-code addresses elsewhere. |
+| `apps/bot/` | Telegram bot (grammY). Reads the indexer API; daily war reports, war posts, groups adopt armies. |
 | `tools/kill-checks/` | Read-only checks against Base mainnet. |
 | `docs/` | Plan and kill-check results. |
 
@@ -52,6 +53,13 @@ Before you say something works, run the typecheck and tests for what you touched
 - **Agents never move real funds.** No swaps, buys, transfers or mainnet deploys from an agent. The team does those by hand.
 - Keep the reuse disclosure in `README.md` accurate when you import code.
 
+## Links the web app must serve
+
+The bot and share texts link to these, so `apps/web` needs them:
+
+- `/army/<TICKER>`: army page, e.g. `/army/NVDA`
+- `?ref=<wallet>` on any page: recruit attribution (captured by `components/ReferralCapture.tsx`)
+
 ## Working together (several agents at once)
 
 - Do not push to `main` directly. Branch as `codex/<topic>` or `claude/<topic>`, open a PR, and make sure typecheck and tests pass.
@@ -65,4 +73,4 @@ Before you say something works, run the typecheck and tests for what you touched
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
 | `apps/web/` army pages, buy-and-enlist, Shareholder Card, war page | codex | not started |
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
-| Telegram bot | claude | next |
+| Telegram bot (`apps/bot/`) | claude | done, needs a BotFather token |
