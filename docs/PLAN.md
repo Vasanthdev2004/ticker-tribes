@@ -92,6 +92,22 @@ If check 1, 2 or 3 fails, stop and switch to the fallback in section 13.
 
 ## 5. What we build (v1 scope)
 
+### 5.0 What we reuse (repo: `ticker-tribes`)
+
+Each import is one commit that names its source repo and commit. Everything after those commits is new work this season. The submission form must say the same.
+
+| Part | Source | Reused | Status Nov 23 |
+|---|---|---|---|
+| `apps/web` | WhoCasted (`36fcd33`) | SIWE sign-in, Farcaster via Neynar, Postgres/Drizzle, users table with streaks and referrals, referral capture, share text and the scorecard image route, notifications cron, leaderboard, badge UI | Imported. Game, pot, x402 payments, Merkle winnings and EAS removed. Renamed to Ticker Tribes. Typecheck and 22 tests pass |
+| `contracts` | WhoCasted (`36fcd33`) | Foundry setup, `WhoCastedBadges` (to become army/war badges) | Imported, pot contract removed. Badges still charge a USDC mint fee and are upgradeable: simplify before use. Foundry not installed on this machine yet |
+| `apps/indexer` | giwa-launchpad (`47c6cf4`) | Ponder tooling, holder-delta pattern | New Ponder indexer for the 10 stock tokens: transfers, raw balances, holder totals, small API. 5 tests pass |
+| `packages/shared` | New | Token list (addresses to verify), raw/UI multiplier maths, dollar value, $1 active rule | 11 tests pass |
+| Telegram bot, sybil checks | alchemy-onchain-radar | Telegram alert code, wallet-age and nonce checks, Aerodrome price streams | Not imported yet (Day 3+) |
+| Share tools | kitty | WhatsApp/Telegram links, QR, save-as-image card | Not imported yet |
+| StockDrop packets (stretch) | kitty, dots-pay | Escrow with permit and fuzz/invariant tests; claim-abuse checks, rate limits | Only if v1 is done by Nov 30 |
+
+Still to build new: `TribeRegistry`, buy-and-enlist (swap routing plus a batched call), army and Weekend War scoring, army tables and the first migration, Shareholder Cards (from the scorecard route), army pages and the stats page.
+
 ### 5.1 Contract: `TribeRegistry` (Solidity, Foundry)
 - `enlist(ticker, referrer)`: checks the caller's balance of the allowlisted stock is at least $1 (raw × multiplier × Chainlink price). Records the army and emits `Enlisted(user, ticker, referrer, rawBalance)`.
 - Switching army emits `Defected(user, fromTicker, toTicker)`.
@@ -109,7 +125,7 @@ If check 1, 2 or 3 fails, stop and switch to the fallback in section 13.
 ### 5.3 Frontend (Farcaster mini app + normal web page)
 - Pick an army, buy-and-enlist flow, Shareholder Card, army page, leaderboard, stats page, Weekend War page.
 - Share cards for Farcaster, X and Telegram (dynamic image per member).
-- Reuse the WhoCasted shell: sign-in, notifications, share cards, streak and badge parts.
+- Built on the WhoCasted shell (see 5.0).
 
 ### 5.4 Stretch: StockDrop recruit packets (only if v1 is done by Nov 30)
 - An army member drops a red packet of their army's stock in a group chat; grabbers who stay 24 hours count as recruits.
@@ -235,7 +251,7 @@ Bot defence: credit by unique Farcaster ID, account-age checks, recruits count o
 - [ ] Live on Base mainnet with a public stats page
 - [ ] Public X post with the demo video, tagging @buildonbase
 - [ ] Submission form filled with the X post link and track (Meme and Community Economies)
-- [ ] Form states which parts were built this season and which reuse earlier work (WhoCasted shell)
+- [ ] Form states which parts were built this season and which reuse earlier work (WhoCasted shell, giwa-launchpad indexer tooling, any radar/kitty modules; see 5.0)
 - [ ] Sponsored drops disclosed on the stats page and in the form
 - [ ] Team of five or fewer listed; all members 18 or older
 - [ ] A wallet ready for a USDC prize, and ID documents ready for winner verification (identity, residence, sanctions screening, W-8)
