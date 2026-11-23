@@ -1,7 +1,8 @@
 /**
  * GET /api/cron/notify
  *
- * Hourly cron — catches the 9am local window for every timezone globally.
+ * Daily cron at 09:00 UTC (the Vercel Hobby plan allows one run a day). Hourly would reach 9am local in
+ * every timezone; on Hobby only users whose local hour matches at run time are notified.
  * For each user whose local clock reads 9:xx and hasn't been notified today,
  * POST a wallet-address notification to the configured external Notifications API.
  *

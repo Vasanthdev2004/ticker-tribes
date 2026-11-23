@@ -1,0 +1,10 @@
+# What the Vercel CLI does not upload when deploying apps/web from the repo root.
+node_modules
+**/.next
+**/.ponder
+.env
+.env*.local
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
