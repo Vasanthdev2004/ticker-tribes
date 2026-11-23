@@ -11,6 +11,7 @@ import { erc20Abi } from "viem";
  *   DATABASE_URL  Postgres connection string; without it Ponder uses PGlite in .ponder/
  *   REGISTRY_ADDRESS      deployed TribeRegistry (unset: the zero address, so nothing is indexed for it)
  *   REGISTRY_START_BLOCK  block the registry was deployed at; daily snapshots count from here
+ *   SNAPSHOT_INTERVAL_BLOCKS  blocks between snapshots (default one day; the local end-to-end run uses fewer)
  *
  * B20 tokens emit standard ERC-20 Transfer events (confirmed by kill check 3, docs/kill-checks-2026-11-23.md).
  */
@@ -51,7 +52,7 @@ export default createConfig({
     DailySnapshot: {
       chain: "base",
       startBlock: registryStartBlock,
-      interval: BLOCKS_PER_DAY,
+      interval: Number(process.env.SNAPSHOT_INTERVAL_BLOCKS ?? BLOCKS_PER_DAY),
     },
   },
 });
