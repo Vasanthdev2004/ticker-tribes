@@ -80,7 +80,7 @@ If check 1, 2 or 3 fails, stop and switch to the fallback in section 13.
 
 ### Weekend War (every weekend)
 - Runs from Friday NYSE close (Fri 21:00 UTC) to Sunday 23:59 UTC, when only onchain markets are open.
-- **Army score = new active holders over the weekend + (onchain weekend price move of the stock, in %) × a weight.** Holders count most so it stays about people, not price. Exact weights get fixed and published before War #1.
+- **Army score = new active holders over the weekend + (onchain weekend price move of the stock, in %) × a weight.** Holders count most so it stays about people, not price. Published rules: one net holder = 100 points, 1% of weekend price move (30-minute TWAP from the stock's Aerodrome USDC pool, capped at ±20%) = 10 points. See `docs/WEEKEND_WAR.md`.
 - The winning army gets a badge on every member's card and, when a partner sponsors it, a drop to its active members.
 - Sunday night "war report" post with the results and the onchain links.
 
