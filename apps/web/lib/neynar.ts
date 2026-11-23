@@ -1,10 +1,18 @@
 import { NeynarAPIClient } from "@neynar/nodejs-sdk";
 
-if (!process.env.NEYNAR_API_KEY) {
-  throw new Error("NEYNAR_API_KEY is not set");
-}
+let client: NeynarAPIClient | undefined;
 
-export const neynar = new NeynarAPIClient(process.env.NEYNAR_API_KEY);
+/** Created on first use, so the build needs no NEYNAR_API_KEY; only the calls below do. */
+export const neynar = new Proxy({} as NeynarAPIClient, {
+  get(_, key) {
+    if (!client) {
+      if (!process.env.NEYNAR_API_KEY) throw new Error("NEYNAR_API_KEY is not set");
+      client = new NeynarAPIClient(process.env.NEYNAR_API_KEY);
+    }
+    const value = Reflect.get(client, key);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
 
 export interface NeynarUser {
   fid: number;
