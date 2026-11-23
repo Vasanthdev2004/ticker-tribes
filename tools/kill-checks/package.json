@@ -7,6 +7,7 @@
     "check": "tsx src/run.ts",
     "pools": "tsx src/pools.ts",
     "buy": "tsx src/buy.ts",
+    "enlist": "tsx src/enlist.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
