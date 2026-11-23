@@ -45,3 +45,7 @@ export function recruitCreditDue(m: {
 }): boolean {
   return !!m.referrer && !m.recruitCredited && m.active && m.snapshotAt - m.firstEnlistedAt >= DAY;
 }
+
+/** TribeRegistry defaults; the contract emits no events for its initial settings. */
+export const DEFAULT_MIN_USD_MICROS = 1_000_000n;
+export const DEFAULT_MAX_PRICE_AGE = 4 * DAY;
