@@ -57,8 +57,16 @@ Before you say something works, run the typecheck and tests for what you touched
 
 The bot and share texts link to these, so `apps/web` needs them:
 
-- `/army/<TICKER>`: army page, e.g. `/army/NVDA`
-- `?ref=<wallet>` on any page: recruit attribution (captured by `components/ReferralCapture.tsx`)
+- `/army/<TICKER>`: army page, e.g. `/army/NVDA` (built)
+- `?ref=<wallet>` on any page: recruit attribution, stored in `localStorage` as `tickertribes:ref` (the site pages do it inline; React pages use `components/ReferralCapture.tsx`)
+- `/account?army=<TICKER>`: where every "Join <TICKER> Army" button goes. The buy-and-enlist flow belongs here.
+
+## How the web app is split
+
+- **Site pages** (`/`, `/army/[ticker]`, `/war`, `/stats`) are server-rendered HTML route handlers (`app/**/route.ts`, templates in `lib/site/`). They use the design kit in `public/assets` (its scripts own the DOM, so these pages are not React) and read the indexer through `lib/site/data.ts`. Every number is live; with no data they show zeros. Never hard-code sample numbers.
+- **Wallet pages** (`app/(account)/`: `/account`, `/leaderboard`) are React with wagmi and Tailwind.
+- `pnpm --filter web dev:fixture` serves a test-data indexer on port 42069 for working on the pages. Test data only.
+- The build needs `SESSION_SECRET`, `DATABASE_URL` and `NEYNAR_API_KEY` set (from the imported sign-in code).
 
 ## Working together (several agents at once)
 
@@ -71,6 +79,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 | --- | --- | --- |
 | `contracts/` TribeRegistry | claude | done, not deployed |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
-| `apps/web/` army pages, buy-and-enlist, Shareholder Card, war page | codex | not started |
+| `apps/web/` site pages: home, `/army/[ticker]`, `/war`, `/stats` (`lib/site/`, `public/site.css`) | claude | done |
+| `apps/web/` buy-and-enlist flow at `/account?army=TICKER`, Shareholder Card share image | codex | not started |
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
 | Telegram bot (`apps/bot/`) | claude | done, needs a BotFather token |
