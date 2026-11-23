@@ -24,22 +24,20 @@ ponder.on("DailySnapshot:block", async ({ event, context }) => {
   const minUsd = config?.minUsdMicros ?? DEFAULT_MIN_USD_MICROS;
   const maxAge = config?.maxPriceAge ?? DEFAULT_MAX_PRICE_AGE;
 
-  // Price each army once. A stale or failed price means nobody in that army counts as active today.
+  // Price each army once at this block. A non-positive or stale price means nobody in that army counts as active
+  // today. RPC errors are not caught: Ponder retries, then stops, instead of wiping everyone's streak.
+  // Backfilling past snapshots needs an archive RPC.
   const prices = new Map<number, { multiplier: bigint; price: bigint; decimals: number } | null>();
   await Promise.all(
     tribes.map(async (t) => {
-      try {
-        const [multiplier, round, decimals] = await Promise.all([
-          context.client.readContract({ abi: uiMultiplierAbi, address: t.token, functionName: "uiMultiplier" }),
-          context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "latestRoundData" }),
-          context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "decimals" }),
-        ]);
-        const [, answer, , updatedAt] = round;
-        const fresh = answer > 0n && now - Number(updatedAt) <= maxAge;
-        prices.set(t.id, fresh ? { multiplier, price: answer, decimals } : null);
-      } catch {
-        prices.set(t.id, null);
-      }
+      const [multiplier, round, decimals] = await Promise.all([
+        context.client.readContract({ abi: uiMultiplierAbi, address: t.token, functionName: "uiMultiplier" }),
+        context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "latestRoundData" }),
+        context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "decimals" }),
+      ]);
+      const [, answer, , updatedAt] = round;
+      const fresh = answer > 0n && now - Number(updatedAt) <= maxAge;
+      prices.set(t.id, fresh ? { multiplier, price: answer, decimals } : null);
     }),
   );
 
