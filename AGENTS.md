@@ -40,6 +40,8 @@ Before you say something works, run the typecheck and tests for what you touched
 - **Raw balances never change for splits or dividends.** A UI multiplier (WAD, 1e18) does. Value = raw × multiplier / 1e18 × price. SNDK has an 8× multiplier. Use `packages/shared/src/amounts.ts`.
 - Chainlink stock feeds have 8 decimals and do not move on weekends or holidays, so "fresh" means up to 4 days old.
 - Foundry's local EVM cannot run B20 precompiles. Fork tests skip; use the `RegistryProbe` `eth_call` check (`contracts/README.md`) or the anvil e2e with mocks.
+- **Base blocks are 0.2 seconds** (measured 2026-11-23). Never count blocks to mean time; use block timestamps (see `apps/indexer/src/clock.ts`).
+- Weekend prices come from Aerodrome USDC pools (`packages/shared/src/pools.ts`), because Chainlink stock feeds freeze on weekends.
 - `mainnet.base.org` refuses `eth_getLogs`. Use `https://base-rpc.publicnode.com` for development.
 
 ## Rules (from the competition, not optional)
@@ -61,6 +63,6 @@ Before you say something works, run the typecheck and tests for what you touched
 | --- | --- | --- |
 | `contracts/` TribeRegistry | claude | done, not deployed |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
-| `apps/web/` army pages, buy-and-enlist, Shareholder Card | unclaimed | |
-| Weekend War scoring | unclaimed | |
-| Telegram bot | unclaimed | |
+| `apps/web/` army pages, buy-and-enlist, Shareholder Card, war page | codex | not started |
+| Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
+| Telegram bot | claude | next |
