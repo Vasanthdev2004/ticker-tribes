@@ -38,3 +38,5 @@ dev.err
 dev.log
 dist/
 tmpcache/
+.taste-skill/
+shots/
