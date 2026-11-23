@@ -8,7 +8,8 @@
     "start": "ponder start",
     "codegen": "ponder codegen",
     "typecheck": "ponder codegen && tsc --noEmit",
-    "test": "vitest run test"
+    "test": "vitest run test",
+    "e2e": "bash scripts/e2e-anvil.sh"
   },
   "dependencies": {
     "@ticker-tribes/shared": "workspace:*",
