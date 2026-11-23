@@ -131,3 +131,54 @@ export const snapshot = onchainTable(
     dayTribeIdx: index().on(table.day, table.tribeId),
   }),
 );
+
+/** Clock state for the time-based jobs. Single row, id 1. */
+export const clockState = onchainTable("clock_state", (t) => ({
+  id: t.integer().primaryKey(),
+  /** UTC day of the last daily snapshot. */
+  lastSnapshotDay: t.integer(),
+}));
+
+/** One row per Weekend War. `id` is the unix time of its Friday 21:00 UTC start. */
+export const war = onchainTable("war", (t) => ({
+  id: t.integer().primaryKey(),
+  label: t.text().notNull(),
+  startAt: t.integer().notNull(),
+  endAt: t.integer().notNull(),
+  status: t.text().notNull(), // live | final
+  /** Block time the start baseline was actually taken (first clock tick after startAt). */
+  baselineAt: t.integer().notNull(),
+  scoredAt: t.integer().notNull(),
+  winnerTribeId: t.integer(),
+}));
+
+/** Score of one army in one war. */
+export const warArmy = onchainTable(
+  "war_army",
+  (t) => ({
+    warId: t.integer().notNull(),
+    tribeId: t.integer().notNull(),
+    startActive: t.integer().notNull(),
+    active: t.integer().notNull(),
+    gained: t.integer().notNull(),
+    lost: t.integer().notNull(),
+    /** 30-minute average pool tick at the start and at the latest score; null if the pool could not be read. */
+    startTick: t.integer(),
+    lastTick: t.integer(),
+    priceMoveBps: t.integer(),
+    score: t.integer().notNull(),
+    rank: t.integer().notNull(),
+  }),
+  (table) => ({ pk: primaryKey({ columns: [table.warId, table.tribeId] }) }),
+);
+
+/** Who was an active member of which army when a war started. */
+export const warEntry = onchainTable(
+  "war_entry",
+  (t) => ({
+    warId: t.integer().notNull(),
+    account: t.hex().notNull(),
+    tribeId: t.integer().notNull(),
+  }),
+  (table) => ({ pk: primaryKey({ columns: [table.warId, table.account] }) }),
+);
