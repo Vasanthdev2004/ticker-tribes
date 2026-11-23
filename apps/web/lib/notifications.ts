@@ -62,13 +62,12 @@ export function shouldNotifyNow(
  */
 export function buildNotificationPayload(params: {
   streak: number;
-  potUsdc: string;
   deepLink: string;
 }): { title: string; body: string } {
-  const { streak, potUsdc, deepLink: _deepLink } = params;
+  const { streak, deepLink: _deepLink } = params;
   const streakLabel = streak > 0 ? `Streak: ${streak} day${streak !== 1 ? "s" : ""} · ` : "";
   return {
     title: "Today's WhoCasted? round is live",
-    body: `${streakLabel}Pot: ${potUsdc} USDC`,
+    body: `${streakLabel}Come back and keep it going`,
   };
 }

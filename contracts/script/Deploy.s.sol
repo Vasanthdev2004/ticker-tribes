@@ -5,11 +5,10 @@ import {Script, console2} from "forge-std/Script.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 
 import {WhoCastedBadges} from "../src/WhoCastedBadges.sol";
-import {WhoCastedPot} from "../src/WhoCastedPot.sol";
 
 /**
  * @title Deploy
- * @notice Deployment script for WhoCasted? contracts on Base Sepolia (or mainnet).
+ * @notice Deployment script for the badges contract on Base Sepolia (or mainnet).
  *
  * ## Required environment variables
  *
@@ -73,32 +72,6 @@ contract Deploy is Script {
         WhoCastedBadges badges = WhoCastedBadges(address(badgesProxy));
         console2.log("WhoCastedBadges proxy (use this address):", address(badges));
 
-        // ── 2. Deploy WhoCastedPot implementation + proxy ─────────────────────
-        WhoCastedPot potImpl = new WhoCastedPot();
-        console2.log("WhoCastedPot implementation:", address(potImpl));
-
-        bytes memory potInit = abi.encodeCall(
-            WhoCastedPot.initialize,
-            (usdcAddress, address(badges), backendSigner, ownerAddress)
-        );
-        ERC1967Proxy potProxy = new ERC1967Proxy(address(potImpl), potInit);
-        WhoCastedPot pot = WhoCastedPot(address(potProxy));
-        console2.log("WhoCastedPot proxy (use this address):", address(pot));
-
-        // ── 3. Link badges → pot ──────────────────────────────────────────────
-        // Deployer must be the owner to call setPot; ownership was granted to
-        // ownerAddress in initialize. If ownerAddress != deployer, this call
-        // must be issued separately from the owner wallet.
-        //
-        // If deployer == ownerAddress this works directly:
-        if (vm.addr(deployerKey) == ownerAddress) {
-            badges.setPot(address(pot));
-            console2.log("badges.setPot() called. Pot linked to badges.");
-        } else {
-            console2.log("MANUAL STEP REQUIRED: call badges.setPot(", address(pot), ")");
-            console2.log("  from owner address:", ownerAddress);
-        }
-
         vm.stopBroadcast();
 
         // ── Summary ────────────────────────────────────────────────────────────
@@ -110,7 +83,5 @@ contract Deploy is Script {
         console2.log("Owner:               ", ownerAddress);
         console2.log("BadgesImpl:          ", address(badgesImpl));
         console2.log("BadgesProxy:         ", address(badges));
-        console2.log("PotImpl:             ", address(potImpl));
-        console2.log("PotProxy:            ", address(pot));
     }
 }

@@ -1,3 +1,12 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Install scripts stay off. These are native speed-ups or CLI downloaders with pure-JS or prebuilt fallbacks.
+allowBuilds:
+  '@openapitools/openapi-generator-cli': false
+  bufferutil: false
+  esbuild: false
+  keccak: false
+  secp256k1: false
+  utf-8-validate: false

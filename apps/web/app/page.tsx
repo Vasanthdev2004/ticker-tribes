@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ClaimWinnings } from "@/components/game/ClaimWinnings";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { ReferralBanner } from "@/components/ReferralBanner";
 import { UnclaimedBadges } from "@/components/game/UnclaimedBadges";
@@ -20,9 +19,6 @@ export default function Home() {
 
         {/* Referral attribution — shown when this user was invited by someone */}
         <ReferralBanner />
-
-        {/* Claim winnings banner — renders only when connected wallet has unclaimed winnings */}
-        <ClaimWinnings />
 
         {/* Unclaimed streak badges — renders only when user has earned but not minted badges */}
         <UnclaimedBadges />

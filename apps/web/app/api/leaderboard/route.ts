@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { rounds, users } from "@/lib/db/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { users } from "@/lib/db/schema";
+import { and, desc, sql, inArray } from "drizzle-orm";
 import { getDayId } from "@/lib/utils";
 import { getSession } from "@/lib/session";
 import { getCachedFollows } from "@/lib/follows";
@@ -63,51 +63,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // ── Today leaderboard ──────────────────────────────────────────────────────
-  if (type === "today") {
-    let query = db
-      .select({
-        walletAddress: rounds.walletAddress,
-        score: rounds.score,
-        completedAt: rounds.completedAt,
-        username: users.username,
-        displayName: users.displayName,
-      })
-      .from(rounds)
-      .innerJoin(users, eq(rounds.walletAddress, users.walletAddress))
-      .where(
-        friendWallets
-          ? and(eq(rounds.dayId, dayId), inArray(rounds.walletAddress, friendWallets))
-          : eq(rounds.dayId, dayId)
-      )
-      .orderBy(desc(rounds.score), rounds.completedAt)
-      .limit(limit);
-
-    const todayLeaders = await query;
-
-    return NextResponse.json({
-      type: "today",
-      scope,
-      dayId,
-      leaders: todayLeaders.map((entry, i) => ({
-        rank: i + 1,
-        walletAddress: entry.walletAddress,
-        username: entry.username || entry.walletAddress.slice(0, 8),
-        displayName: entry.displayName || "Anonymous",
-        score: entry.score,
-        completedAt: entry.completedAt,
-      })),
-    });
-  }
-
   // ── All-time leaderboard ───────────────────────────────────────────────────
   const allTimeLeaders = await db
     .select({
       walletAddress: users.walletAddress,
       username: users.username,
       displayName: users.displayName,
-      totalCorrect: users.totalCorrect,
-      totalPlayed: users.totalPlayed,
       currentStreak: users.currentStreak,
       longestStreak: users.longestStreak,
     })
@@ -115,12 +76,12 @@ export async function GET(req: NextRequest) {
     .where(
       friendWallets
         ? and(
-            sql`${users.totalPlayed} > 0`,
+            sql`${users.currentStreak} > 0`,
             inArray(users.walletAddress, friendWallets)
           )
-        : sql`${users.totalPlayed} > 0`
+        : sql`${users.currentStreak} > 0`
     )
-    .orderBy(desc(users.totalCorrect), desc(users.currentStreak))
+    .orderBy(desc(users.currentStreak), desc(users.longestStreak))
     .limit(limit);
 
   return NextResponse.json({
@@ -131,8 +92,6 @@ export async function GET(req: NextRequest) {
       walletAddress: entry.walletAddress,
       username: entry.username || entry.walletAddress.slice(0, 8),
       displayName: entry.displayName || "Anonymous",
-      totalCorrect: entry.totalCorrect,
-      totalPlayed: entry.totalPlayed,
       currentStreak: entry.currentStreak,
       longestStreak: entry.longestStreak,
     })),

@@ -56,17 +56,8 @@ export function LeaderboardTable({
             </div>
 
             <div className="text-right">
-              {type === "today" ? (
+              {type === "today" && entry.score !== undefined && (
                 <p className="text-lg font-bold text-white">{entry.score}</p>
-              ) : (
-                <div>
-                  <p className="text-sm font-bold text-white">
-                    {entry.totalCorrect} correct
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {entry.totalPlayed} rounds
-                  </p>
-                </div>
               )}
             </div>
 
