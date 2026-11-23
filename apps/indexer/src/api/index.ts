@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { and, count, desc, eq, gt, sql } from "ponder";
+import { and, count, desc, eq, gt, isNotNull, sql } from "ponder";
 import { db } from "ponder:api";
-import { activity, member, snapshot, tribe, war, warArmy } from "ponder:schema";
+import { activity, member, snapshot, tribe, war, warArmy, warScore } from "ponder:schema";
 import { isAddress } from "viem";
 
 import { BPS_PER_POINT, HOLDER_POINTS, PRICE_CAP_BPS, TWAP_SECONDS, warWindowAt } from "../lib/war";
@@ -79,6 +79,28 @@ app.get("/members/:address", async (c) => {
     .orderBy(desc(snapshot.day))
     .limit(60);
   return c.json(json({ ...row, soldierNumber: (earlier?.n ?? 0) + 1, history }));
+});
+
+/**
+ * Enlisted soldiers across every army, for the ranks board: the most recruits first, then the longest streak.
+ * The web app orders them by rank (packages/shared ranks.ts), which needs both numbers.
+ */
+app.get("/soldiers", async (c) => {
+  const rows = await db
+    .select({
+      account: member.account,
+      tribeId: member.tribeId,
+      active: member.active,
+      currentStreak: member.currentStreak,
+      longestStreak: member.longestStreak,
+      recruitCount: member.recruitCount,
+      firstEnlistedAt: member.firstEnlistedAt,
+    })
+    .from(member)
+    .where(isNotNull(member.tribeId))
+    .orderBy(desc(member.recruitCount), desc(member.currentStreak), member.firstEnlistedAt)
+    .limit(limitOf(c.req.query("limit"), 100));
+  return c.json(json(rows));
 });
 
 /** Recruits of one wallet. */
@@ -171,6 +193,18 @@ app.get("/wars/current", async (c) => {
   const current = latest ? await warWithArmies(latest.id) : null;
   const next = warWindowAt(Math.max(now, current?.endAt ?? 0));
   return c.json({ now, war: current, next: current?.status === "live" ? null : next, rules: RULES });
+});
+
+/** Every scoring of one war (baseline, hourly, final): one point per army, oldest first, for the chart. */
+app.get("/wars/:id/timeline", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "invalid war id" }, 400);
+  const rows = await db
+    .select({ at: warScore.at, tribeId: warScore.tribeId, score: warScore.score, rank: warScore.rank, active: warScore.active })
+    .from(warScore)
+    .where(eq(warScore.warId, id))
+    .orderBy(warScore.at, warScore.tribeId);
+  return c.json(rows);
 });
 
 app.get("/wars/:id", async (c) => {

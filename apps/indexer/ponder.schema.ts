@@ -136,3 +136,17 @@ export const warEntry = onchainTable(
   }),
   (table) => ({ pk: primaryKey({ columns: [table.warId, table.account] }) }),
 );
+
+/** Every score of every army in a war, one row per scoring (the baseline, then hourly, then final), for the chart. */
+export const warScore = onchainTable(
+  "war_score",
+  (t) => ({
+    warId: t.integer().notNull(),
+    at: t.integer().notNull(),
+    tribeId: t.integer().notNull(),
+    score: t.integer().notNull(),
+    rank: t.integer().notNull(),
+    active: t.integer().notNull(),
+  }),
+  (table) => ({ pk: primaryKey({ columns: [table.warId, table.at, table.tribeId] }) }),
+);
