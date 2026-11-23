@@ -43,11 +43,8 @@ contract TribeRegistryForkTest is Test {
             return;
         }
         uint256 raw = IB20Stock(NVDA).balanceOf(holder);
-        uint256 multiplier = IB20Stock(NVDA).uiMultiplier();
         console2.log("holder raw balance", raw);
-        console2.log("uiMultiplier", multiplier);
         assertGt(raw, 0, "FORK_HOLDER holds no NVDAc; pass a current holder");
-        assertGe(multiplier, 1e18);
 
         TribeRegistry reg = new TribeRegistry(address(this));
         uint16 id = reg.addTribe("NVDA", NVDA, NVDA_FEED);

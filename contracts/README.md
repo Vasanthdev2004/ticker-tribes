@@ -4,7 +4,7 @@ Solidity contracts for Ticker Tribes on Base, built with [Foundry](https://getfo
 
 | Contract | What it does |
 | --- | --- |
-| `src/TribeRegistry.sol` | Armies. `enlist(tribeId, referrer)` checks that the caller holds at least $1 of the army's stock (raw balance × B20 UI multiplier × Chainlink price) and records the army; joining another army is a public `Defected` event; `leave()` exits. Holds no funds. |
+| `src/TribeRegistry.sol` | Armies. `enlist(tribeId, referrer)` checks that the caller holds at least $1 of the army's stock (raw balance × Chainlink price of one raw token; the B20 UI multiplier is not applied) and records the army; joining another army is a public `Defected` event; `leave()` exits. Holds no funds. |
 | `src/WhoCastedBadges.sol` | ERC-721 streak badges imported from WhoCasted. Upgradeable and charges an optional USDC mint fee; to be simplified into army/war badges before use. |
 
 ## TribeRegistry
@@ -45,7 +45,7 @@ ARGS=$(cast abi-encode "f(address,address,address)" <token> <feed> <holder>)
 cast abi-decode "f()(uint8,uint8,uint256,uint256,bool)" $(cast call --rpc-url $R --create "${BC}${ARGS:2}")
 ```
 
-On 2026-11-23 this matched the off-chain maths for an NVDAc holder (3.547 raw shares × 1.000538 × $136.11 = $483.10) and an SNDKc holder after its 8-for-1 split ($620,177).
+An earlier version multiplied by the UI multiplier and overvalued SNDKc holders 8 times after its 8-for-1 split. A simulated buy on 2026-11-23 showed the feed prices one raw token ($663.76 against $83.03 a wallet share), and the formula was corrected before any deploy.
 
 ## Deploy
 

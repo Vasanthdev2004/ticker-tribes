@@ -1,4 +1,4 @@
-import { chainlinkAbi, clPoolAbi, uiMultiplierAbi, usdMicros, warPoolByTicker } from "@ticker-tribes/shared";
+import { chainlinkAbi, clPoolAbi, usdMicros, warPoolByTicker } from "@ticker-tribes/shared";
 import { and, eq, isNotNull } from "ponder";
 import type { Context } from "ponder:registry";
 import { balance, member, registryConfig, tribe } from "ponder:schema";
@@ -20,7 +20,7 @@ export interface ValuedMember {
 }
 
 /**
- * Values every enlisted member at the current block: raw balance of their army's stock x B20 UI multiplier x
+ * Values every enlisted member at the current block: raw balance of their army's stock x
  * Chainlink price. Active means at least the registry minimum ($1) at a price no older than `maxPriceAge`.
  *
  * RPC errors are not caught: Ponder retries, then stops, instead of marking everyone inactive.
@@ -34,17 +34,17 @@ export async function valueMembers(context: Context, now: number): Promise<{ tri
   const minUsd = config?.minUsdMicros ?? DEFAULT_MIN_USD_MICROS;
   const maxAge = config?.maxPriceAge ?? DEFAULT_MAX_PRICE_AGE;
 
-  const prices = new Map<number, { multiplier: bigint; price: bigint; decimals: number } | null>();
+  // The feed prices one raw token, so the UI multiplier is not applied (packages/shared/src/amounts.ts).
+  const prices = new Map<number, { price: bigint; decimals: number } | null>();
   await Promise.all(
     tribes.map(async (t) => {
-      const [multiplier, round, decimals] = await Promise.all([
-        context.client.readContract({ abi: uiMultiplierAbi, address: t.token, functionName: "uiMultiplier" }),
+      const [round, decimals] = await Promise.all([
         context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "latestRoundData" }),
         context.client.readContract({ abi: chainlinkAbi, address: t.feed, functionName: "decimals" }),
       ]);
       const [, answer, , updatedAt] = round;
       const fresh = answer > 0n && now - Number(updatedAt) <= maxAge;
-      prices.set(t.id, fresh ? { multiplier, price: answer, decimals } : null);
+      prices.set(t.id, fresh ? { price: answer, decimals } : null);
     }),
   );
 
@@ -58,7 +58,7 @@ export async function valueMembers(context: Context, now: number): Promise<{ tri
   const members = rows.map(({ m, raw }) => {
     const tribeId = m.tribeId!;
     const p = prices.get(tribeId);
-    const valueUsdMicros = p ? usdMicros(raw ?? 0n, TOKEN_DECIMALS, p.multiplier, p.price, p.decimals) : 0n;
+    const valueUsdMicros = p ? usdMicros(raw ?? 0n, TOKEN_DECIMALS, p.price, p.decimals) : 0n;
     return { m, tribeId, valueUsdMicros, active: !!p && valueUsdMicros >= minUsd };
   });
   return { tribes, members };

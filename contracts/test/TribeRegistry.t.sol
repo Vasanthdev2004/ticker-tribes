@@ -169,21 +169,15 @@ contract TribeRegistryTest is Test {
         reg.enlist(NVDA, address(0));
     }
 
-    function test_enlist_appliesSplitMultiplier() public {
-        // An 8-for-1 split (like SNDK): raw balance unchanged, multiplier 8, price / 8.
-        nvda.setBalance(alice, SHARE / 100); // $1 before the split
-        nvda.setMultiplier(8e18);
-        nvdaFeed.set(12.5e8, block.timestamp);
-        (uint256 raw, uint256 value) = reg.holdingOf(alice, NVDA);
-        assertEq(raw, SHARE / 100);
-        assertEq(value, 1e6);
-    }
-
-    function test_enlist_appliesDividendMultiplier() public {
+    function test_value_ignoresTheUiMultiplier() public {
+        // An 8-for-1 split (like SNDK): the raw balance and the feed price of one raw token do not change, only
+        // the multiplier does. The dollar value must stay the same.
         _giveNvdaUsd(alice, 100);
-        nvda.setMultiplier(1.02e18);
-        (, uint256 value) = reg.holdingOf(alice, NVDA);
-        assertEq(value, 102e6);
+        (, uint256 before) = reg.holdingOf(alice, NVDA);
+        nvda.setMultiplier(8e18);
+        (, uint256 afterSplit) = reg.holdingOf(alice, NVDA);
+        assertEq(before, 100e6);
+        assertEq(afterSplit, 100e6);
     }
 
     function test_enlist_unknownTribeReverts() public {
@@ -373,7 +367,7 @@ contract TribeRegistryTest is Test {
 
     // ─── Fuzz ─────────────────────────────────────────────────────────────────
 
-    /// Value matches shares x price, for 8- and 18-decimal tokens and any sane multiplier.
+    /// Value matches raw x price, for 8- and 18-decimal tokens, whatever the UI multiplier is.
     function testFuzz_valueMatchesReference(uint96 raw, uint64 price, uint64 multiplier, bool eighteen) public {
         price = uint64(bound(price, 1, 1_000_000e8)); // up to $1M per share
         multiplier = uint64(bound(multiplier, 1e15, 100e18)); // 0.001x to 100x
@@ -386,8 +380,7 @@ contract TribeRegistryTest is Test {
 
         (, uint256 value) = reg.holdingOf(alice, id);
         uint256 dec = eighteen ? 18 : 8;
-        uint256 shares = (uint256(raw) * multiplier) / 1e18;
-        uint256 expected = (shares * uint256(price) * 1e6) / (10 ** (dec + 8));
+        uint256 expected = (uint256(raw) * uint256(price) * 1e6) / (10 ** (dec + 8));
         assertEq(value, expected);
     }
 }
