@@ -104,7 +104,7 @@ send "$K5" "$REGISTRY" "leave()"
 echo "== indexer"
 (
   cd "$INDEXER"
-  CLOCK_INTERVAL_BLOCKS=$TICK_BLOCKS RPC_URL="$RPC" START_BLOCK=0 \
+  CLOCK_INTERVAL_BLOCKS=$TICK_BLOCKS RPC_URL="$RPC" \
     REGISTRY_ADDRESS="$REGISTRY" REGISTRY_START_BLOCK="$REGISTRY_BLOCK" PGLITE_DIR="$WORK/pglite" \
     exec npx ponder start --schema e2e --port "${API_PORT:-42080}" >"$WORK/ponder.log" 2>&1
 ) &
