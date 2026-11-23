@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Header } from "@/components/Header";
 import { ReferralCapture } from "@/components/ReferralCapture";
 
-const inter = Inter({ subsets: ["latin"] });
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
   title: "Ticker Tribes",
@@ -25,7 +25,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={plex.className}>
         <Providers>
           <ReferralCapture />
           <div className="min-h-screen flex flex-col">
