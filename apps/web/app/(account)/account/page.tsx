@@ -1,5 +1,4 @@
 import { EnlistFlow } from "@/components/enlist/EnlistFlow";
-import { SettingsPanel } from "@/components/SettingsPanel";
 import { ReferralBanner } from "@/components/ReferralBanner";
 
 export const metadata = {
@@ -17,12 +16,6 @@ export default function Account({ searchParams }: { searchParams: { army?: strin
         <p className="text-xs text-gray-500 text-center">
           Coinbase tokenized stocks are not available to US persons. Not investment advice.
         </p>
-        <details className="rounded-2xl border border-white/10 p-4 text-sm text-gray-300">
-          <summary className="cursor-pointer">Notification settings</summary>
-          <div className="pt-4">
-            <SettingsPanel />
-          </div>
-        </details>
       </div>
     </main>
   );

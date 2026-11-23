@@ -1,4 +1,5 @@
 "use client";
+// Not shown on any page: notifications have no database or delivery endpoint yet (see docs/DEPLOY.md). Kept for later.
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
