@@ -1,0 +1,65 @@
+/**
+ * Coinbase tokenized stocks on Base (B20 standard).
+ *
+ * Addresses were read from the Basescan links on https://www.base.org/stocks on 2026-11-23.
+ * VERIFY each one on Basescan before mainnet use (plan, kill check 2). Never take addresses
+ * from search results or third-party lists.
+ *
+ * B20 tokens are native precompiles, so there is no bytecode and no verified contract page.
+ */
+
+export const BASE_CHAIN_ID = 8453;
+
+export type Ticker =
+  | "NVDA"
+  | "META"
+  | "AAPL"
+  | "GOOGL"
+  | "AMZN"
+  | "MSFT"
+  | "MSTR"
+  | "SNDK"
+  | "SPCX"
+  | "TSLA";
+
+export interface StockToken {
+  ticker: Ticker;
+  /** Onchain symbol, e.g. NVDAc. */
+  symbol: string;
+  /** Lowercase address of the B20 precompile. */
+  address: `0x${string}`;
+  /** Chainlink price feed on Base, when known. Fill in from the Base docs before launch. */
+  chainlinkFeed?: `0x${string}`;
+}
+
+export const STOCK_TOKENS: readonly StockToken[] = [
+  {
+    ticker: "NVDA",
+    symbol: "NVDAc",
+    address: "0xb20000000000000000000078ee7ce2fe4908108c",
+    chainlinkFeed: "0x04689a41629776563e6822f76f2e57d148d28513",
+  },
+  { ticker: "META", symbol: "METAc", address: "0xb2000000000000000000008bc8786b856e61707c" },
+  { ticker: "AAPL", symbol: "AAPLc", address: "0xb200000000000000000000c2e324d24d7eecd1fb" },
+  { ticker: "GOOGL", symbol: "GOOGLc", address: "0xb2000000000000000000002d0ba3164cc74f58b7" },
+  { ticker: "AMZN", symbol: "AMZNc", address: "0xb200000000000000000000d9192b6b456483c2e8" },
+  { ticker: "MSFT", symbol: "MSFTc", address: "0xb200000000000000000000ab99cfa739e253872b" },
+  { ticker: "MSTR", symbol: "MSTRc", address: "0xb2000000000000000000004884b426556b92883d" },
+  { ticker: "SNDK", symbol: "SNDKc", address: "0xb200000000000000000000397293cb8cda9a10c5" },
+  { ticker: "SPCX", symbol: "SPCXc", address: "0xb2000000000000000000007b9fcbd005511acbd5" },
+  { ticker: "TSLA", symbol: "TSLAc", address: "0xb2000000000000000000001e800a7f5189430cd0" },
+] as const;
+
+/** Onchain registry for Coinbase tokenized stocks (docs.base.org, list-tokenized-stocks). VERIFY. */
+export const TOKENIZED_STOCK_REGISTRY = "0x3f3e8cf41cdd3b1d118c16471ab0113dfddd5cad" as const;
+
+const byAddress = new Map(STOCK_TOKENS.map((t) => [t.address, t]));
+const byTicker = new Map(STOCK_TOKENS.map((t) => [t.ticker, t]));
+
+export function tokenByAddress(address: string): StockToken | undefined {
+  return byAddress.get(address.toLowerCase() as `0x${string}`);
+}
+
+export function tokenByTicker(ticker: string): StockToken | undefined {
+  return byTicker.get(ticker.toUpperCase() as Ticker);
+}
