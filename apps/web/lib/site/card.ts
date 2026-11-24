@@ -18,11 +18,12 @@ export interface CardModel {
   soldierNumber: number;
   enlisted: string;
   active: boolean;
+  snapshotPending: boolean;
   streak: number;
   longestStreak: number;
   recruits: number;
   holding: string;
-  armyRank: number;
+  armyRank: number | null;
   armyActive: number;
   /** Soldier rank from the hold streak and counted recruits (packages/shared ranks.ts). */
   rank: string;
@@ -34,10 +35,9 @@ export interface CardModel {
 /** null when the wallet is not in an army right now. */
 export function cardModel(m: SoldierMember | null, armies: Army[]): CardModel | null {
   if (!m || m.tribeId === null) return null;
-  const ranked = rankArmies(armies);
-  const rank = ranked.findIndex((a) => a.id === m.tribeId);
-  const army = ranked[rank];
+  const army = armies.find((a) => a.id === m.tribeId);
   if (!army) return null;
+  const ranked = rankArmies(armies.filter((a) => a.snapshotAt !== null));
   return {
     account: m.account,
     wallet: short(m.account),
@@ -46,11 +46,12 @@ export function cardModel(m: SoldierMember | null, armies: Army[]): CardModel | 
     soldierNumber: m.soldierNumber,
     enlisted: utcDate(m.firstEnlistedAt),
     active: m.active,
+    snapshotPending: army.snapshotAt === null || m.enlistedAt > army.snapshotAt,
     streak: m.currentStreak,
     longestStreak: m.longestStreak,
     recruits: m.recruitCount,
     holding: usd(m.valueUsdMicros),
-    armyRank: rank + 1,
+    armyRank: army.snapshotAt === null ? null : ranked.findIndex((a) => a.id === army.id) + 1,
     armyActive: army.activeMembers,
     ...soldierRank(m.active ? m.currentStreak : 0, m.recruitCount),
   };
@@ -63,7 +64,10 @@ function soldierRank(streak: number, recruits: number) {
   return { rank: r.name, rankLevel: r.level, nextRank: n ? `${n.rank.name} in ${needs.join(" and ")}` : null };
 }
 
-export const streakLine = (c: CardModel) => (c.active ? `${c.streak}-day hold streak` : "Inactive: below $1 at the last snapshot");
+export function streakLine(c: CardModel) {
+  if (c.snapshotPending) return "Awaiting daily snapshot";
+  return c.active ? `${c.streak}-day hold streak` : "Inactive at the last snapshot";
+}
 
 /** The post text. The recruit link carries ?ref= so the sharer gets the recruit. */
 export function shareText(c: CardModel): string {
