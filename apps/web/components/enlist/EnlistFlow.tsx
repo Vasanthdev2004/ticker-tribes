@@ -33,6 +33,28 @@ import { waitForCallsStatus, waitForTransactionReceipt } from "wagmi/actions";
 
 import { ConnectButton } from "@/components/ConnectButton";
 import { BUILDER_CODE_SUFFIX } from "@/lib/builder-code";
+import { stockLogo } from "@/lib/stock-logos";
+
+/** The company mark on a white tile, as on the site pages (lib/site/kit.ts stockMark). */
+function Mark({ ticker, size }: { ticker: string; size: number }) {
+  const l = stockLogo(ticker);
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-grid flex-none place-items-center overflow-hidden bg-[#ffffff] shadow-[0_0_0_1px_rgba(10,11,13,0.08),0_6px_16px_-8px_rgba(0,0,0,0.5)]"
+      style={{ width: size, height: size, borderRadius: size * 0.28 }}
+    >
+      {l.src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={l.src} alt="" className={l.wide ? "h-[78%] w-[78%] object-contain" : "h-[62%] w-[62%] object-contain"} />
+      ) : (
+        <span className="font-mono font-semibold tracking-[-0.04em]" style={{ color: l.colour, fontSize: size * 0.27 }}>
+          {ticker}
+        </span>
+      )}
+    </span>
+  );
+}
 
 type Address = `0x${string}`;
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS as Address | undefined;
@@ -216,9 +238,12 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
             </a>{" "}
             / Join
           </p>
-          <h1 className="mt-4 text-[clamp(40px,5.4vw,76px)] font-medium leading-[1.02] tracking-[-0.04em] text-[#ffffff]">
-            Join the {ticker} Army
-          </h1>
+          <div className="mt-4 flex items-center gap-5">
+            <span className="hidden sm:inline-grid">
+              <Mark ticker={ticker} size={84} />
+            </span>
+            <h1 className="text-[clamp(40px,5.4vw,76px)] font-medium leading-[1.02] tracking-[-0.04em] text-[#ffffff]">Join the {ticker} Army</h1>
+          </div>
           <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-[#ffffffcc]">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
@@ -229,15 +254,17 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                 type="button"
                 role="radio"
                 aria-checked={t.ticker === ticker}
+                aria-label={t.ticker}
                 onClick={() => setTicker(t.ticker)}
                 disabled={!!busy}
-                className={`h-11 rounded-lg px-4 font-mono text-sm font-medium backdrop-blur transition-all duration-200 active:scale-95 sm:min-w-[76px] ${
+                className={`flex h-12 items-center justify-center gap-2 rounded-xl px-2 font-mono text-sm font-medium backdrop-blur transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:justify-start sm:pl-2 sm:pr-4 ${
                   t.ticker === ticker
                     ? "bg-[#ffffff] text-[#0a0b0d] shadow-[0_10px_30px_-10px_rgba(0,82,255,0.9)]"
                     : "border border-[#ffffff33] bg-[#ffffff12] text-[#ffffff] hover:bg-[#ffffff26]"
                 }`}
               >
-                {t.ticker}
+                <Mark ticker={t.ticker} size={30} />
+                <span className="hidden sm:inline">{t.ticker}</span>
               </button>
             ))}
           </div>
@@ -345,7 +372,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   type="button"
                   onClick={run}
                   disabled={!plan || !confirmed || !!busy || shortUsdc || (needsBuy && expected === 0n)}
-                  className="group h-14 w-full rounded-lg bg-base-blue text-lg font-medium text-on-accent transition-all duration-200 hover:shadow-[0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
+                  className="group h-14 w-full rounded-lg bg-[linear-gradient(180deg,#2a72ff_0%,#0052ff_55%,#0047e0_100%)] text-lg font-medium text-on-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-all duration-200 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
                 >
                   {busy ?? action}
                   {!busy && <span className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>}

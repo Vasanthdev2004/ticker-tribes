@@ -465,3 +465,51 @@ b.tt-bars__val { font: 500 var(--t-body) var(--font-mono); color: var(--p-ink); 
 }
 @media (prefers-reduced-motion: reduce) { .tt-bars__bar { animation: none; } .tt-glass > div, .tt-rankcard, .tt-podium__card { transition: none; } }
 .tt-podium__addr { display: block; font: 500 clamp(22px, 2.2vw, 30px)/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── polish: company marks, buttons, cards ────────────────────────────────────────────────────────── */
+/* the company's mark on a white tile, like an app icon; a ticker in the brand colour where no mark exists */
+.tt-logo { --s: 36px; display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .28);
+  background: #fff; box-shadow: 0 0 0 1px rgb(10 11 13 / .08), 0 6px 16px -8px rgb(0 0 0 / .5); overflow: hidden; }
+.tt-logo img { width: 62%; height: 62%; object-fit: contain; }
+.tt-logo.is-wide img { width: 78%; height: 78%; }
+.tt-logo.is-type { font: 600 calc(var(--s) * .27)/1 var(--font-mono); letter-spacing: -0.04em; color: var(--brand); }
+.tt-logo--sm { --s: 28px; }
+.tt-logo--md { --s: 36px; }
+.tt-logo--lg { --s: 52px; }
+.tt-logo--xl { --s: 96px; box-shadow: 0 0 0 1px rgb(255 255 255 / .2), 0 24px 60px -20px rgb(0 82 255 / .9); }
+.ui-win__row > .tt-logo { margin-right: 2px; }
+.tt-race__tick, .tt-bars__tick { font: 500 var(--t-small) var(--font-mono); }
+.tt-race__army, .tt-bars__army { gap: var(--s-3); }
+.tt-race__name { color: var(--muted); }
+.tt-armyseal__tick { min-width: 0; height: auto; padding: 0; background: none; box-shadow: none; font: 500 28px/1 var(--font-mono); color: #fff; margin-top: var(--s-3); }
+.tt-pick__link { grid-template-columns: 52px minmax(0, 1fr) 80px; }
+.tt-pick__link .tt-logo { transition: transform .25s var(--ease, ease), box-shadow .25s var(--ease, ease); }
+.tt-pick__link:hover .tt-logo { transform: translateY(-2px) rotate(-3deg); box-shadow: 0 0 0 4px color-mix(in oklab, var(--p-accent) 35%, transparent), 0 10px 24px -10px rgb(0 82 255 / .8); }
+.tt-podium__head .tt-logo { margin-right: var(--s-1, 4px); }
+
+/* buttons: the primary is a lit Base-blue bar with a top highlight and a soft glow; the secondary a clear
+   glass edge. Hover and press stay the motion layer's (motion.css); only the paint changes here. */
+.btn--primary { background: linear-gradient(180deg, #2a72ff 0%, #0052ff 55%, #0047e0 100%); color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .18), 0 10px 28px -12px rgb(0 82 255 / .9); }
+.btn--primary:hover { background: linear-gradient(180deg, #3d7fff 0%, #1460ff 55%, #0052ff 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 -1px 0 rgb(0 0 0 / .18), 0 14px 34px -12px rgb(0 82 255 / 1); }
+.btn--secondary { background: color-mix(in oklab, var(--p-ink) 5%, transparent); border: 1px solid color-mix(in oklab, var(--p-ink) 18%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent); }
+.btn--secondary:hover { background: color-mix(in oklab, var(--p-ink) 10%, transparent); border-color: color-mix(in oklab, var(--p-accent) 60%, transparent); }
+/* in the lit page hero the primary turns white, the secondary glass (kit.ts) */
+.tt-phero .btn--primary { background: linear-gradient(180deg, #fff, #e6edff); color: #0a0b0d; box-shadow: inset 0 -1px 0 rgb(0 0 0 / .08), 0 12px 32px -12px rgb(0 0 0 / .6); }
+.tt-phero .btn--primary:hover { background: linear-gradient(180deg, #fff, #d6e2ff); }
+
+/* cards: a faint top light and a hairline that warms to Base blue under the pointer */
+.tt-panel, .tt-rule, .tt-rankcard, .tt-podium__card:not(.is-1 *), .app-figs > div {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--p-ink) 4%, var(--p-surface)) 0%, var(--p-surface) 40%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 6%, transparent), 0 20px 40px -32px rgb(0 0 0 / .8); }
+.tt-panel { transition: border-color .3s var(--ease, ease); }
+.tt-panel:hover { border-color: color-mix(in oklab, var(--p-accent) 28%, transparent); }
+.tt-rule { position: relative; overflow: hidden; transition: transform .25s var(--ease, ease), border-color .25s var(--ease, ease); }
+.tt-rule:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--p-accent) 50%, transparent); }
+.tt-rule::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 82 255 / .22), transparent); pointer-events: none; }
+.tt-rule.is-neg::after { background: radial-gradient(closest-side, rgb(255 90 71 / .2), transparent); }
+:root[data-theme="light"] .tt-panel, :root[data-theme="light"] .tt-rule, :root[data-theme="light"] .tt-rankcard, :root[data-theme="light"] .tt-podium__item:not(.is-1) .tt-podium__card {
+  background: #fff; box-shadow: 0 1px 0 rgb(10 11 13 / .04), 0 18px 40px -28px rgb(10 11 13 / .35); }
+@media (prefers-reduced-motion: reduce) { .tt-rule, .tt-pick__link .tt-logo { transition: none; } }

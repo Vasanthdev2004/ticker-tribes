@@ -20,6 +20,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
+import { stockMark } from "./kit";
 import { MAIN_ACTION, arrow, footer, shell, type ShellOptions } from "./shell";
 import { scoreChart } from "./war-room";
 
@@ -77,7 +78,7 @@ function warWindow(d: HomeData, ranked: Army[]): Raw {
       <ul class="ui-win__rows" data-ly-steps="520">
         ${rows.map(
           (r, i) =>
-            html`<li class="ui-win__row" data-row${i < 5 ? raw(" data-step") : ""}><span class="ui-avatar tt-tick" data-tone="${(i % 5) + 1}">${r.ticker.slice(0, 2)}</span><span class="ui-win__who">${r.ticker} Army</span><span class="ui-win__sub">${r.line}</span><span class="ui-win__st${i === 0 ? " is-done" : ""}" data-st>${r.score}</span><span class="ui-win__age">#${r.rank}</span></li>`,
+            html`<li class="ui-win__row" data-row${i < 5 ? raw(" data-step") : ""}>${stockMark(r.ticker, "sm")}<span class="ui-win__who">${r.ticker} Army</span><span class="ui-win__sub">${r.line}</span><span class="ui-win__st${i === 0 ? " is-done" : ""}" data-st>${r.score}</span><span class="ui-win__age">#${r.rank}</span></li>`,
         )}
       </ul>
     </div>
@@ -125,7 +126,7 @@ function armiesWindow(ranked: Army[], war: CurrentWar): Raw {
       <div class="ui-win__cols" aria-hidden="true"><span>Army</span><span>Held</span><span>Holders</span><span>Rank</span></div>
       <ul class="ui-win__rows">
         ${ranked.map(
-          (a, i) => html`<li class="ui-win__row" data-row><span class="ui-avatar tt-tick" data-tone="${(i % 5) + 1}">${a.ticker.slice(0, 2)}</span><span class="ui-win__who">${a.ticker} Army</span><span class="ui-win__sub">${COMPANY[a.ticker]} · ${usd(a.activeValueUsdMicros)} held</span><span class="ui-win__st${a.activeMembers > 0 ? " is-done" : ""}" data-st>${holders(a.activeMembers)}</span><span class="ui-win__age">#${i + 1}</span></li>`,
+          (a, i) => html`<li class="ui-win__row" data-row>${stockMark(a.ticker, "sm")}<span class="ui-win__who">${a.ticker} Army</span><span class="ui-win__sub">${COMPANY[a.ticker]} · ${usd(a.activeValueUsdMicros)} held</span><span class="ui-win__st${a.activeMembers > 0 ? " is-done" : ""}" data-st>${holders(a.activeMembers)}</span><span class="ui-win__age">#${i + 1}</span></li>`,
         )}
       </ul>
     </div>
@@ -141,7 +142,7 @@ function armyPane(a: Army, rank: number, d: HomeData): Raw {
   const byId = new Map(d.armies.map((x) => [x.id, x.ticker]));
   return html`<div class="ui ui-panel tt-army">
   <div class="tt-army__head">
-    <span class="ui-avatar tt-tick tt-tick--lg" data-tone="1">${a.ticker.slice(0, 2)}</span>
+    ${stockMark(a.ticker, "lg")}
     <div><b>${a.ticker} Army</b><small>${COMPANY[a.ticker]} · ${token.symbol} on Base</small></div>
     <span class="ui-spacer"></span>
     <span class="tt-chip">#${rank} of 10</span>
@@ -335,7 +336,7 @@ function join(ranked: Army[], d: HomeData): Raw {
   const half = Math.ceil(ranked.length / 2);
   const col = (list: Army[], offset: number) => html`<ul class="rows tt-pick span-4${offset ? " start-5" : ""}">
           ${list.map(
-            (a, i) => html`<li><a class="tt-pick__link" href="/army/${a.ticker}"><span class="tt-tick tt-tick--row" aria-hidden="true">${a.ticker}</span><span class="tt-pick__name">${a.ticker} Army<small>${COMPANY[a.ticker]} · #${offset + i + 1}</small></span><span class="tt-pick__n">${holders(a.activeMembers)}</span></a></li>`,
+            (a, i) => html`<li><a class="tt-pick__link" href="/army/${a.ticker}">${stockMark(a.ticker, "lg")}<span class="tt-pick__name">${a.ticker} Army<small>${COMPANY[a.ticker]} · #${offset + i + 1}</small></span><span class="tt-pick__n">${holders(a.activeMembers)}</span></a></li>`,
           )}
         </ul>`;
   // The Shareholder Card of the top army's streak leader, or of Soldier #1 before anyone has enlisted.
@@ -351,7 +352,7 @@ function join(ranked: Army[], d: HomeData): Raw {
         ${col(ranked.slice(half), half)}
         <div class="frame frame--lit span-4 start-9 tt-warframe" role="img" aria-label="A Shareholder Card: ${top.ticker} Army, a soldier's number and hold streak">
           <div class="ui ui-panel tt-card">
-            <div class="tt-card__top"><span class="tt-tick tt-tick--row">${top.ticker}</span><span class="tt-chip">${leader?.active === false ? "Inactive" : "Active"}</span></div>
+            <div class="tt-card__top">${stockMark(top.ticker, "md")}<span class="tt-chip">${leader?.active === false ? "Inactive" : "Active"}</span></div>
             <b class="tt-card__army">${top.ticker} Army</b>
             <span class="tt-card__who">${leader ? short(leader.account) : "Your wallet"}</span>
             <div class="tt-card__figs">
