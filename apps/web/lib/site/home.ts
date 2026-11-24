@@ -109,6 +109,10 @@ function armies(d: HomeData): Raw {
       ? `Daily snapshot · ${utc(snapshotAt)}`
       : "Awaiting the first daily snapshot.";
 
+  // rank numbers and the share bar appear once any army has an active holder; before that every row is level
+  const mostActive = Math.max(0, ...ranked.map((army) => (d.available && army.snapshotAt !== null ? army.activeMembers : 0)));
+  const anyPlaced = mostActive > 0;
+
   return html`<section class="section" id="armies" aria-labelledby="armies-h">
     <span id="join" aria-hidden="true"></span>
     <div class="wrap">
@@ -116,25 +120,26 @@ function armies(d: HomeData): Raw {
         <h2 class="span-5" id="armies-h">Choose a stock army</h2>
         <p class="span-6 start-7 tt-lede">The board ranks armies by the number of enlisted wallets holding at least $1 at the daily snapshot.</p>
       </div>
-      <div class="tt-army-picker">
+      <div class="tt-army-picker${anyPlaced ? " has-ranks" : ""}">
         <p class="tt-army-picker__status"><span class="tt-army-picker__dot${d.available && snapshotAt ? " is-live" : ""}" aria-hidden="true"></span>${status}</p>
         <ul class="tt-army-picker__list">
           ${ranked.map((army, i) => {
             const measured = d.available && army.snapshotAt !== null;
             const placed = measured && army.activeMembers > 0;
-            return html`<li>
-              <a class="tt-army-card" href="/army/${army.ticker}" style="--brand: ${stockLogo(army.ticker).colour}">
-                <span class="tt-army-card__top">
-                  ${stockMark(army.ticker, "lg")}
-                  <span class="tt-army-card__rank${placed ? " is-ranked" : ""}">${placed ? `#${i + 1}` : measured ? "Open" : "—"}</span>
-                </span>
-                <span class="tt-army-card__name"><strong>${army.ticker} Army</strong><small>${COMPANY[army.ticker]}</small></span>
-                <span class="tt-army-card__stats">
-                  <span class="tt-army-card__count">${measured ? army.activeMembers.toLocaleString("en-US") : "—"}<small>active</small></span>
-                  <span class="tt-army-card__held">${measured ? usd(army.activeValueUsdMicros) : "—"}<small>held</small></span>
-                </span>
-                <span class="tt-army-card__cta">${placed ? "See the army" : "Be the first"}${arrow()}</span>
+            const share = placed ? Math.max(4, Math.round((army.activeMembers / mostActive) * 100)) : 0;
+            return html`<li class="tt-army-row" style="--brand: ${stockLogo(army.ticker).colour}">
+              <a class="tt-army-row__main" href="/army/${army.ticker}">
+                ${anyPlaced ? html`<span class="tt-army-row__rank">${placed ? `#${i + 1}` : "—"}</span>` : ""}
+                ${stockMark(army.ticker, "md")}
+                <span class="tt-army-row__name"><strong>${army.ticker} Army</strong><small>${COMPANY[army.ticker]}</small></span>
+                <span class="tt-army-row__bar" aria-hidden="true"><i style="--w: ${share}%"></i></span>
+                <span class="tt-army-row__metrics">${
+                  measured
+                    ? html`<span class="tt-army-row__count">${army.activeMembers.toLocaleString("en-US")}<small>active</small></span><span class="tt-army-row__held">${usd(army.activeValueUsdMicros)} held</span>`
+                    : html`<span class="tt-army-row__held">${d.available ? "Awaiting snapshot" : "—"}</span>`
+                }</span>
               </a>
+              <a class="btn btn--secondary btn--sm tt-army-row__join" href="/account?army=${army.ticker}" aria-label="Join the ${army.ticker} Army">Join${arrow()}</a>
             </li>`;
           })}
         </ul>
