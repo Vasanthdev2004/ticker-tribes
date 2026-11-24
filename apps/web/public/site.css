@@ -223,7 +223,7 @@
 .tt-chart__y { text-anchor: end; }
 .tt-chart__x { text-anchor: middle; }
 .tt-chart__x.is-start { text-anchor: start; } .tt-chart__x.is-end { text-anchor: end; }
-.tt-chart__line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: tt-draw 1.6s var(--ease, ease) .2s forwards; }
+.tt-chart__line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: tt-draw 1.6s var(--ease, ease) .2s forwards; }
 .tt-chart__line.is-lead { stroke: var(--fx-accent, #4d82ff); stroke-width: 3; }
 .tt-chart__line.is-top { stroke: color-mix(in oklab, var(--fx-accent, #4d82ff) 55%, var(--u-muted)); }
 .tt-chart__line.is-rest { stroke: color-mix(in oklab, var(--u-muted) 55%, transparent); }
@@ -298,3 +298,170 @@
 @media (max-width: 639px) { .close__word { font-size: clamp(36px, 11vw, 72px); } }
 /* a phone: the war chart frame hugs its card, and the three steps read as text (their pictures would take three screens) */
 @media (max-width: 639px) { #war .tt-warframe { --ratio: 0px; min-height: 0; padding: var(--s-4); } #how .card > .panel.tt-fig { display: none; } }
+
+/* ── the data pages (kit.ts): lit page hero, glass stats, panels, podium, rank insignia ──────────────── */
+.app-main.has-hero { padding-top: 0; }
+.app-main.has-hero > .wrap { display: grid; gap: var(--s-7); padding-top: var(--s-7); }
+.tt-phero { position: relative; isolation: isolate; overflow: hidden; padding: calc(var(--nav) + var(--s-8)) 0 var(--s-8);
+  background: #050b22; color: #f4f6fa; --ink: #f4f6fa; --muted: #b8c4ec; --line: rgb(255 255 255 / .14); --line-strong: rgb(255 255 255 / .28); }
+.tt-phero__fx { position: absolute; inset: 0; z-index: -2; }
+.tt-phero__fx > canvas { width: 100%; height: 100%; }
+.tt-phero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, #050b22 70%, transparent)); }
+.tt-phero > .wrap.tt-phero__in { display: grid; gap: var(--s-7); align-items: center; }
+.tt-phero > .wrap.tt-phero__in.has-side { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.tt-phero__text { display: grid; gap: var(--s-4); justify-items: start; }
+.tt-phero__crumb { margin: 0; font-size: var(--t-small); color: var(--muted); }
+.tt-phero__crumb a { color: inherit; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .3); text-underline-offset: 3px; }
+.tt-phero__crumb a:hover { color: #fff; }
+.tt-phero h1 { margin: 0; font-size: var(--t-h1, clamp(40px, 5.4vw, 76px)); line-height: 1.02; letter-spacing: var(--display-tracking-xl); max-width: 18ch; color: #fff; }
+.tt-phero__dim { color: color-mix(in oklab, #fff 55%, transparent); }
+.tt-phero__rank { display: inline-grid; vertical-align: -0.08em; margin-right: .25em; color: #fff; }
+.tt-phero__lead { margin: 0; max-width: 56ch; font-size: var(--t-lead); line-height: 1.5; color: color-mix(in oklab, #fff 80%, transparent); }
+.tt-phero .btn-row { margin-top: var(--s-2); }
+.tt-phero .btn--primary { background: #fff; color: #0a0b0d; }
+.tt-phero .btn--primary:hover { background: #dfe7ff; }
+.tt-btn-glass, .tt-phero .btn--secondary { background: rgb(255 255 255 / .08); color: #fff; border-color: rgb(255 255 255 / .28); backdrop-filter: blur(8px); }
+.tt-phero .btn--secondary:hover { background: rgb(255 255 255 / .16); }
+.tt-phero__side { display: grid; justify-items: end; }
+.tt-phero__side .soldier-card { max-width: 520px; box-shadow: 0 40px 80px -30px rgb(0 0 0 / .7); border-color: rgb(255 255 255 / .18); }
+.tt-phero__badge { display: grid; justify-items: center; gap: var(--s-3); color: #fff; font: 500 var(--t-small) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.tt-phero__badge .tt-insignia { color: #fff; filter: drop-shadow(0 0 32px rgb(77 130 255 / .9)); }
+
+/* the glass stat tiles under the hero text */
+.tt-glass { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-8) 0 0; }
+.tt-glass > div { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-5); border-radius: var(--r-lg); background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(14px); transition: transform .25s var(--ease, ease), background .25s var(--ease, ease); }
+.tt-glass > div:hover { transform: translateY(-2px); background: rgb(255 255 255 / .11); }
+.tt-glass dt { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.tt-glass dd { margin: 0; font: var(--display-weight) var(--t-stat, 40px)/1.05 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-glass dd small { font-size: .5em; color: var(--muted); letter-spacing: 0; white-space: normal; }
+.tt-glass p { margin: 0; font-size: var(--t-small); color: var(--muted); }
+
+/* the War Room clock */
+.tt-clock { display: grid; gap: var(--s-2); justify-items: start; width: min(100%, 420px); padding: var(--s-6); border-radius: var(--r-lg); background: rgb(5 11 34 / .55); border: 1px solid rgb(255 255 255 / .16); backdrop-filter: blur(16px); box-shadow: 0 30px 80px -30px rgb(0 82 255 / .6); }
+.tt-clock__label, .tt-clock__at { margin: 0; font-size: var(--t-small); color: var(--muted); }
+.tt-clock__time { margin: 0; white-space: nowrap; font: 500 clamp(34px, 3.4vw, 52px)/1 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #fff; }
+.tt-status { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 500; background: rgb(255 255 255 / .12); color: #fff; }
+.tt-status.is-live { background: rgb(47 212 122 / .16); color: #8ff0bb; }
+
+/* panels */
+.tt-panel { display: grid; gap: var(--s-5); align-content: start; padding: var(--s-6); border-radius: var(--r-lg); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); min-width: 0; }
+.tt-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); }
+.tt-panel__head h2 { margin: 0; font-size: var(--t-h3); }
+.tt-panel__aside { font-size: var(--t-small); color: var(--muted); text-align: right; }
+.tt-panel__text { margin: 0; max-width: 70ch; color: var(--muted); }
+.tt-panel .app-table td, .tt-panel .app-table th { border-bottom-color: color-mix(in oklab, var(--p-ink) 10%, transparent); }
+.tt-panel .app-table tbody tr:last-child td { border-bottom: 0; }
+.tt-panel .app-empty { border-bottom: 0; }
+.tt-panel--feed { max-height: calc(10 * 60px + 96px); overflow: auto; }
+.tt-panel .tt-race__row { border-bottom-color: color-mix(in oklab, var(--p-ink) 9%, transparent); }
+.tt-room-chart .tt-chartcard { max-width: none; background: transparent; border: 0; box-shadow: none; padding: 0; }
+.tt-room-chart .tt-chartcard > .tt-check__head { display: none; }
+.tt-note-line { margin: var(--s-4) var(--s-2) 0; }
+
+/* the podium: second, first, third; the winner raised and lit */
+.tt-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.tt-podium__card { display: grid; gap: var(--s-2); padding: var(--s-6); border-radius: var(--r-lg); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); color: inherit; text-decoration: none; transition: transform .25s var(--ease, ease), box-shadow .25s var(--ease, ease); }
+a.tt-podium__card:hover { transform: translateY(-2px); box-shadow: 0 24px 50px -24px color-mix(in oklab, var(--p-accent) 70%, transparent); }
+.tt-podium__item.is-1 .tt-podium__card { padding-block: var(--s-8); background: radial-gradient(90% 80% at 20% 0%, #3d7bff, transparent 70%), #0052ff; border-color: transparent; color: #fff; box-shadow: 0 30px 70px -30px rgb(0 82 255 / .8); }
+.tt-podium__place { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
+.tt-podium__item.is-1 .tt-podium__place { color: rgb(255 255 255 / .8); }
+.tt-podium__head { display: flex; align-items: center; gap: var(--s-3); font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-podium__item.is-1 .tt-tick--row { background: #fff; color: #0052ff; }
+.tt-podium__head .tt-tick--row { padding: 0 8px; }
+.tt-podium__big { font: var(--display-weight) clamp(32px, 3.6vw, 52px)/1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+.tt-podium__item.is-1 .tt-podium__big { font-size: clamp(40px, 4.6vw, 68px); }
+.tt-podium__meta { font-size: var(--t-small); color: var(--muted); }
+.tt-podium__item.is-1 .tt-podium__meta { color: rgb(255 255 255 / .8); }
+
+/* the scoring rules as three cards */
+.tt-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.tt-rule { display: grid; gap: var(--s-2); padding: var(--s-6); border-radius: var(--r-lg); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); }
+.tt-rule b { font: var(--display-weight) clamp(40px, 4vw, 56px)/1 var(--font-mono); letter-spacing: -0.04em; color: var(--p-accent); }
+:root:not([data-theme="light"]) .tt-rule b { color: #4d82ff; }
+.tt-rule.is-neg b, :root:not([data-theme="light"]) .tt-rule.is-neg b { color: #ff6a58; }
+.tt-rule span { font-weight: 500; }
+.tt-rule p { margin: 0; font-size: var(--t-small); color: var(--muted); }
+
+/* rank insignia, coloured by level */
+.tt-insignia { flex: none; color: color-mix(in oklab, var(--p-ink) 55%, transparent); }
+.tt-insignia[data-level="1"], .tt-insignia[data-level="2"], .tt-insignia[data-level="3"] { color: #4d82ff; }
+.tt-insignia[data-level="4"], .tt-insignia[data-level="5"], .tt-insignia[data-level="6"] { color: #8fb0ff; }
+.tt-insignia[data-level="7"] { color: #ffc94d; }
+:root[data-theme="light"] .tt-insignia[data-level="4"], :root[data-theme="light"] .tt-insignia[data-level="5"], :root[data-theme="light"] .tt-insignia[data-level="6"] { color: #0038b8; }
+:root[data-theme="light"] .tt-insignia[data-level="7"] { color: #c98a00; }
+.tt-phero .tt-insignia { color: #fff; }
+.tt-rankname { display: inline-flex; align-items: center; gap: var(--s-2); }
+.tt-ladder-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+.tt-rankcard { display: grid; gap: var(--s-2); align-content: start; padding: var(--s-5); border-radius: var(--r-lg); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); transition: transform .25s var(--ease, ease), border-color .25s var(--ease, ease); }
+.tt-rankcard:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--p-accent) 60%, transparent); }
+.tt-rankcard b { font: var(--display-weight) var(--t-h3)/1.1 var(--font-display); letter-spacing: var(--display-tracking); margin-top: var(--s-2); }
+.tt-rankcard span { font-size: var(--t-small); color: var(--muted); }
+.tt-rankcard em { font-style: normal; font: 500 var(--t-small) var(--font-mono); color: var(--p-ink); margin-top: var(--s-2); }
+.tt-rankcard[data-level="7"] { background: radial-gradient(100% 90% at 0% 0%, rgb(255 201 77 / .16), transparent 70%), var(--p-surface); border-color: rgb(255 201 77 / .35); }
+
+/* the army seal beside the army page title */
+.tt-armyseal { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-7) var(--s-8); border-radius: var(--r-lg); background: rgb(5 11 34 / .5); border: 1px solid rgb(255 255 255 / .16); backdrop-filter: blur(16px); }
+.tt-armyseal__tick { display: inline-grid; place-items: center; min-width: 140px; height: 72px; padding: 0 var(--s-5); border-radius: var(--r-md, 12px); background: #0052ff; color: #fff; font: 500 36px/1 var(--font-mono); box-shadow: 0 20px 50px -20px rgb(0 82 255 / .9); }
+.tt-armyseal__rank { font: var(--display-weight) 56px/1 var(--font-display); letter-spacing: -0.04em; color: #fff; margin-top: var(--s-3); }
+.tt-armyseal__rank small { font-size: 20px; color: var(--muted); letter-spacing: 0; }
+.tt-armyseal__label { font-size: var(--t-small); color: var(--muted); }
+
+/* the army's war line */
+.tt-warline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); }
+.tt-warline > div { display: grid; gap: var(--s-1, 4px); }
+.tt-warline span { font-size: var(--t-label); color: var(--muted); }
+.tt-warline b { font: var(--display-weight) 32px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tt-warline .is-score b { color: #4d82ff; }
+
+/* bar lists: hold-streak leaders and armies by holders */
+.tt-bars { display: grid; margin: 0; padding: 0; list-style: none; }
+.tt-bars > li { display: grid; grid-template-columns: 24px minmax(0, 150px) minmax(0, 1fr) 96px 72px; align-items: center; gap: var(--s-4); min-height: 52px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); font-variant-numeric: tabular-nums; }
+.tt-bars > li:last-child { border-bottom: 0; }
+.tt-bars--army > li { grid-template-columns: 24px minmax(0, 200px) minmax(0, 1fr) 110px 56px; }
+.tt-bars__n { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
+.tt-bars__army { display: flex; align-items: center; gap: var(--s-3); min-width: 0; color: inherit; text-decoration: none; white-space: nowrap; }
+.tt-bars__army .tt-tick--row { padding: 0 8px; min-width: 56px; }
+.tt-bars__army:hover span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+.tt-bars__track { position: relative; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--p-ink) 8%, transparent); overflow: hidden; }
+.tt-bars__bar { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); border-radius: inherit; background: linear-gradient(90deg, #0052ff, #4d82ff); transform-origin: left; animation: tt-grow .9s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tt-grow { from { transform: scaleX(0); } }
+.tt-bars__val { text-align: right; font-size: var(--t-small); color: var(--muted); }
+b.tt-bars__val { font: 500 var(--t-body) var(--font-mono); color: var(--p-ink); }
+.tt-generals { display: grid; margin: 0; padding: 0; list-style: none; }
+.tt-generals li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--s-2); padding: var(--s-3) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); }
+.tt-generals li:last-child { border-bottom: 0; }
+.tt-generals b { font: 500 22px/1 var(--font-mono); }
+.tt-generals span { font-size: var(--t-small); color: var(--muted); }
+
+/* the soldier's daily snapshots as a strip of days */
+.tt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-2); }
+.tt-day { display: grid; gap: 2px; justify-items: center; padding: var(--s-3) 0; border-radius: 10px; font: 500 12px/1.2 var(--font-mono); background: color-mix(in oklab, #ff5a47 16%, transparent); color: var(--p-ink); }
+.tt-day small { font: 400 11px var(--font-text); color: var(--muted); }
+.tt-day.is-on { background: color-mix(in oklab, var(--p-accent) 26%, transparent); }
+
+@media (max-width: 1023px) {
+  .tt-phero > .wrap.tt-phero__in.has-side { grid-template-columns: minmax(0, 1fr); }
+  .tt-phero__side { justify-items: start; }
+  .tt-glass { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt-ladder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt-warline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tt-room-grid > .span-8, .tt-room-grid > .span-4 { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .tt-phero { padding-bottom: var(--s-7); }
+  .tt-glass { gap: var(--s-3); margin-top: var(--s-6); }
+  .tt-glass > div { padding: var(--s-4); }
+  .tt-glass dd { font-size: 24px; }
+  .tt-podium, .tt-rules { grid-template-columns: minmax(0, 1fr); }
+  .tt-podium__item.is-1 { order: -1; }
+  .tt-panel { padding: var(--s-5) var(--s-4); }
+  .tt-bars > li, .tt-bars--army > li { grid-template-columns: 20px minmax(0, 120px) minmax(0, 1fr) 56px; gap: var(--s-3); }
+  .tt-bars .hide-sm { display: none; }
+  .tt-armyseal { padding: var(--s-5) var(--s-6); }
+  .tt-warline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tt-clock { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .tt-bars__bar { animation: none; } .tt-glass > div, .tt-rankcard, .tt-podium__card { transition: none; } }
+.tt-podium__addr { display: block; font: 500 clamp(22px, 2.2vw, 30px)/1.1 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -21,6 +21,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
+import { pageHero, panel, podium } from "./kit";
 import { shell, type ShellOptions } from "./shell";
 
 const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
@@ -43,12 +44,12 @@ export function standings(war: CurrentWar, armies: Army[]): WarArmy[] {
 
 // ── the score chart ──────────────────────────────────────────────────────────────────────────────────
 
-const W = 640;
-const H = 320;
 const PAD = { l: 44, r: 56, t: 16, b: 32 };
 
 /** An SVG line per army through every scoring of the war, the leaders in blue, the rest grey. */
-export function chartSvg(war: CurrentWar, timeline: ScorePoint[]): Raw {
+export function chartSvg(war: CurrentWar, timeline: ScorePoint[], wide = false): Raw {
+  const W = wide ? 1100 : 640;
+  const H = wide ? 380 : 320;
   const w = war.war;
   const win = w ?? war.next ?? nextWarWindow(war.now);
   const x0 = win.startAt;
@@ -93,14 +94,14 @@ export function chartSvg(war: CurrentWar, timeline: ScorePoint[]): Raw {
 }
 
 /** The chart in a panel with its head: the home page's War Room picture and the War Room's own chart. */
-export function scoreChart(war: CurrentWar, timeline: ScorePoint[], o: { compact?: boolean } = {}): Raw {
+export function scoreChart(war: CurrentWar, timeline: ScorePoint[], o: { compact?: boolean; wide?: boolean } = {}): Raw {
   const w = war.war;
   const next = war.next ?? nextWarWindow(war.now);
   const status = w?.status === "live" ? "Live" : w ? "Final" : `Starts ${utc(next.startAt)}`;
   const lead = w?.armies[0];
   return html`<div class="ui ui-panel tt-chartcard${o.compact ? " is-compact" : ""}" data-war-chart>
   <div class="tt-check__head"><b>${w ? `Score by hour · ${w.label}` : "Score by hour"}</b><span class="tt-chip">${status}</span></div>
-  ${chartSvg(war, timeline)}
+  ${chartSvg(war, timeline, o.wide)}
   <div class="tt-check__line"><span>${lead && w ? `${lead.ticker} Army leads with ${signed(lead.score)}` : "Every army starts the war at 0"}</span><code>hourly</code></div>
 </div>`;
 }
@@ -161,17 +162,31 @@ export interface WarRoomData {
   activity: Activity[];
 }
 
-function statusLine(d: WarRoomData): Raw {
+function statusPill(d: WarRoomData): Raw {
+  const w = d.war.war;
+  return w?.status === "live" ? html`<span class="tt-status is-live"><span class="app-live">Live</span></span>` : w ? html`<span class="tt-status">Final</span>` : html`<span class="tt-status">Next war</span>`;
+}
+
+/** The big clock beside the title: time to the end of a live war, else to the next war's start. */
+function clock(d: WarRoomData): Raw {
   const w = d.war.war;
   const next = d.war.next ?? nextWarWindow(d.war.now);
-  if (w?.status === "live")
-    return html`<span class="app-live">Live</span> Scored every hour from onchain data. Ends in <span class="app-countdown" data-until="${w.endAt}">${utc(w.endAt)}</span>`;
-  return html`${w ? `Final: ${w.armies[0]?.ticker ?? ""} Army won the war of ${w.label}. ` : ""}The next war starts ${utc(next.startAt)}, in <span class="app-countdown" data-until="${next.startAt}"></span>`;
+  const live = w?.status === "live";
+  const until = live ? w!.endAt : next.startAt;
+  return html`<div class="tt-clock">
+    ${statusPill(d)}
+    <p class="tt-clock__label">${live ? "The war ends in" : "The next war starts in"}</p>
+    <p class="tt-clock__time" data-until="${until}">${utc(until)}</p>
+    <p class="tt-clock__at">${live ? `Monday 00:00 UTC` : utc(next.startAt)}</p>
+  </div>`;
 }
 
 export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
   const w = d.war.war;
   const rows = standings(d.war, d.armies);
+  const lead = w?.armies[0];
+  const gained = w ? w.armies.reduce((s, a) => s + a.gained, 0) : 0;
+  const lost = w ? w.armies.reduce((s, a) => s + a.lost, 0) : 0;
   const o: ShellOptions = {
     title: "War Room: the Weekend War, live, on Ticker Tribes",
     description:
@@ -180,47 +195,62 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     current: "war",
   };
   const finals = d.wars.filter((x) => x.status === "final");
-  const main = html`<main id="top" class="app-main tt-room-page" data-war-live="${w?.status === "live" ? "1" : "0"}">
+  const top3 = w && w.armies.length >= 3 && w.armies[0]!.score !== 0 ? w.armies.slice(0, 3) : [];
+  const main = html`<main id="top" class="app-main has-hero tt-room-page" data-war-live="${w?.status === "live" ? "1" : "0"}">
+  ${pageHero({
+    crumb: "Weekend War · Friday 21:00 to Monday 00:00 UTC",
+    title: w ? html`War Room <span class="tt-phero__dim">${w.label}</span>` : "War Room",
+    lead: w
+      ? w.status === "live"
+        ? "Ten armies, scored every hour from onchain data: holders won and lost, and the stock's onchain price move."
+        : `${lead?.ticker ?? ""} Army won the war of ${w.label}. The board below is final; the next war starts on Friday.`
+      : "Ten armies, scored every hour from Friday 21:00 UTC, while Wall Street is closed. Every army starts at 0.",
+    side: clock(d),
+    stats: [
+      { label: "Leading", value: lead && w ? html`${lead.ticker} <small>${signed(lead.score)}</small>` : "None yet" },
+      { label: "Holders won", value: signed(gained) },
+      { label: "Holders lost", value: lost ? `−${lost}` : "0" },
+      { label: "Last scored", value: w ? utc(w.scoredAt).slice(4, 17) : "Not started" },
+    ],
+    seed: 3,
+  })}
   <div class="wrap">
-    <div class="app-head">
-      <p class="app-crumb">Weekend War · Friday 21:00 UTC to Monday 00:00 UTC</p>
-      <h1>${w ? `War Room · ${w.label}` : "War Room"}</h1>
-      <p class="t-lead" data-war-status>${statusLine(d)}</p>
-    </div>
+    ${
+      top3.length
+        ? podium(
+            top3.map((a, i) => ({
+              place: i + 1,
+              head: html`<span class="tt-tick tt-tick--row">${a.ticker}</span> ${COMPANY[a.ticker] ?? a.ticker}`,
+              big: signed(a.score),
+              meta: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`,
+              href: `/army/${a.ticker}`,
+            })),
+          )
+        : ""
+    }
     <div class="grid grid--top tt-room-grid">
-      <div class="app-block span-7">
-        <div class="tt-room-head"><h2>Standings</h2><span class="tt-room-updated" data-war-updated>${w ? `Scored ${utc(w.scoredAt).slice(4)}` : "Every army at 0 until the war starts"}</span></div>
-        ${raceBoard(rows)}
-      </div>
-      <div class="app-block span-5 start-8">
-        <h2>Moves</h2>
-        <div data-war-feed>${feed(d.activity, d.war.now)}</div>
-      </div>
+      <div class="span-8">${panel("Standings", raceBoard(rows), { aside: html`<span data-war-updated>${w ? `Scored ${utc(w.scoredAt).slice(4)}` : "Every army at 0 until the war starts"}</span>` })}</div>
+      <div class="span-4 start-9">${panel("Moves", html`<div data-war-feed>${feed(d.activity, d.war.now)}</div>`, { cls: "tt-panel--feed" })}</div>
     </div>
-    <div class="app-block">
-      <h2>Score by hour</h2>
-      <div class="tt-room-chart" data-war-chart-host>${scoreChart(d.war, d.timeline)}</div>
+    ${panel("Score by hour", html`<div class="tt-room-chart" data-war-chart-host>${scoreChart(d.war, d.timeline, { wide: true })}</div>`, { aside: "Every army's score at each hourly scoring" })}
+    <div class="tt-rules">
+      <div class="tt-rule"><b>+100</b><span>Holder gained</span><p>A wallet that was not an active holder when the war started and is one now.</p></div>
+      <div class="tt-rule is-neg"><b>−100</b><span>Holder lost</span><p>An active holder at the start that sold below $1 or defected.</p></div>
+      <div class="tt-rule"><b>±10</b><span>Per 1% price move</span><p>The stock's Aerodrome USDC pool, 30-minute average, counted up to 20%.</p></div>
     </div>
     <div class="grid grid--top">
-      <div class="app-block span-7">
-        <h2>How the score is counted</h2>
-        <ul class="rows">
-          <li><span class="rows__name">Holder gained</span><p>A wallet that was not an active holder of the army when the war started and is one now.</p><span class="rows__value">+100</span></li>
-          <li><span class="rows__name">Holder lost</span><p>A wallet that was an active holder at the start and is not now: it sold below $1 or defected.</p><span class="rows__value">−100</span></li>
-          <li><span class="rows__name">Price move</span><p>10 points per 1% move of the stock's Aerodrome USDC pool, 30-minute average, counted up to 20%.</p><span class="rows__value">±10</span></li>
-        </ul>
-        <p><a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p>
-      </div>
-      <div class="app-block span-4 start-9">
-        <h2>Past wars</h2>
-        ${
-          finals.length
-            ? html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${finals.map(
-                (x) => html`<tr><td>${x.label}</td><td class="num">${tickerOf(x.winnerTribeId ?? 0)}</td></tr>`,
-              )}</tbody></table>`
-            : html`<p class="app-empty">No finished wars yet.</p>`
-        }
-      </div>
+      <div class="span-8">${panel(
+        "How a war is won",
+        html`<p class="tt-panel__text">Scores are counted every hour from the start of the war; the board at Monday 00:00 UTC is final. Armies are ranked by score, then by holders gained. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p>`,
+      )}</div>
+      <div class="span-4 start-9">${panel(
+        "Past wars",
+        finals.length
+          ? html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${finals.map(
+              (x) => html`<tr><td>${x.label}</td><td class="num"><a href="/army/${tickerOf(x.winnerTribeId ?? 0)}">${tickerOf(x.winnerTribeId ?? 0)}</a></td></tr>`,
+            )}</tbody></table>`
+          : html`<p class="app-empty">No finished wars yet.</p>`,
+      )}</div>
     </div>
   </div>
 </main>
@@ -235,7 +265,7 @@ export function liveJson(d: WarRoomData) {
     status: w?.status ?? "waiting",
     updated: w ? `Scored ${utc(w.scoredAt).slice(4)}` : "Every army at 0 until the war starts",
     rows: standings(d.war, d.armies).map((r) => ({ id: r.tribeId, rank: r.rank, score: r.score, holders: r.gained - r.lost, price: r.priceMoveBps })),
-    chart: scoreChart(d.war, d.timeline).value,
+    chart: scoreChart(d.war, d.timeline, { wide: true }).value,
     feed: feed(d.activity, d.war.now).value,
   };
 }
