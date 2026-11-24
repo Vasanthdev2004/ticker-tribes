@@ -20,7 +20,7 @@ import {
 import { cardModel, recruitUrl, shareLinks, streakLine } from "./card";
 import type { Recruit, Soldier } from "./data";
 import { html, raw, type Raw } from "./html";
-import { insignia, pageHero, panel } from "./kit";
+import { insignia, pageHero, panel, stockMark } from "./kit";
 import { arrow, shell, type ShellOptions } from "./shell";
 
 const dayLabel = (day: number) => utc(day * 86_400).slice(4, 10).replace(",", "");
@@ -36,7 +36,7 @@ const ago = (now: number, ts: number) => {
 export function appFooter(): Raw {
   return html`<footer class="app-footer">
   <div class="wrap">
-    <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice.</span>
+    <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice. Stock names and logos are trademarks of their owners.</span>
     <span><a href="/">Home</a> &nbsp; <a href="/war">War Room</a> &nbsp; <a href="/ranks">Ranks</a> &nbsp; <a href="/stats">Stats</a> &nbsp; <a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></span>
   </div>
 </footer>`;
@@ -89,7 +89,7 @@ export function armyPage(d: ArmyData): Raw {
     lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your own wallet and you are a soldier.`,
     actions: html`<a class="btn btn--primary" href="/account?army=${t.ticker}">Join ${t.ticker} Army${arrow()}</a>
         <a class="btn btn--secondary tt-btn-glass" href="${SCAN}/token/${t.address}">See ${t.symbol} on Basescan</a>`,
-    side: html`<div class="tt-armyseal"><span class="tt-armyseal__tick">${t.ticker}</span><span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span></div>`,
+    side: html`<div class="tt-armyseal">${stockMark(t.ticker, "xl")}<span class="tt-armyseal__tick">${t.ticker}</span><span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span></div>`,
     stats: [
       { label: "Active holders", value: a.activeMembers },
       { label: "Enlisted", value: a.members },
@@ -175,7 +175,7 @@ export function statsPage(d: { stats: Stats; armies: Army[]; live: boolean; acti
       <div class="span-8">${panel(
         "Armies by active holders",
         html`<ol class="tt-bars tt-bars--army">${ranked.map(
-          (a, i) => html`<li><span class="tt-bars__n">${i + 1}</span><a class="tt-bars__army" href="/army/${a.ticker}"><span class="tt-tick tt-tick--row">${a.ticker}</span><span class="hide-sm">${COMPANY[a.ticker] ?? ""}</span></a><span class="tt-bars__track"><span class="tt-bars__bar" style="--w: ${Math.round((a.activeMembers / max) * 100)}"></span></span><span class="tt-bars__val hide-sm">${usd(a.activeValueUsdMicros)}</span><b class="tt-bars__val">${a.activeMembers}</b></li>`,
+          (a, i) => html`<li><span class="tt-bars__n">${i + 1}</span><a class="tt-bars__army" href="/army/${a.ticker}">${stockMark(a.ticker, "sm")}<b class="tt-bars__tick">${a.ticker}</b><span class="hide-sm">${COMPANY[a.ticker] ?? ""}</span></a><span class="tt-bars__track"><span class="tt-bars__bar" style="--w: ${Math.round((a.activeMembers / max) * 100)}"></span></span><span class="tt-bars__val hide-sm">${usd(a.activeValueUsdMicros)}</span><b class="tt-bars__val">${a.activeMembers}</b></li>`,
         )}</ol>`,
         { aside: `${ranked.length} armies` },
       )}</div>

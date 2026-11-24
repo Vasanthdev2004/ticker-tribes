@@ -21,7 +21,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
-import { pageHero, panel, podium } from "./kit";
+import { pageHero, panel, podium, stockMark } from "./kit";
 import { shell, type ShellOptions } from "./shell";
 
 const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
@@ -116,7 +116,7 @@ export function raceBoard(rows: WarArmy[]): Raw {
     const w = Math.round((Math.abs(r.score) / max) * 100);
     return html`<li class="tt-race__row${r.rank === 1 && r.score > 0 ? " is-lead" : ""}" style="--rank: ${r.rank}" data-army="${r.tribeId}">
       <span class="tt-race__rank" data-f="rank">${r.rank}</span>
-      <a class="tt-race__army" href="/army/${r.ticker}"><span class="tt-tick tt-tick--row">${r.ticker}</span><span class="tt-race__name">${COMPANY[r.ticker] ?? r.ticker}</span></a>
+      <a class="tt-race__army" href="/army/${r.ticker}">${stockMark(r.ticker, "sm")}<b class="tt-race__tick">${r.ticker}</b><span class="tt-race__name">${COMPANY[r.ticker] ?? r.ticker}</span></a>
       <span class="tt-race__track" aria-hidden="true"><span class="tt-race__bar${r.score < 0 ? " is-neg" : ""}" style="--w: ${w}" data-f="bar"></span></span>
       <span class="tt-race__stat hide-sm" data-f="holders">${signed(r.gained - r.lost)} holders</span>
       <span class="tt-race__stat hide-sm" data-f="price">${pct(r.priceMoveBps)}</span>
@@ -220,7 +220,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
         ? podium(
             top3.map((a, i) => ({
               place: i + 1,
-              head: html`<span class="tt-tick tt-tick--row">${a.ticker}</span> ${COMPANY[a.ticker] ?? a.ticker}`,
+              head: html`${stockMark(a.ticker, "md")} ${a.ticker} · ${COMPANY[a.ticker] ?? a.ticker}`,
               big: signed(a.score),
               meta: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`,
               href: `/army/${a.ticker}`,

@@ -58,7 +58,7 @@ export function ConnectButton() {
       <button
         onClick={() => setShowModal(true)}
         disabled={isPending}
-        className="h-11 rounded-lg bg-base-blue px-5 text-[15px] font-medium text-on-accent transition-[background,transform] hover:bg-[#1a63ff] active:scale-[0.97] disabled:opacity-50"
+        className="h-11 rounded-lg bg-[linear-gradient(180deg,#2a72ff_0%,#0052ff_55%,#0047e0_100%)] px-5 text-[15px] font-medium text-on-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-[box-shadow,transform] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_14px_34px_-12px_rgba(0,82,255,1)] active:scale-[0.97] disabled:opacity-50"
       >
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>

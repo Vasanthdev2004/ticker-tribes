@@ -146,7 +146,7 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
       <div class="footer__legal">
         <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice.</span>
         <div class="socials"></div>
-        <span>Stock names and tickers are trademarks of their owners.</span>
+        <span>Stock names, tickers and logos are trademarks of their owners.</span>
       </div>
     </div>
   </div>

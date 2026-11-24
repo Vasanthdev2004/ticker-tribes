@@ -5,6 +5,8 @@
  */
 import { RANKS, type Rank } from "@ticker-tribes/shared";
 
+import { stockLogo } from "../stock-logos";
+
 import { html, raw, type Raw } from "./html";
 
 type Content = Raw | string | number;
@@ -86,4 +88,12 @@ export function podium(items: { place: number; head: Raw; big: Content; meta: Co
       <span class="tt-podium__meta">${x.meta}</span>
     </${raw(x.href ? "a" : "div")}></li>`,
   )}</ol>`;
+}
+
+/** The company's mark on a white tile (lib/stock-logos.ts); sizes sm 28, md 36, lg 56, xl 96. */
+export function stockMark(ticker: string, size: "sm" | "md" | "lg" | "xl" = "md"): Raw {
+  const l = stockLogo(ticker);
+  return l.src
+    ? html`<span class="tt-logo tt-logo--${size}${l.wide ? " is-wide" : ""}" aria-hidden="true"><img src="${l.src}" alt="" loading="lazy" decoding="async"></span>`
+    : html`<span class="tt-logo tt-logo--${size} is-type" style="--brand: ${l.colour}" aria-hidden="true">${ticker}</span>`;
 }
