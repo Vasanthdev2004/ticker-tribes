@@ -27,6 +27,8 @@ pnpm --filter deploy registry --broadcast
 Remove-Item Env:PRIVATE_KEY
 ```
 
+Or, without putting a key in a terminal: run the web app locally (`pnpm --filter web dev`), open http://localhost:3000/deploy, connect the deploy wallet (Rabby, MetaMask or Coinbase) and press "Deploy with my wallet". The page runs the same simulation, then asks the wallet to sign the deploy and the ten `addTribe` calls; the connected wallet becomes the owner. Progress is kept in the browser, so it resumes after a rejected signature or a closed tab. It prints the values below and the `deployments.base.json` content to commit. The page is served in development only (or in a build with `NEXT_PUBLIC_DEPLOY_PAGE=1`). After changing `TribeRegistry.sol`: `forge build`, then `pnpm --filter deploy bytecode`.
+
 It simulates again, sends the deploy and ten `addTribe` transactions, checks that the registry has ten armies, and writes `deployments.base.json` (address and block: public, commit it). With `OWNER_ADDRESS` set, that owner must then call `acceptOwnership()` on the registry.
 
 It prints the lines you need below:
