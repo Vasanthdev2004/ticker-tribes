@@ -24,8 +24,13 @@ function head(o: ShellOptions, pages: boolean): Raw {
 <meta property="og:type" content="website">
 <meta property="og:title" content="${o.title}">
 <meta property="og:description" content="${o.description}">
-<meta property="og:image" content="${origin}${o.image ?? "/share.jpg"}">
+<meta property="og:image" content="${origin}${o.image ?? "/og"}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${o.title}">
+<meta name="twitter:description" content="${o.description}">
+<meta name="twitter:image" content="${origin}${o.image ?? "/og"}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
