@@ -93,7 +93,7 @@ it("distinguishes a successful empty war from unavailable indexer data", () => {
   expect(empty.parts.history).toContain("No finished wars yet");
   data.war.war!.armies = [{ ...result, score: 0, gained: 0, lost: 0, priceMoveBps: 0 }];
   const opening = liveJson(data);
-  expect(opening.parts.leader).toBe("None yet");
+  expect(opening.parts.leader).toBe("<small>None yet</small>");
   expect(opening.chart).toContain("Every army is at 0");
 
   data.war = { ...room().war, available: false };
@@ -104,7 +104,7 @@ it("distinguishes a successful empty war from unavailable indexer data", () => {
   expect(unavailable.status).toBe("unavailable");
   expect(unavailable.rows).toEqual([]);
   expect(unavailable.parts.gained).toBe("—");
-  expect(unavailable.parts.timestamp).toBe("Unavailable");
+  expect(unavailable.parts.timestamp).toBe("—");
   expect(unavailable.parts.history).toContain("temporarily unavailable");
   expect(unavailable.chart).toContain("temporarily unavailable");
   expect(unavailable.feed).toContain("temporarily unavailable");

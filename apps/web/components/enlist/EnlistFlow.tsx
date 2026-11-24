@@ -445,7 +445,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
           <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-[#ffffffcc]">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
-          <div role="group" aria-label="Army" className="mt-8 grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
+          <div role="group" aria-label="Army" className="mt-8 grid max-w-[1100px] grid-cols-5 gap-2 xl:grid-cols-10">
             {STOCK_TOKENS.map((t) => (
               <button
                 key={t.ticker}
