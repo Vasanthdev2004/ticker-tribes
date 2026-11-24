@@ -624,3 +624,38 @@ a.tt-podium__card:hover { transform: none; box-shadow: none; background: color-m
 .tt-step__fig > .ui { width: 100%; }
 .tt-home-chart { align-self: start; }
 @media (max-width: 1023px) { .tt-home-chart { grid-column: 1 / -1; } }
+
+/* home, first screen: words left, the live board right (countdown over the first five armies), four figures under */
+.tt-hero { padding-top: var(--nav); }
+.tt-hero > .wrap > .tt-hero__in { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+.tt-hero__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--s-8); align-items: center; padding-block: var(--s-7); }
+.tt-hero__words { display: grid; gap: var(--s-5); justify-items: start; }
+.tt-hero__kicker, .tt-hero__label, .tt-hero__at { margin: 0; font: 500 var(--t-label)/1.4 var(--font-mono); color: var(--muted); }
+.tt-hero h1 { margin: 0; max-width: 11ch; }
+.tt-hero .hero__lead { margin: 0; max-width: 40ch; }
+.tt-hero__board { display: grid; gap: var(--s-5); padding-left: var(--s-7); border-left: 1px solid var(--tt-rule-strong); }
+.tt-hero__clock { display: grid; gap: var(--s-2); }
+.tt-hero__time { margin: 0; white-space: nowrap; font: 500 clamp(40px, 4.6vw, 68px)/1 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.tt-hero__rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--tt-rule-strong); }
+.tt-hero__rows li { display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 56px; border-bottom: 1px solid var(--tt-rule); }
+.tt-hero__rank { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
+.tt-hero__army { display: grid; min-width: 0; }
+.tt-hero__army b { font-weight: 500; }
+.tt-hero__army small { font-size: var(--t-small); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-hero__value { font: 500 var(--t-body) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-hero__strip { border-bottom: 0; }
+/* home: the Shareholder Card shown whole beside what is on it */
+.tt-cardshow { align-self: center; }
+.tt-cardshow a { display: block; }
+.tt-cardshow .soldier-card { border-radius: var(--r-lg); }
+@media (max-width: 1023px) {
+  .tt-hero__grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .tt-hero__board { padding-left: 0; border-left: 0; }
+  .tt-hero > .wrap > .tt-hero__in { height: auto; }
+  .tt-cardshow { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .tt-hero__rows li:nth-child(n + 4) { display: none; }
+  .tt-hero__grid { padding-block: var(--s-5); }
+}
+main > #soldier { height: auto; min-height: 0; }

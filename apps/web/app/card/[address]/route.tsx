@@ -78,9 +78,8 @@ function Tile({
         justifyContent: "center",
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.28),
+        borderRadius: Math.round(size * 0.22),
         background: "#ffffff",
-        boxShadow: "0 18px 40px rgba(0,82,255,0.45)",
       }}
     >
       {uri ? (
@@ -171,7 +170,7 @@ export async function GET(
         height: "100%",
         display: "flex",
         padding: 48,
-        background: `linear-gradient(135deg, #3d7bff 0%, ${BLUE} 45%, #0a3fd6 100%)`,
+        background: BLUE,
         fontFamily: fonts.length ? "Reddit Sans" : "sans-serif",
       }}
     >
@@ -182,10 +181,9 @@ export async function GET(
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "44px 52px",
-          borderRadius: 28,
+          borderRadius: 12,
           background: "#0a0b0d",
           border: "1px solid rgba(255,255,255,0.14)",
-          boxShadow: "0 40px 80px rgba(0,0,0,0.45)",
         }}
       >
         <div
@@ -264,7 +262,7 @@ export async function GET(
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 30, color: MUTED }}>
-            Armies fight every weekend, Friday 21:00 UTC to Sunday night
+            Armies fight every weekend, Friday 21:00 UTC to Monday 00:00
           </div>
         )}
       </div>
