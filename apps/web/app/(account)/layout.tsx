@@ -9,11 +9,15 @@ export const metadata: Metadata = {
   title: "Ticker Tribes",
   description:
     "Pick your stock. Join its army. Prove it onchain. Tokenized stocks on Base, non-US only.",
+  // the share image is the generated picture at /og (app/og/route.tsx), as on the site pages
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   openGraph: {
     title: "Ticker Tribes",
     description: "Pick your stock. Join its army.",
     type: "website",
+    images: [{ url: "/og", width: 1200, height: 630 }],
   },
+  twitter: { card: "summary_large_image", images: ["/og"] },
 };
 
 export default function RootLayout({
