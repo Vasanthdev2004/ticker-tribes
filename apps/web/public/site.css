@@ -263,20 +263,16 @@ main > #armies { height: auto; min-height: 100svh; }
 @keyframes tt-new { 0% { background: color-mix(in oklab, var(--p-accent) 28%, transparent); } 100% { background: transparent; } }
 .tt-room-chart .tt-chartcard { max-width: 920px; padding: 20px 24px; }
 
-/* the rank ladder and the rank badge: eight levels, the badge fills toward General */
+/* Homepage rank ladder */
 .tt-ladder { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.tt-ladder th { text-align: left; font-size: var(--t-label); font-weight: 500; color: var(--muted); padding: var(--s-3) var(--s-4) var(--s-3) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
-.tt-ladder td { padding: var(--s-3) var(--s-4) var(--s-3) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
+.tt-ladder th, .tt-ladder td { text-align: left; padding: var(--s-2) var(--s-3) var(--s-2) 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); }
+.tt-ladder thead th { padding-block: var(--s-3); font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.tt-ladder tbody th { font-weight: 500; }
+.tt-ladder .tt-rankname { gap: var(--s-3); vertical-align: middle; }
 .tt-ladder .num { text-align: right; padding-right: 0; }
 .tt-ladder tbody tr { transition: background .18s ease; }
 .tt-ladder tbody tr:hover { background: color-mix(in oklab, var(--p-accent) 9%, transparent); }
-.tt-rank { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: var(--s-3); vertical-align: middle; border-radius: 6px; font: 500 12px/1 var(--font-mono); color: var(--p-ink); border: 1px solid color-mix(in oklab, var(--p-accent) 60%, transparent); background: color-mix(in oklab, var(--p-accent) 10%, transparent); }
-.tt-rank[data-level="0"] { border-color: color-mix(in oklab, var(--p-ink) 25%, transparent); background: transparent; color: var(--muted); }
-.tt-rank[data-level="3"], .tt-rank[data-level="4"] { background: color-mix(in oklab, var(--p-accent) 30%, transparent); }
-.tt-rank[data-level="5"], .tt-rank[data-level="6"] { background: color-mix(in oklab, var(--p-accent) 60%, transparent); color: #fff; }
-.tt-rank[data-level="7"] { background: var(--p-accent); color: #fff; border-color: var(--p-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 30%, transparent); }
 .app-figs dd.app-figs__small { font-size: var(--t-body); line-height: 1.35; }
-.app-figs dd .tt-rank { margin-right: var(--s-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .tt-chart__line { animation: none; stroke-dashoffset: 0; }
@@ -321,7 +317,6 @@ main > #armies { height: auto; min-height: 100svh; }
 .tt-phero__side { display: grid; justify-items: end; }
 .tt-phero__side .soldier-card { max-width: 520px; box-shadow: 0 40px 80px -30px rgb(0 0 0 / .7); border-color: rgb(255 255 255 / .18); }
 .tt-phero__badge { display: grid; justify-items: center; gap: var(--s-3); color: #fff; font: 500 var(--t-small) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
-.tt-phero__badge .tt-insignia { color: #fff; filter: drop-shadow(0 0 32px rgb(77 130 255 / .9)); }
 
 /* the glass stat tiles under the hero text */
 .tt-glass { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-8) 0 0; }
@@ -380,14 +375,22 @@ a.tt-podium__card:hover { transform: translateY(-2px); box-shadow: 0 24px 50px -
 .tt-rule span { font-weight: 500; }
 .tt-rule p { margin: 0; font-size: var(--t-small); color: var(--muted); }
 
-/* rank insignia, coloured by level */
-.tt-insignia { flex: none; color: color-mix(in oklab, var(--p-ink) 55%, transparent); }
-.tt-insignia[data-level="1"], .tt-insignia[data-level="2"], .tt-insignia[data-level="3"] { color: #4d82ff; }
-.tt-insignia[data-level="4"], .tt-insignia[data-level="5"], .tt-insignia[data-level="6"] { color: #8fb0ff; }
-.tt-insignia[data-level="7"] { color: #ffc94d; }
-:root[data-theme="light"] .tt-insignia[data-level="4"], :root[data-theme="light"] .tt-insignia[data-level="5"], :root[data-theme="light"] .tt-insignia[data-level="6"] { color: #0038b8; }
-:root[data-theme="light"] .tt-insignia[data-level="7"] { color: #c98a00; }
-.tt-phero .tt-insignia { color: #fff; }
+/* The dark enamel keeps the metal faces legible on both page themes. */
+.tt-insignia { display: inline-block; flex: none; vertical-align: middle; color: #7793ae; }
+.tt-insignia:is([data-level="1"], [data-level="2"], [data-level="3"]) { color: #4d89ed; }
+.tt-insignia:is([data-level="4"], [data-level="5"], [data-level="6"]) { color: #9bbbd8; }
+.tt-insignia[data-level="7"] { color: #e5a63d; }
+.tt-insignia__shield {
+  fill: color-mix(in srgb, currentColor 14%, #0b1522);
+  stroke: color-mix(in srgb, currentColor 54%, #192330);
+  stroke-width: 1.25;
+}
+.tt-insignia__light { fill: color-mix(in srgb, currentColor 35%, #fff); }
+@media (forced-colors: active) {
+  .tt-insignia[data-level] { forced-color-adjust: none; color: CanvasText; }
+  .tt-insignia__shield { fill: Canvas; stroke: CanvasText; }
+  .tt-insignia__light { fill: CanvasText; }
+}
 .tt-rankname { display: inline-flex; align-items: center; gap: var(--s-2); }
 .tt-ladder-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
 .tt-rankcard { display: grid; gap: var(--s-2); align-content: start; padding: var(--s-5); border-radius: var(--r-lg); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); transition: transform .25s var(--ease, ease), border-color .25s var(--ease, ease); }

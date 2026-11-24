@@ -44,31 +44,41 @@ export function panel(title: Content, body: Raw, o: { cls?: string; aside?: Cont
 </section>`;
 }
 
-/**
- * The rank insignia: Recruit a ring, Private to Sergeant one to three chevrons, Lieutenant to General one to
- * four stars. Drawn in currentColor so it takes the rank's tone from CSS.
- */
+// Stripes and officer bars share a cut face on the upper left.
+const stripe = (y: number) => html`<g transform="translate(0 ${y})">
+  <path d="M12 7 24 0l12 7v5L24 5l-12 7Z"/>
+  <path class="tt-insignia__light" d="M12 7 24 0v5l-12 7Z"/>
+</g>`;
+
+const bar = (x: number) => html`<g transform="translate(${x} 0)">
+  <path d="M0 14 3 11h5v22l-3 3H0Z"/>
+  <path class="tt-insignia__light" d="m0 14 3-3v22l-3 3Z"/>
+</g>`;
+
+const rankMarks = [
+  // Recruit wears an open ring before earning a stripe.
+  html`<circle cx="24" cy="24" r="6.5" fill="none" stroke="currentColor" stroke-width="3.5"/>`,
+  stripe(18),
+  html`${stripe(14)}${stripe(22)}`,
+  html`${stripe(10)}${stripe(18)}${stripe(26)}`,
+  bar(20),
+  html`${bar(14)}${bar(26)}`,
+  // Major's oak leaf has a central fold and a short stem.
+  html`<path d="m24 7 5 7-1 5 6-4 1 5-4 6 5-1-3 6-7 2-2 6-2-6-7-2-3-6 5 1-4-6 1-5 6 4-1-5Z"/>
+    <path class="tt-insignia__light" d="m24 7 0 26-2 0-7-2-3-6 5 1-4-6 1-5 6 4-1-5Z"/>`,
+  // General's stepped wings frame a single faceted star.
+  html`<path d="m1 13 14 4 3 16-8-4-2-4 7 2-1-3-8-3-2-4 9 3-1-2-9-3Z
+    M47 13l-14 4-3 16 8-4 2-4-7 2 1-3 8-3 2-4-9 3 1-2 9-3Z"/>
+    <path d="m24 9 4.2 9.1 10 1-7.5 6.8 2.2 10-8.9-5.2-8.9 5.2 2.2-10-7.5-6.8 10-1Z"/>
+    <path class="tt-insignia__light" d="m24 9 0 14-4.2-4.9Zm0 14 14.2-3.9-7.5 6.8Zm0 0 8.9 12.9-8.9-5.2Zm0 0-8.9 12.9 2.2-10Zm0 0L9.8 19.1l10-1Z"/>`,
+] as const;
+
+/** A decorative crest paired with its rank name by the caller. */
 export function insignia(level: number, size = 40): Raw {
-  const chevron = (y: number) => `<path d="M8 ${y + 8} L20 ${y} L32 ${y + 8}" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const star = (cx: number, cy: number, r: number) => {
-    const pts = Array.from({ length: 10 }, (_, i) => {
-      const a = (Math.PI / 5) * i - Math.PI / 2;
-      const rr = i % 2 ? r * 0.45 : r;
-      return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
-    }).join(" ");
-    return `<polygon points="${pts}" fill="currentColor"/>`;
-  };
-  let body = "";
-  if (level === 0) body = '<circle cx="20" cy="20" r="9" fill="none" stroke="currentColor" stroke-width="3"/>';
-  else if (level <= 3) {
-    const top = 20 - (level * 7) / 2 - 1;
-    body = Array.from({ length: level }, (_, i) => chevron(top + i * 7)).join("");
-  } else {
-    const n = level - 3;
-    const pos: [number, number][][] = [[[20, 20]], [[13, 20], [27, 20]], [[20, 12], [12, 26], [28, 26]], [[13, 13], [27, 13], [13, 27], [27, 27]]];
-    body = pos[n - 1]!.map(([x, y]) => star(x, y, n === 1 ? 10 : 7)).join("");
-  }
-  return raw(`<svg class="tt-insignia" data-level="${level}" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`);
+  return html`<svg class="tt-insignia" data-level="${level}" width="${size}" height="${size}" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" focusable="false">
+    <path class="tt-insignia__shield" d="m24 2 16 6v19c0 7-9 14-16 18C17 41 8 34 8 27V8Z"/>
+    ${rankMarks[level] ?? rankMarks[0]}
+  </svg>`;
 }
 
 /** What a rank asks for, in words. */
