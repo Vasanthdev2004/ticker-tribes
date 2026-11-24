@@ -53,6 +53,8 @@ Any host that runs a Docker image next to Postgres (Railway, Render, Fly). On Ra
 | `REGISTRY_ADDRESS` | from step 2 |
 | `REGISTRY_START_BLOCK` | from step 2 |
 
+Live since 2026-11-24: Railway project `ticker-tribes-indexer` (services `indexer` and `Postgres`), https://indexer-production-96a5f2b0.up.railway.app, `DATABASE_SCHEMA=tribes_1`. `RPC_URL` is publicnode for now; swap in a keyed RPC in the service variables.
+
 Give the service a public domain. Check `https://<indexer>/ready` (200) and `https://<indexer>/armies` (ten armies). Locally: `docker build -f apps/indexer/Dockerfile -t tribes-indexer . && docker run -p 42069:42069 -e DATABASE_SCHEMA=dev tribes-indexer`.
 
 **Before the first Weekend War** the indexer must be running by Friday 21:00 UTC: it takes the war's starting snapshot at the first clock tick after that.
