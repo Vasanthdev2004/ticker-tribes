@@ -34,15 +34,7 @@
 .tt-menu-panel__big { font: 500 40px/1 var(--font-display); letter-spacing: -0.03em; }
 .tt-menu-panel__small { font-size: var(--t-small); color: rgb(255 255 255 / .82); }
 
-/* The homepage standings preview and the full, linked army board. */
-.tt-home-war { width: 100%; padding-inline: var(--s-5); }
-.tt-home-war__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 48px; }
-.tt-home-war__scores { margin: 0; padding: 0; list-style: none; }
-.tt-home-war__scores li { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); min-height: 44px; border-top: 1px solid var(--u-line); }
-.tt-home-war__scores strong { font: 500 var(--t-small) var(--font-mono); }
-.tt-home-war__rank, .tt-home-war__move, .tt-home-war__empty { color: var(--u-muted); font-size: var(--t-small); }
-.tt-home-war__empty { margin: 0; padding-block: var(--s-4); border-top: 1px solid var(--u-line); }
-.tt-home-war__move { padding-right: var(--s-4); }
+/* The full, linked army board. */
 
 main > #armies { height: auto; min-height: 100svh; }
 #armies > #join { position: absolute; inset-block-start: 0; }
@@ -64,9 +56,6 @@ main > #armies { height: auto; min-height: 100svh; }
 .tt-army-picker__link .tt-logo { transition: transform .25s var(--ease, ease); }
 .tt-army-picker__link:is(:hover, :focus-visible) .tt-logo { transform: translateY(-2px); }
 @media (max-width: 639px) {
-  .tt-home-war { padding-inline: var(--s-4); }
-  .tt-home-war__scores li { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
-  .tt-home-war__move { display: none; }
   .tt-army-picker__status { padding-inline: var(--s-3); }
   .tt-army-picker__link { grid-template-columns: 22px auto minmax(0, 1fr) auto 14px; gap: var(--s-2); padding-inline: var(--s-3); }
   .tt-army-picker__name, .tt-army-picker__metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }

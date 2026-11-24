@@ -213,7 +213,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
       ? `Soldier #${c.soldierNumber} in the ${c.ticker} Army. ${streakLine(c)}. ${c.recruits} recruits.`
       : d.unavailable ? "Soldier data is temporarily unavailable." : "This wallet is not in a stock army yet. Hold $1 of a Coinbase tokenized stock on Base to join one.",
     home: "/",
-    image: d.unavailable ? undefined : `/card/${d.address}`,
+    image: `/card/${d.address}`, // the card route draws the plain card while data is unavailable
     origin: d.origin,
   };
   const links = c ? shareLinks(d.origin, c) : null;

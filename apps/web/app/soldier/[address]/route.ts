@@ -12,5 +12,5 @@ export async function GET(req: Request, { params }: { params: { address: string 
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? new URL(req.url).origin).replace(/\/$/, "");
   const unavailable = !lookup.available || (lookup.member?.tribeId != null && !available);
   return page(soldierPage({ address, member: lookup.member, armies, recruits, origin, unavailable }),
-    unavailable ? { status: 503, headers: { "cache-control": "no-store" } } : {});
+    unavailable ? { headers: { "cache-control": "no-store" } } : {});
 }

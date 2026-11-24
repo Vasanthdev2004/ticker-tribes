@@ -136,10 +136,10 @@ export async function GET(
     font(400),
     font(500),
   ]);
-  if (!lookup.available || (lookup.member?.tribeId != null && !available)) {
-    return new Response("Shareholder Card temporarily unavailable", { status: 503, headers: { "cache-control": "no-store" } });
-  }
-  const c = cardModel(lookup.member, armies);
+  // When the indexer cannot be reached, draw the plain "Join an army" card (no numbers) rather than fail, so a
+  // shared link still has a preview; no-store so the real card replaces it once the indexer answers.
+  const unavailable = !lookup.available || (lookup.member?.tribeId != null && !available);
+  const c = unavailable ? null : cardModel(lookup.member, armies);
   const mark = c ? await markUri(stockLogo(c.ticker).src, req.url) : null;
   const fonts = [
     ...(regular
@@ -273,7 +273,7 @@ export async function GET(
       width: 1200,
       height: 630,
       fonts: fonts.length ? fonts : undefined,
-      headers: { "cache-control": "public, max-age=0, s-maxage=60" },
+      headers: { "cache-control": unavailable ? "no-store" : "public, max-age=0, s-maxage=60" },
     },
   );
 }

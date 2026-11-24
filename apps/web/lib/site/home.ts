@@ -36,21 +36,47 @@ const OPTIONS: ShellOptions = {
 <link rel="modulepreload" href="/assets/moments/line-carries-colour/moment.js">`),
 };
 
-function warWindow(war: CurrentWar): Raw {
-  const current = war.war;
-  const scores = current?.armies.slice(0, 3) ?? [];
-  return html`<div class="ui ui-panel tt-home-war">
-  <div class="tt-home-war__head">
-    <strong>Weekend War standings</strong>
-    ${current ? html`<span class="tt-chip">${current.status === "live" ? "Live" : "Final"}</span>` : ""}
+/**
+ * The War Room as a window: the ten armies ranked by this war's score, or by active holders before a war starts.
+ * When the indexer cannot be reached the rows keep their place but show a dash, never a made-up number.
+ */
+function warWindow(d: HomeData): Raw {
+  const w = d.war.war;
+  const down = d.war.available === false || !d.available;
+  const rows = w
+    ? w.armies.map((a) => ({ ticker: a.ticker, line: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`, score: signed(a.score), rank: `#${a.rank}` }))
+    : rankArmies(d.armies).map((a, i) => {
+        const measured = !down && a.snapshotAt !== null;
+        return { ticker: a.ticker, line: measured ? `${a.activeMembers} active holders` : down ? "Data unavailable" : "Awaiting first snapshot", score: "—", rank: measured ? `#${i + 1}` : "—" };
+      });
+  const status = w?.status === "live" ? "Live" : w ? "Final" : down ? "Unavailable" : "Next war " + utc((d.war.next ?? nextWarWindow(d.war.now)).startAt);
+  return html`<div class="ui ui-panel ui-win tt-room" data-ui="window">
+  <div class="ui-win__bar">
+    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="ui-win__crumb">Ticker Tribes <i>/</i> <b>War Room</b></span>
+    <span class="ui-spacer"></span>
+    <span class="tt-chip">${status}</span>
   </div>
-  ${
-    scores.length
-      ? html`<ol class="tt-home-war__scores" data-ly-steps="520">${scores.map(
-          (row) => html`<li data-step><span class="tt-home-war__rank">#${row.rank}</span>${stockMark(row.ticker, "sm")}<b>${row.ticker} Army</b><span class="tt-home-war__move">${signed(row.gained - row.lost)} holders · ${pct(row.priceMoveBps)} price</span><strong>${signed(row.score)} pts</strong></li>`,
-        )}</ol>`
-      : html`<p class="tt-home-war__empty">${war.available === false ? "War scores are temporarily unavailable." : "Standings will appear after the first scoring."}</p>`
-  }
+  <div class="ui-win__body">
+    <nav class="ui-win__side" aria-hidden="true">
+      <span class="ui-win__nav is-on">Standings<em>10</em></span>
+      <span class="ui-win__nav">Score chart</span>
+      <span class="ui-win__nav">Moves</span>
+      <span class="ui-win__label">Points</span>
+      <span class="ui-win__nav">+100 holder gained</span>
+      <span class="ui-win__nav">−100 holder lost</span>
+      <span class="ui-win__nav">±10 per 1% price</span>
+    </nav>
+    <div class="ui-win__main">
+      <div class="ui-win__cols" aria-hidden="true"><span>Army</span><span>This war</span><span>Score</span><span>Rank</span></div>
+      <ul class="ui-win__rows" data-ly-steps="520">
+        ${rows.map(
+          (r, i) =>
+            html`<li class="ui-win__row" data-row${i < 5 ? raw(" data-step") : ""}>${stockMark(r.ticker, "sm")}<span class="ui-win__who">${r.ticker} Army</span><span class="ui-win__sub">${r.line}</span><span class="ui-win__st${i === 0 && w ? " is-done" : ""}" data-st>${r.score}</span><span class="ui-win__age">${r.rank}</span></li>`,
+        )}
+      </ul>
+    </div>
+  </div>
 </div>`;
 }
 
@@ -67,7 +93,7 @@ function hero(d: HomeData): Raw {
         <div class="btn-row"><a class="btn btn--primary" href="#armies">${MAIN_ACTION}${arrow()}</a></div>
       </div>
       <div class="hero__window" data-fx="gradient-mesh" data-fx-palette='{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}' data-fx-seed="11">
-        <div class="ly-piece">${warWindow(w)}</div>
+        <div class="ly-piece">${warWindow(d)}</div>
       </div>
     </div></div>
   </section>`;

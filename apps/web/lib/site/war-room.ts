@@ -206,10 +206,11 @@ function roomView(d: WarRoomData) {
       "clock-label": html`${until ? live ? "The war ends in" : "The next war starts in" : live ? "Scheduled end" : "Scheduled start"}`,
       "clock-at": until ? html`${utc(boundary)}` : html``,
       "lead-label": html`${w?.status === "final" ? "Winner" : "Leading"}`,
-      leader: leader ? html`${leader.ticker} <small>${signed(leader.score)}</small>` : html`${status === "unavailable" ? "—" : "None yet"}`,
+      leader: leader ? html`${leader.ticker} <small>${signed(leader.score)}</small>` : status === "unavailable" ? html`—` : html`<small>None yet</small>`,
       gained: html`${status === "unavailable" ? "—" : signed(w?.armies.reduce((s, a) => s + a.gained, 0) ?? 0)}`,
       lost: html`${status === "unavailable" ? "—" : signed(-(w?.armies.reduce((s, a) => s + a.lost, 0) ?? 0))}`,
-      timestamp: stamp ?? html`${status === "unavailable" ? "Unavailable" : "Not started"}`,
+      // a word, not a time: dash when the indexer is down (the status pill says why), else a small note that fits the tile
+      timestamp: stamp ?? (status === "unavailable" ? html`—` : html`<small>Not started</small>`),
       updated: stamp ? html`Scored ${stamp}` : html`${status === "unavailable" ? "" : "Awaiting the first score"}`,
       empty: rows.length
         ? html``
