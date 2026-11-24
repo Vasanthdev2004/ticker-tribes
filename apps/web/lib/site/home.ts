@@ -13,7 +13,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
-import { stockMark } from "./kit";
+import { insignia, stockMark } from "./kit";
 import { MAIN_ACTION, arrow, footer, shell, type ShellOptions } from "./shell";
 import { scoreChart } from "./war-room";
 
@@ -156,10 +156,14 @@ function ranks(): Raw {
         </div>
         <div class="span-6 start-7">
           <table class="tt-ladder">
-            <thead><tr><th>Rank</th><th class="num">Hold streak</th><th class="num">Recruits</th></tr></thead>
+            <thead><tr><th scope="col">Rank</th><th scope="col" class="num">Hold streak</th><th scope="col" class="num">Recruits</th></tr></thead>
             <tbody>
               ${[...RANKS].reverse().map(
-                (r) => html`<tr><td><span class="tt-rank" data-level="${r.level}">${r.level}</span>${r.name}</td><td class="num">${r.streak ? `${r.streak} ${r.streak === 1 ? "day" : "days"}` : "enlisted"}</td><td class="num">${r.recruits || "none"}</td></tr>`,
+                (r) => html`<tr>
+                  <th scope="row"><span class="tt-rankname">${insignia(r.level, 40)}<span>${r.name}<span class="sr-only">, level ${r.level}</span></span></span></th>
+                  <td class="num">${r.streak ? `${r.streak} ${r.streak === 1 ? "day" : "days"}` : "enlisted"}</td>
+                  <td class="num">${r.recruits || "none"}</td>
+                </tr>`,
               )}
             </tbody>
           </table>
