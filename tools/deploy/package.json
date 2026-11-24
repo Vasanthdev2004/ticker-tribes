@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "registry": "tsx src/registry.ts",
+    "bytecode": "tsx src/export-bytecode.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
