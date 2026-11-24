@@ -11,7 +11,7 @@ import { stockLogo } from "../stock-logos";
 import { COMPANY, type Army, type CurrentWar, type ScorePoint, nextWarWindow, pct, rankArmies, short, signed, usd, utc } from "./data";
 import { html, raw, type Raw } from "./html";
 import { insignia } from "./kit";
-import { THEME_KEY } from "./theme";
+import { ARROW, RING, footer2, shell2 } from "./shell2";
 
 export interface Home2Data {
   armies: Army[];
@@ -25,32 +25,12 @@ export interface Home2Data {
 const TITLE = "Ticker Tribes: army leaderboards for tokenized stocks on Base";
 const DESCRIPTION = "Enlist in a stock army with $1 or more of its Coinbase tokenized stock on Base. Keep a hold streak, recruit friends and compete in the Weekend War.";
 
-const RING = raw('<svg class="v2-ring" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>');
-const ARROW = raw('<svg class="v2-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-
 /** The company's mark on a white tile; the ticker in the brand colour where no permitted mark exists. */
 function mark(ticker: string, size: number): Raw {
   const l = stockLogo(ticker);
   return l.src
     ? html`<span class="v2-mark${l.wide ? " is-wide" : ""}" style="--s: ${size}px" aria-hidden="true"><img src="${l.src}" alt="" decoding="async"></span>`
     : html`<span class="v2-mark is-type" style="--s: ${size}px; --brand: ${l.colour}" aria-hidden="true">${ticker}</span>`;
-}
-
-function nav(): Raw {
-  return html`<header class="v2-nav">
-  <div class="v2-wrap v2-nav__in">
-    <a class="v2-brand" href="/">${RING}<span>Ticker Tribes</span></a>
-    <nav class="v2-nav__links" aria-label="Main">
-      <a href="#armies">Armies</a><a href="/war">War</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="#questions">Questions</a>
-    </nav>
-    <div class="v2-nav__end">
-      <button class="v2-theme" type="button" data-theme-toggle aria-label="Switch between light and dark">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.5 1.5M14.5 14.5 16 16M4 16l1.5-1.5M14.5 5.5 16 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </button>
-      <a class="v2-btn v2-btn--primary v2-btn--sm" href="#armies">Choose an army</a>
-    </div>
-  </div>
-</header>`;
 }
 
 /** The War Room as a window: every army with this war's score, or its active holders before a war starts. */
@@ -259,60 +239,14 @@ function questions(): Raw {
 </section>`;
 }
 
-function footer(): Raw {
-  return html`<footer class="v2-footer">
-  <div class="v2-wrap">
-    <div class="v2-cta">
-      <h2>Join an army with $1 of stock.</h2>
-      <a class="v2-btn v2-btn--primary" href="#armies">Choose an army</a>
-    </div>
-    <div class="v2-footer__cols">
-      <div><h3>Armies</h3>${STOCK_TOKENS.slice(0, 5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
-      <div><h3>More armies</h3>${STOCK_TOKENS.slice(5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
-      <div><h3>Game</h3><a href="/war">War Room</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="#questions">Questions</a></div>
-      <div><h3>Open source</h3><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></div>
-      <p class="v2-footer__legal">© 2026 Ticker Tribes. Not available to US persons. Not investment advice. Stock names, tickers and logos are trademarks of their owners.</p>
-    </div>
-  </div>
-  <p class="v2-footer__word" aria-hidden="true">tribes</p>
-</footer>`;
-}
-
-/** Before paint: the stored theme. After load: the theme button and the countdown. */
-const BOOT = `try{if(localStorage.getItem('${THEME_KEY}')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`;
-const SCRIPT = `(()=>{const r=document.documentElement;document.querySelector('[data-theme-toggle]')?.addEventListener('click',()=>{const d=r.dataset.theme==='dark';if(d)delete r.dataset.theme;else r.dataset.theme='dark';try{localStorage.setItem('${THEME_KEY}',d?'light':'dark')}catch(e){}});const c=document.querySelector('[data-until]');const u=Number(c&&c.dataset.until);if(u){const p=n=>String(n).padStart(2,'0');const t=()=>{let s=Math.max(0,u-Math.floor(Date.now()/1000));const d=Math.floor(s/86400);s%=86400;c.textContent=(d?d+'d ':'')+p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};t();setInterval(t,1000)}})()`;
-
 export function homePage2(d: Home2Data): Raw {
-  return html`<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${TITLE}</title>
-<meta name="description" content="${DESCRIPTION}">
-<meta property="og:title" content="${TITLE}">
-<meta property="og:description" content="${DESCRIPTION}">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ffffff">
-<script>${raw(BOOT)}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/v2.css">
-</head>
-<body>
-<a class="v2-skip" href="#top">Skip to content</a>
-${nav()}
-<main id="top">
+  const main = html`<main id="top">
 ${hero(d)}
 ${statement()}
 ${orbit()}
 ${armies(d)}
 ${features(d)}
 ${questions()}
-</main>
-${footer()}
-<script>${raw(SCRIPT)}</script>
-</body>
-</html>`;
+</main>`;
+  return shell2({ title: TITLE, description: DESCRIPTION, home: "" }, main, footer2({ home: "", full: true }), false);
 }

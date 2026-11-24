@@ -200,36 +200,36 @@ export function DeployRegistry() {
     ? `# Indexer (Railway)\nREGISTRY_ADDRESS=${saved.registry}\nREGISTRY_START_BLOCK=${saved.deployBlock}\n\n# Web (Vercel)\nNEXT_PUBLIC_REGISTRY_ADDRESS=${saved.registry}\n\n# deployments.base.json (public; commit it)\n${JSON.stringify(record, null, 2)}`
     : "";
 
-  const panel = "rounded-[20px] border border-white/10 bg-base-gray p-6 sm:p-8";
-  const soft = "rounded-xl bg-white/5";
+  const panel = "rounded-3xl bg-base-gray p-6 sm:p-8";
+  const soft = "rounded-2xl bg-base-card";
   const primary =
-    "inline-flex h-12 items-center justify-center rounded-lg bg-[linear-gradient(180deg,#2a72ff,#0052ff_55%,#0047e0)] px-6 font-medium text-[#ffffff] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-transform active:scale-[0.98] disabled:opacity-40";
+    "inline-flex h-12 items-center justify-center rounded-full bg-base-blue px-6 font-semibold text-on-accent transition-transform active:scale-[0.98] disabled:opacity-40";
 
   return (
     <>
       <section className="acct-hero">
-        <div className="mx-auto w-full max-w-[1440px] px-6 pb-14 pt-12 lg:px-20 lg:pb-16 lg:pt-16">
-          <p className="text-sm text-[#b8c4ec]">Team only · not linked from the site</p>
-          <h1 className="mt-4 text-[clamp(36px,4.6vw,64px)] font-medium leading-[1.04] tracking-[-0.04em] text-[#ffffff]">Deploy the army registry</h1>
-          <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-[#ffffffcc]">
+        <div className="mx-auto w-full max-w-[1264px] px-5 pb-10 pt-14 sm:px-8 lg:pt-20">
+          <p className="text-sm text-gray-400">Team only · not linked from the site</p>
+          <h1 className="mt-4 text-[clamp(36px,4.6vw,64px)] font-bold leading-[1.04] tracking-[-0.045em] text-white">Deploy the army registry</h1>
+          <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-gray-400">
             Your wallet deploys TribeRegistry on Base and adds the ten armies: 11 transactions, each signed in your wallet. The connected wallet becomes the
             owner. No private key leaves your wallet.
           </p>
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-6 py-10 lg:grid-cols-12 lg:px-20 lg:py-14">
+      <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
         <div className={`${panel} space-y-6 lg:col-span-7`}>
           {!isConnected || !address ? (
             <div className="space-y-4">
-              <h2 className="text-2xl font-medium tracking-[-0.03em]">Connect the deploy wallet</h2>
+              <h2 className="text-2xl font-bold tracking-[-0.03em]">Connect the deploy wallet</h2>
               <p className="text-gray-300">Rabby shows up as a browser wallet. Fund it with about 0.001 ETH on Base first.</p>
               <ConnectButton />
             </div>
           ) : (
             <>
               <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-2xl font-medium tracking-[-0.03em]">{done ? "Deployed" : saved ? "Finish adding armies" : "Check, then deploy"}</h2>
+                <h2 className="text-2xl font-bold tracking-[-0.03em]">{done ? "Deployed" : saved ? "Finish adding armies" : "Check, then deploy"}</h2>
                 <span className="font-mono text-sm text-gray-400">Base · 8453</span>
               </div>
 
@@ -285,7 +285,7 @@ export function DeployRegistry() {
                   <button type="button" className={primary} disabled={!!busy || (!plan && !saved)} onClick={run}>
                     {busy ?? (saved ? `Add the remaining ${10 - (count ?? 0)} armies` : "Deploy with my wallet")}
                   </button>
-                  <button type="button" className="inline-flex h-12 items-center rounded-lg border border-white/15 px-5 font-medium hover:bg-white/5 disabled:opacity-40" disabled={!!busy} onClick={refresh}>
+                  <button type="button" className="inline-flex h-12 items-center rounded-full bg-base-card px-5 font-semibold hover:bg-gray-700 disabled:opacity-40" disabled={!!busy} onClick={refresh}>
                     Check again
                   </button>
                 </div>
@@ -297,12 +297,12 @@ export function DeployRegistry() {
         <aside className="space-y-6 lg:col-span-5">
           {saved ? (
             <div className={`${panel} space-y-4`}>
-              <h2 className="text-2xl font-medium tracking-[-0.03em]">{done ? "Next: the indexer" : "Saved so far"}</h2>
+              <h2 className="text-2xl font-bold tracking-[-0.03em]">{done ? "Next: the indexer" : "Saved so far"}</h2>
               <p className="text-sm text-gray-300">These values are public. Put them in Railway and Vercel, and commit the JSON as deployments.base.json.</p>
               <pre className={`${soft} overflow-x-auto p-4 font-mono text-xs leading-relaxed`}>{envText}</pre>
               <button
                 type="button"
-                className="inline-flex h-11 items-center rounded-lg border border-white/15 px-5 font-medium hover:bg-white/5"
+                className="inline-flex h-11 items-center rounded-full bg-base-card px-5 font-semibold hover:bg-gray-700"
                 onClick={() => navigator.clipboard?.writeText(envText).then(() => setCopied(true))}
               >
                 {copied ? "Copied" : "Copy all"}
@@ -310,7 +310,7 @@ export function DeployRegistry() {
             </div>
           ) : (
             <div className={`${panel} space-y-3`}>
-              <h2 className="text-2xl font-medium tracking-[-0.03em]">What gets signed</h2>
+              <h2 className="text-2xl font-bold tracking-[-0.03em]">What gets signed</h2>
               <ol className="space-y-2 text-sm text-gray-300">
                 <li className={`${soft} p-4`}>1. Deploy TribeRegistry, owned by this wallet</li>
                 <li className={`${soft} p-4`}>2–11. addTribe for {STOCK_TOKENS.map((t) => t.ticker).join(", ")}</li>

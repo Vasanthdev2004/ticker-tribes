@@ -1,0 +1,132 @@
+/* The data pages (War Room, ranks, army, stats, soldier) in the second design. They keep their markup and the
+   component rules of site.css (tables, race board, chart, feed, bars); this file loads after it and gives those
+   the new tokens (v2.css), the kit class names they still use, and the grey-tile look. */
+:root, :root[data-theme="light"], :root[data-theme="dark"] {
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
+  --t-h1: clamp(40px, 5.2vw, 72px); --t-h2: clamp(30px, 3.6vw, 50px); --t-h3: 24px; --t-lead: 19px; --t-card: 20px; --t-body: 16px; --t-small: 14px; --t-label: 13px; --t-stat: 38px;
+  --font-display: var(--sans); --font-text: var(--sans); --font-mono: var(--mono);
+  --display-weight: 700; --display-tracking: -0.035em; --display-tracking-xl: -0.045em;
+  --p-bg: var(--bg); --p-ink: var(--ink); --p-surface: var(--tile); --surface: var(--tile); --p-muted: var(--muted);
+  --p-accent: var(--blue-ink); --p-accent-ink: #ffffff; --p-action: var(--blue); --p-action-ink: #ffffff;
+  --r-lg: 24px; --r-md: 16px; --r-sm: 10px; --r-btn: 999px; --nav: 68px;
+  --tt-foot: var(--bg); --tt-neg-bg: color-mix(in oklab, var(--neg) 14%, var(--tile)); --tt-neg-ink: var(--neg); --tt-stage: var(--tile);
+  --u-bg: var(--win); --u-ink: var(--ink); --u-border: var(--line); --u-line: var(--line); --u-line-2: var(--line); --u-muted: var(--muted); --u-text-2: var(--muted);
+  --v2-muted: var(--muted); --v2-ink: var(--ink); --v2-line: var(--line);
+  --u-fill: var(--tile); --u-fill-2: var(--tile-2); --u-tint: color-mix(in oklab, var(--blue-ink) 14%, var(--win)); --u-tint-2: color-mix(in oklab, var(--blue-ink) 14%, var(--win)); --u-accent-text: var(--blue-ink); --u-r: 14px; --u-shadow: none;
+}
+
+/* kit class names the page templates still use */
+.wrap { width: min(100% - 2 * var(--gut), var(--wrap)); margin-inline: auto; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+.grid--top { align-items: start; }
+.span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: 1 / -1; }
+.start-7 { grid-column: 7 / -1; } .start-9 { grid-column: 9 / -1; }
+.muted { color: var(--muted); }
+.t-small { font-size: 14px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 24px; border: 0; border-radius: 999px; font: 600 15px/1 var(--sans); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .2s var(--ease), transform .2s var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn--primary, .tt-phero .btn--primary { background: var(--blue); color: #fff; }
+.btn--primary:hover, .tt-phero .btn--primary:hover { background: #0000d1; }
+.btn--secondary, .tt-phero .btn--secondary, .tt-btn-glass { background: var(--tile); color: var(--ink); border: 0; backdrop-filter: none; }
+.btn--secondary:hover, .tt-phero .btn--secondary:hover { background: var(--tile-2); }
+.m-arrow { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease); }
+a:hover > .m-arrow { transform: translateX(3px); }
+.link { color: var(--ink); font-weight: 500; text-underline-offset: 4px; text-decoration-color: var(--faint); }
+.link:hover { color: var(--blue-ink); text-decoration-color: currentColor; }
+.rows li { display: flex; justify-content: space-between; gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+
+/* page frame */
+.v2-pages body { background: var(--bg); color: var(--ink); }
+.app-main, .app-main.has-hero { padding-top: 68px; padding-bottom: 96px; }
+.app-main.has-hero > .wrap { gap: 24px; padding-top: 24px; }
+.v2-pages h2 { font: 700 var(--t-h3)/1.15 var(--sans); letter-spacing: -0.03em; }
+
+/* the page head: words on the page, the figures as a row of tiles */
+.tt-phero { padding: 72px 0 0; background: none; color: var(--v2-ink); overflow: visible; --ink: var(--v2-ink); --muted: var(--v2-muted); --line: var(--v2-line); --line-strong: var(--v2-line); }
+.tt-phero::after, .tt-phero__fx { display: none; }
+.tt-phero > .wrap.tt-phero__in { gap: 32px; align-items: end; }
+.tt-phero h1 { color: var(--ink); font: 700 var(--t-h1)/1.03 var(--sans); letter-spacing: -0.045em; max-width: 15ch; text-wrap: balance; }
+.tt-phero__dim { color: var(--faint); }
+.tt-phero__crumb { font: 400 13px/1.4 var(--mono); color: var(--muted); }
+.tt-phero__crumb a { text-decoration-color: var(--faint); }
+.tt-phero__crumb a:hover { color: var(--ink); }
+.tt-phero__lead { color: var(--muted); font-size: 19px; max-width: 48ch; }
+.tt-phero__rank, .tt-phero__badge { color: var(--ink); }
+.tt-phero__side .soldier-card, .soldier-card { border: 0; border-radius: 20px; box-shadow: 0 30px 60px -30px rgb(10 11 13 / .45); }
+.soldier-card:hover { box-shadow: 0 30px 60px -30px rgb(10 11 13 / .45); }
+.tt-glass { gap: 16px; margin: 48px 0 0; }
+.tt-glass > div { gap: 10px; padding: 22px 24px; border: 0; border-radius: 20px; background: var(--tile); backdrop-filter: none; }
+.tt-glass > div:hover { background: var(--tile-2); transform: none; }
+.tt-glass dt { font: 500 13px/1.3 var(--sans); color: var(--muted); }
+.tt-glass dd { color: var(--ink); font: 700 clamp(26px, 2.8vw, 38px)/1.05 var(--sans); letter-spacing: -0.04em; }
+.tt-glass dd small { color: var(--muted); font-weight: 500; }
+.tt-glass dd time, .tt-room-page [data-war-part="timestamp"] time { font: 500 14px/1.35 var(--mono); letter-spacing: 0; }
+.tt-glass p { color: var(--muted); }
+
+/* the countdown and the army seal: tiles */
+.tt-clock, .tt-armyseal { padding: 28px 32px; border: 0; border-radius: 24px; background: var(--tile); backdrop-filter: none; box-shadow: none; }
+.tt-clock__label, .tt-clock__at { color: var(--muted); }
+.tt-clock__time { color: var(--ink); }
+.tt-status { background: var(--win); color: var(--ink); font-family: var(--mono); }
+.tt-status.is-live { background: color-mix(in oklab, #66c800 18%, var(--win)); color: var(--ink); }
+.tt-armyseal__tick, .tt-armyseal__rank { color: var(--ink); }
+.tt-armyseal__rank small, .tt-armyseal__label { color: var(--muted); }
+
+/* blocks: a grey tile each */
+.tt-panel, :root[data-theme="light"] .tt-panel { gap: 20px; padding: 32px; border: 0; border-radius: 24px; background: var(--tile); box-shadow: none; }
+.tt-panel:hover { border-color: transparent; }
+.tt-panel__aside { font: 400 13px/1.4 var(--mono); color: var(--muted); }
+.tt-panel__text { color: var(--muted); font-size: 16px; }
+.tt-panel .app-table td, .tt-panel .app-table th, .app-table td, .app-table th, .app-empty, .tt-panel .tt-race__row, .tt-bars > li, .tt-generals li { border-bottom-color: var(--line); }
+.app-table th { font-family: var(--sans); }
+.app-table tbody tr:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.app-figs > div, .app-figs > div:hover { border: 0; border-radius: 20px; background: var(--tile); box-shadow: none; transform: none; }
+.tt-rule, :root[data-theme="light"] .tt-rule { padding: 28px; border: 0; border-radius: 24px; background: var(--tile); box-shadow: none; }
+.tt-rule:hover { transform: none; }
+.tt-rule::after { display: none; }
+.tt-rule b, :root:not([data-theme="light"]) .tt-rule b { font: 700 clamp(36px, 4vw, 52px)/1 var(--sans); letter-spacing: -0.045em; color: var(--ink); }
+.tt-rule.is-neg b, :root:not([data-theme="light"]) .tt-rule.is-neg b { color: var(--neg); }
+.tt-rule p { color: var(--muted); font-size: 15px; }
+.tt-rankcard, :root[data-theme="light"] .tt-rankcard, .tt-rankcard[data-level="7"] { padding: 22px 24px; border: 0; border-radius: 20px; background: var(--tile); box-shadow: none; }
+.tt-rankcard:hover { transform: none; background: var(--tile-2); }
+.tt-rankcard b { font: 700 22px/1.1 var(--sans); letter-spacing: -0.03em; }
+.tt-rankcard em { color: var(--ink); }
+
+/* the first three: three tiles, the winner in Base blue */
+.tt-podium { gap: 16px; }
+.tt-podium__card, :root[data-theme="light"] .tt-podium__item:not(.is-1) .tt-podium__card { padding: 28px; border: 0; border-radius: 24px; background: var(--tile); box-shadow: none; color: var(--ink); }
+a.tt-podium__card:hover { transform: none; box-shadow: none; background: var(--tile-2); }
+.tt-podium__item.is-1 .tt-podium__card, .tt-podium__item.is-1 a.tt-podium__card:hover { background: var(--blue); color: #fff; box-shadow: none; }
+.tt-podium__place { font-family: var(--mono); color: var(--muted); }
+.tt-podium__big { font: 700 clamp(32px, 3.6vw, 52px)/1 var(--sans); letter-spacing: -0.045em; }
+.tt-podium__item.is-1 .tt-podium__place, .tt-podium__item.is-1 .tt-podium__meta { color: rgb(255 255 255 / .82); }
+.tt-podium__addr { font-family: var(--mono); font-weight: 500; }
+
+/* marks, bars, days */
+.tt-logo, .tt-logo--xl { border-radius: calc(var(--s) * .26); box-shadow: 0 0 0 1px rgb(10 11 13 / .08); }
+.tt-bars__bar { background: var(--blue-ink); }
+.tt-bars__track { background: var(--tile-2); height: 6px; }
+.tt-warline .is-score b { color: var(--blue-ink); }
+.tt-warline b { font: 700 30px/1.1 var(--sans); letter-spacing: -0.04em; }
+.tt-day { border-radius: 12px; background: color-mix(in oklab, var(--neg) 14%, var(--win)); }
+.tt-day.is-on { background: color-mix(in oklab, var(--blue-ink) 16%, var(--win)); }
+.tt-room-chart .tt-chartcard { background: none; border: 0; box-shadow: none; padding: 0; }
+.v2-footer { margin-top: 0; }
+.v2-pages .v2-footer__cols { padding-block: 56px 64px; border-top: 1px solid var(--line); }
+
+@media (max-width: 1023px) {
+  .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: 1 / -1; }
+  .start-7, .start-9 { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .tt-phero { padding-top: 40px; }
+  .tt-panel { padding: 22px 18px; border-radius: 20px; }
+  .tt-glass { gap: 10px; margin-top: 32px; }
+  .tt-glass > div { padding: 16px; border-radius: 16px; }
+  .tt-clock, .tt-armyseal { padding: 22px; border-radius: 20px; }
+  .btn-row .btn { flex: 1; }
+}
+.btn--primary, .btn--secondary, .btn--primary:hover, .btn--secondary:hover, .tt-phero .btn--primary, .tt-phero .btn--secondary { box-shadow: none; }
+.tt-feed a, .app-table a, .tt-bars a, .tt-generals a { text-decoration-color: var(--faint); text-underline-offset: 3px; }
