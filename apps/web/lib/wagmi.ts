@@ -1,4 +1,5 @@
 import { http, createConfig } from "wagmi";
+import { farcasterMiniApp } from "@farcaster/miniapp-wagmi-connector";
 import { base, baseSepolia } from "wagmi/chains";
 import {
   coinbaseWallet,
@@ -12,6 +13,8 @@ const walletConnectProjectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 export const config = createConfig({
   chains: [base, baseSepolia],
   connectors: [
+    // inside a Farcaster client the visitor's own wallet is this connector (components/MiniAppBoot.tsx connects it)
+    farcasterMiniApp(),
     coinbaseWallet({
       appName: "Ticker Tribes",
       preference: "smartWalletOnly",

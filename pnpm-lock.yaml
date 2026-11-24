@@ -158,6 +158,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@farcaster/miniapp-sdk':
+        specifier: ^0.4.0
+        version: 0.4.0(typescript@5.9.3)(zod@4.6.7)
+      '@farcaster/miniapp-wagmi-connector':
+        specifier: ^3.0.0
+        version: 3.0.0(@farcaster/miniapp-sdk@0.4.0(typescript@5.9.3)(zod@4.6.7))(@wagmi/core@2.22.1(@tanstack/query-core@5.108.2)(@types/react@18.3.31)(react@18.3.1)(typescript@5.9.3)(use-sync-external-store@1.4.0(react@18.3.1))(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7)))(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7))
       '@neondatabase/serverless':
         specifier: ^0.9.0
         version: 0.9.5
@@ -996,6 +1002,34 @@ packages:
   '@ethereumjs/util@8.1.0':
     resolution: {integrity: sha512-zQ0IqbdX8FZ9aw11vP+dZkKDkS+kgIvQPHnSAXzP9pLu+Rfu3D3XEeLbicvoXJTYnhZiPmsZUxgdzXwNKxRPbA==}
     engines: {node: '>=14'}
+
+  '@farcaster/miniapp-core@0.7.0':
+    resolution: {integrity: sha512-8JsMRHz+m1rT1vTfAUOZ2gazgz+Hc0r8i7rG5QmBXgVXfKAvV0wUlZ/JNEjl+GHTyuRuZ9JVn8orpkuJXVBlkw==}
+    peerDependencies:
+      '@solana/web3.js': ^1.98.2
+    peerDependenciesMeta:
+      '@solana/web3.js':
+        optional: true
+
+  '@farcaster/miniapp-sdk@0.4.0':
+    resolution: {integrity: sha512-8YKc5MM5rquNfxYq9mGCyh+lvBwV9N4w+ZErsO4rABTQcMI4XemHmzVCaYiU97khClJS38pCJrZS4UbAzH36BQ==}
+    peerDependencies:
+      '@solana/web3.js': ^1.98.2
+    peerDependenciesMeta:
+      '@solana/web3.js':
+        optional: true
+
+  '@farcaster/miniapp-wagmi-connector@3.0.0':
+    resolution: {integrity: sha512-eCW3ZfI02Ijmy5Qu83PqS6YbKdhJcaSVAng9coK0wpzFrODbu8Id52PCk3HYsXqOGCHoIqtFVimzjPOEq6XOXQ==}
+    peerDependencies:
+      '@farcaster/miniapp-sdk': ^0.4.0
+      '@wagmi/core': ^2.14.1
+      viem: ^2.21.55
+
+  '@farcaster/quick-auth@0.0.6':
+    resolution: {integrity: sha512-tiZndhpfDtEhaKlkmS5cVDuS+A/tafqZT3y9I44rC69m3beJok6e8dIH2JhxVy3EvOWTyTBnrmNn6GOOh+qK6A==}
+    peerDependencies:
+      typescript: 5.8.3
 
   '@fastify/busboy@3.2.6':
     resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
@@ -3003,6 +3037,9 @@ packages:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
 
+  comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
+
   commander@12.1.0:
     resolution: {integrity: sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA==}
     engines: {node: '>=18'}
@@ -4206,6 +4243,9 @@ packages:
   jiti@1.21.7:
     resolution: {integrity: sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==}
     hasBin: true
+
+  jose@5.10.0:
+    resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
 
   jose@6.2.18:
     resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
@@ -6681,6 +6721,36 @@ snapshots:
       '@ethereumjs/rlp': 4.0.1
       ethereum-cryptography: 2.2.1
       micro-ftch: 0.3.1
+
+  '@farcaster/miniapp-core@0.7.0(typescript@5.9.3)':
+    dependencies:
+      ox: 0.14.69(typescript@5.9.3)(zod@4.6.7)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - typescript
+
+  '@farcaster/miniapp-sdk@0.4.0(typescript@5.9.3)(zod@4.6.7)':
+    dependencies:
+      '@farcaster/miniapp-core': 0.7.0(typescript@5.9.3)
+      '@farcaster/quick-auth': 0.0.6(typescript@5.9.3)
+      comlink: 4.4.2
+      eventemitter3: 5.0.4
+      ox: 0.14.69(typescript@5.9.3)(zod@4.6.7)
+    transitivePeerDependencies:
+      - typescript
+      - zod
+
+  '@farcaster/miniapp-wagmi-connector@3.0.0(@farcaster/miniapp-sdk@0.4.0(typescript@5.9.3)(zod@4.6.7))(@wagmi/core@2.22.1(@tanstack/query-core@5.108.2)(@types/react@18.3.31)(react@18.3.1)(typescript@5.9.3)(use-sync-external-store@1.4.0(react@18.3.1))(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7)))(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7))':
+    dependencies:
+      '@farcaster/miniapp-sdk': 0.4.0(typescript@5.9.3)(zod@4.6.7)
+      '@wagmi/core': 2.22.1(@tanstack/query-core@5.108.2)(@types/react@18.3.31)(react@18.3.1)(typescript@5.9.3)(use-sync-external-store@1.4.0(react@18.3.1))(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7))
+      viem: 2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7)
+
+  '@farcaster/quick-auth@0.0.6(typescript@5.9.3)':
+    dependencies:
+      jose: 5.10.0
+      typescript: 5.9.3
+      zod: 3.25.76
 
   '@fastify/busboy@3.2.6': {}
 
@@ -9575,6 +9645,8 @@ snapshots:
     dependencies:
       delayed-stream: 1.0.0
 
+  comlink@4.4.2: {}
+
   commander@12.1.0: {}
 
   commander@15.0.0: {}
@@ -10922,6 +10994,8 @@ snapshots:
       '@pkgjs/parseargs': 0.11.0
 
   jiti@1.21.7: {}
+
+  jose@5.10.0: {}
 
   jose@6.2.18: {}
 

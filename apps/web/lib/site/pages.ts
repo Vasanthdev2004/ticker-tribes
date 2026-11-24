@@ -17,7 +17,7 @@ import {
   usd,
   utc,
 } from "./data";
-import { cardModel, recruitUrl, shareLinks, streakLine } from "./card";
+import { cardModel, recruitUrl, shareLinks, streakLine, shareText } from "./card";
 import type { Recruit, Soldier } from "./data";
 import { html, raw, type Raw } from "./html";
 import { insignia, pageHero, panel, stockMark } from "./kit";
@@ -79,6 +79,8 @@ export function armyPage(d: ArmyData): Raw {
   const warRow = d.war.war?.armies.find((x) => x.ticker === t.ticker);
   const o: ShellOptions = {
     title: `${t.ticker} Army: holders of ${COMPANY[t.ticker]} stock on Base`,
+    path: `/army/${t.ticker}${d.referrer ? `?ref=${d.referrer}` : ""}`,
+    embedButton: `Join the ${t.ticker} Army`,
     description: `Track active holders of ${t.symbol}, hold-streak leaders, recruiters and enlistments in the ${t.ticker} Army.`,
     home: "/",
   };
@@ -153,6 +155,8 @@ export function statsPage(d: { stats: Stats | null; armies: Army[]; available: b
   const registry = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS;
   const o: ShellOptions = {
     title: "Ticker Tribes stats: holders, recruits and defections, all from onchain events",
+    path: "/stats",
+    embedButton: "See the numbers",
     description: "Unique holders per stock army, recruits that held for 24 hours and defections on Ticker Tribes. Every number links back to a Base transaction.",
     home: "/",
     current: "stats",
@@ -210,6 +214,9 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
       : d.unavailable ? "Soldier data is temporarily unavailable." : "This wallet is not in a stock army yet. Hold $1 of a Coinbase tokenized stock on Base to join one.",
     home: "/",
     image: `/card/${d.address}`, // the card route draws the plain card while data is unavailable
+    path: `/soldier/${d.address}`,
+    embedImage: `/card/${d.address}?embed=1`,
+    embedButton: c ? `Join the ${c.ticker} Army` : "Choose an army",
     origin: d.origin,
   };
   const links = c ? shareLinks(d.origin, c) : null;
@@ -256,7 +263,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
         html`<div class="soldier-share">
           <button class="btn btn--secondary" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Recruit link copied">Copy recruit link</button>
           <a class="btn btn--secondary" href="${links.x}">Post on X</a>
-          <a class="btn btn--secondary" href="${links.farcaster}">Cast on Farcaster</a>
+          <a class="btn btn--secondary" href="${links.farcaster}" data-cast="${d.origin}/soldier/${d.address}" data-cast-text="${shareText(c)}">Cast on Farcaster</a>
           <a class="btn btn--secondary" href="${links.telegram}">Send on Telegram</a>
         </div>
         <p class="t-small muted">Anyone who enlists through this recruit link counts once they have held $1 or more for 24 hours.</p>`,

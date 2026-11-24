@@ -268,7 +268,8 @@ export async function GET(
     </div>,
     {
       width: 1200,
-      height: 630,
+      // ?embed=1: 3:2, the shape a Farcaster embed needs
+      height: new URL(req.url).searchParams.has("embed") ? 800 : 630,
       fonts: fonts.length ? fonts : undefined,
       headers: { "cache-control": unavailable ? "no-store" : "public, max-age=0, s-maxage=60" },
     },
