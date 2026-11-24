@@ -82,6 +82,7 @@ The bot and share texts link to these, so `apps/web` needs them:
 
 | Area | Owner | Status |
 | --- | --- | --- |
+| `apps/web/` rank insignia and homepage rank ladder | codex | implemented |
 | `apps/web/` army picker, join progress, mobile scores and soldier recruit action | codex | implemented |
 | `contracts/` TribeRegistry | claude | done; deploy with `tools/deploy` (a team member holds the key) |
 | `apps/indexer/` | claude | done (armies, snapshot, API, e2e) |
