@@ -13,6 +13,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
+import { stockLogo } from "../stock-logos";
 import { insignia, stockMark } from "./kit";
 import { MAIN_ACTION, arrow, footer, shell, type ShellOptions } from "./shell";
 import { scoreChart } from "./war-room";
@@ -116,17 +117,23 @@ function armies(d: HomeData): Raw {
         <p class="span-6 start-7 tt-lede">The board ranks armies by the number of enlisted wallets holding at least $1 at the daily snapshot.</p>
       </div>
       <div class="tt-army-picker">
-        <p class="tt-army-picker__status">${status}</p>
+        <p class="tt-army-picker__status"><span class="tt-army-picker__dot${d.available && snapshotAt ? " is-live" : ""}" aria-hidden="true"></span>${status}</p>
         <ul class="tt-army-picker__list">
           ${ranked.map((army, i) => {
             const measured = d.available && army.snapshotAt !== null;
+            const placed = measured && army.activeMembers > 0;
             return html`<li>
-              <a class="tt-army-picker__link" href="/army/${army.ticker}">
-                <span class="tt-army-picker__rank">${measured && army.activeMembers > 0 ? `#${i + 1}` : ""}</span>
-                ${stockMark(army.ticker, "md")}
-                <span class="tt-army-picker__name"><strong>${army.ticker} Army</strong><small>${COMPANY[army.ticker]}</small></span>
-                <span class="tt-army-picker__metrics">${measured ? html`<span>${army.activeMembers.toLocaleString("en-US")} active</span><small>${usd(army.activeValueUsdMicros)} held</small>` : ""}</span>
-                <span class="tt-army-picker__arrow">${arrow()}</span>
+              <a class="tt-army-card" href="/army/${army.ticker}" style="--brand: ${stockLogo(army.ticker).colour}">
+                <span class="tt-army-card__top">
+                  ${stockMark(army.ticker, "lg")}
+                  <span class="tt-army-card__rank${placed ? " is-ranked" : ""}">${placed ? `#${i + 1}` : measured ? "Open" : "—"}</span>
+                </span>
+                <span class="tt-army-card__name"><strong>${army.ticker} Army</strong><small>${COMPANY[army.ticker]}</small></span>
+                <span class="tt-army-card__stats">
+                  <span class="tt-army-card__count">${measured ? army.activeMembers.toLocaleString("en-US") : "—"}<small>active</small></span>
+                  <span class="tt-army-card__held">${measured ? usd(army.activeValueUsdMicros) : "—"}<small>held</small></span>
+                </span>
+                <span class="tt-army-card__cta">${placed ? "See the army" : "Be the first"}${arrow()}</span>
               </a>
             </li>`;
           })}

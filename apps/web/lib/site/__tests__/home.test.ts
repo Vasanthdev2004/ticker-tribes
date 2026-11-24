@@ -38,13 +38,13 @@ it("puts all ten army links in the first picker and keeps the join anchor", () =
 it("shows observed zeros and a timestamp only when army data is available", () => {
   const board = armyBoard();
   expect(board).toContain("Daily snapshot · Tue 24 Nov, 00:04 UTC");
-  expect(board).toContain("0 active");
+  expect(board).toContain("0<small>active</small>");
   expect(board).not.toContain("#1");
 
   const unavailable = armyBoard({ ...data, available: false });
   expect(unavailable).toContain("Army data is temporarily unavailable.");
   expect(unavailable).not.toContain("Daily snapshot ·");
-  expect(unavailable).not.toContain("0 active");
+  expect(unavailable).not.toContain("0<small>active</small>");
   expect(unavailable).toContain('href="/army/NVDA"');
 });
 
@@ -53,6 +53,6 @@ it("does not show measurements for an army awaiting its first snapshot", () => {
   const mixed = armyBoard({ ...data, armies });
   const firstRow = mixed.match(/<a [^>]*href="\/army\/NVDA".*?<\/a>/s)?.[0];
   expect(firstRow).toBeDefined();
-  expect(firstRow).not.toContain("0 active");
-  expect(mixed).toContain("0 active");
+  expect(firstRow).not.toContain("0<small>active</small>");
+  expect(mixed).toContain("0<small>active</small>");
 });
