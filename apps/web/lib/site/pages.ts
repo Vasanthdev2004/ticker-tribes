@@ -21,7 +21,8 @@ import { cardModel, recruitUrl, shareLinks, streakLine } from "./card";
 import type { Recruit, Soldier } from "./data";
 import { html, raw, type Raw } from "./html";
 import { insignia, pageHero, panel, stockMark } from "./kit";
-import { arrow, shell, type ShellOptions } from "./shell";
+import { arrow, type ShellOptions } from "./shell";
+import { footer2, shell2 as shell } from "./shell2";
 
 const dayLabel = (day: number) => utc(day * 86_400).slice(4, 10).replace(",", "");
 
@@ -34,12 +35,7 @@ const ago = (now: number, ts: number) => {
 };
 
 export function appFooter(): Raw {
-  return html`<footer class="app-footer">
-  <div class="wrap">
-    <span>&copy; 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice. Stock names and logos are trademarks of their owners.</span>
-    <span><a href="/">Home</a> &nbsp; <a href="/war">War Room</a> &nbsp; <a href="/ranks">Ranks</a> &nbsp; <a href="/stats">Stats</a> &nbsp; <a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></span>
-  </div>
-</footer>`;
+  return footer2({ home: "/" });
 }
 
 function moves(list: Activity[] | null, armies: Army[], now: number, empty: string): Raw {

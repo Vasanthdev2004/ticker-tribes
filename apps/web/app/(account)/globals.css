@@ -2,51 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tailwind's neutral colours are variables (tailwind.config.ts), so the dark-first classes of the wallet pages
-   flip with html[data-theme]. "white" is the text colour, "black" its opposite; text on Base blue uses on-accent. */
+/* Tailwind's neutral colours are variables (tailwind.config.ts), so the wallet pages flip with html[data-theme].
+   "white" is the text colour, "black" its opposite; text on Base blue uses on-accent. The values are Base's
+   official palette (brand.base.org/color), as on the site pages (public/v2.css): light by default. */
 :root {
-  color-scheme: dark;
-  --c-page: 10 11 13; --c-panel: 26 27 30; --c-card: 17 19 24; --c-white: 255 255 255; --c-black: 0 0 0;
-  --c-gray-200: 229 231 235; --c-gray-300: 209 213 219; --c-gray-400: 156 163 175; --c-gray-500: 107 114 128;
-  --c-gray-600: 75 85 99; --c-gray-700: 55 65 81; --c-gray-800: 31 41 55;
-  --c-warn: 253 230 138; --c-danger: 248 113 113; --c-danger-soft: 254 226 226; --c-ok: 74 222 128;
-}
-:root[data-theme="light"] {
   color-scheme: light;
-  --c-page: 244 246 250; --c-panel: 230 233 240; --c-card: 255 255 255; --c-white: 10 11 13; --c-black: 255 255 255;
-  --c-gray-200: 31 41 55; --c-gray-300: 55 65 81; --c-gray-400: 75 85 99; --c-gray-500: 96 103 115;
-  --c-gray-600: 190 196 206; --c-gray-700: 209 213 219; --c-gray-800: 222 226 232;
+  --c-page: 255 255 255; --c-panel: 238 240 243; --c-card: 255 255 255; --c-white: 10 11 13; --c-black: 255 255 255;
+  --c-gray-200: 50 53 61; --c-gray-300: 91 97 110; --c-gray-400: 91 97 110; --c-gray-500: 113 120 134;
+  --c-gray-600: 177 183 195; --c-gray-700: 222 225 231; --c-gray-800: 238 240 243;
   --c-warn: 133 77 14; --c-danger: 185 28 28; --c-danger-soft: 153 27 27; --c-ok: 21 128 61;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-page: 10 11 13; --c-panel: 22 24 28; --c-card: 32 35 41; --c-white: 255 255 255; --c-black: 0 0 0;
+  --c-gray-200: 222 225 231; --c-gray-300: 177 183 195; --c-gray-400: 177 183 195; --c-gray-500: 113 120 134;
+  --c-gray-600: 91 97 110; --c-gray-700: 50 53 61; --c-gray-800: 32 35 41;
+  --c-warn: 253 230 138; --c-danger: 248 113 113; --c-danger-soft: 254 226 226; --c-ok: 74 222 128;
 }
 
 body {
   @apply bg-base-dark text-white;
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-
-/* the site pages' type and footer ground (lib/site/shell.ts, public/site.css) */
-:root { --c-foot: 5 6 7; }
-:root[data-theme="light"] { --c-foot: 230 233 240; }
-body { font-family: "Reddit Sans", system-ui, sans-serif; }
-.font-mono { font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
-
-/* the lit hero band of the data pages (kit.ts pageHero), drawn in CSS: Base blue light on a deep blue ground.
-   It stays dark in both themes, so its text is always light. */
-.acct-hero {
-  position: relative;
-  overflow: hidden;
-  color: #f4f6fa;
-  background:
-    radial-gradient(60% 80% at 12% 0%, rgb(61 123 255 / 0.55), transparent 70%),
-    radial-gradient(50% 70% at 88% 20%, rgb(11 42 143 / 0.9), transparent 70%),
-    radial-gradient(70% 60% at 60% 110%, rgb(0 82 255 / 0.45), transparent 70%),
-    #050b22;
-}
-.acct-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 40%;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgb(5 11 34 / 0.6));
-}
-.acct-hero > * { position: relative; z-index: 1; }
+.font-mono { font-family: "Geist Mono", ui-monospace, Menlo, Consolas, monospace; }

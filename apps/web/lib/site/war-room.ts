@@ -22,7 +22,8 @@ import {
 } from "./data";
 import { html, raw, type Raw } from "./html";
 import { pageHero, panel, podium, stockMark } from "./kit";
-import { shell, type ShellOptions } from "./shell";
+import type { ShellOptions } from "./shell";
+import { shell2 as shell } from "./shell2";
 
 const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
 

@@ -45,8 +45,8 @@ function Mark({ ticker, size }: { ticker: string; size: number }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-grid flex-none place-items-center overflow-hidden bg-[#ffffff] shadow-[0_0_0_1px_rgba(10,11,13,0.08),0_6px_16px_-8px_rgba(0,0,0,0.5)]"
-      style={{ width: size, height: size, borderRadius: size * 0.28 }}
+      className="inline-grid flex-none place-items-center overflow-hidden bg-[#ffffff] shadow-[0_0_0_1px_rgba(10,11,13,0.08)]"
+      style={{ width: size, height: size, borderRadius: size * 0.26 }}
     >
       {l.src ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -404,9 +404,9 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
     });
   }
 
-  const panel = "rounded-[20px] border border-white/10 bg-base-gray p-6 sm:p-8";
-  const soft = "rounded-xl bg-white/5";
-  const ghostBtn = "inline-flex h-11 items-center rounded-lg border border-white/15 px-5 font-medium transition-colors hover:bg-white/5 active:scale-[0.97]";
+  const panel = "rounded-3xl bg-base-gray p-6 sm:p-8";
+  const soft = "rounded-2xl bg-base-card";
+  const ghostBtn = "inline-flex h-11 items-center rounded-full bg-base-card px-5 font-semibold transition-colors hover:bg-gray-700 active:scale-[0.97]";
   const steps = recovery === "finish"
     ? [
         ["Purchased", `${token.symbol} is in your wallet`],
@@ -428,10 +428,10 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
   return (
     <>
       <section className="acct-hero">
-        <div className="mx-auto w-full max-w-[1440px] px-6 pb-14 pt-12 lg:px-20 lg:pb-20 lg:pt-16">
+        <div className="mx-auto w-full max-w-[1264px] px-5 pb-10 pt-14 sm:px-8 lg:pt-20">
           {banner}
-          <p className="text-sm text-[#b8c4ec]">
-            <a className="underline decoration-[#ffffff4d] underline-offset-[3px] hover:text-[#ffffff]" href="/#armies">
+          <p className="text-sm text-gray-400">
+            <a className="underline decoration-gray-600 underline-offset-[3px] hover:text-white" href="/#armies">
               Armies
             </a>{" "}
             / Join
@@ -440,9 +440,9 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
             <span className="hidden sm:inline-grid">
               <Mark ticker={ticker} size={84} />
             </span>
-            <h1 className="text-[clamp(40px,5.4vw,76px)] font-medium leading-[1.02] tracking-[-0.04em] text-[#ffffff]">Join the {ticker} Army</h1>
+            <h1 className="text-[clamp(40px,5.4vw,76px)] font-bold leading-[1.03] tracking-[-0.045em] text-white">Join the {ticker} Army</h1>
           </div>
-          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-[#ffffffcc]">
+          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-gray-400">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
           <div role="group" aria-label="Army" className="mt-8 grid max-w-[1100px] grid-cols-5 gap-2 xl:grid-cols-10">
@@ -453,10 +453,10 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                 aria-pressed={t.ticker === ticker}
                 onClick={() => setTicker(t.ticker)}
                 disabled={!!busy}
-                className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl px-1 font-mono text-[10px] font-medium backdrop-blur transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:min-h-12 sm:flex-row sm:justify-start sm:gap-2 sm:pl-2 sm:pr-4 sm:text-sm ${
+                className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 font-mono text-[10px] font-medium transition-colors duration-200 active:scale-95 sm:min-h-12 sm:flex-row sm:justify-start sm:gap-2 sm:pl-2 sm:pr-4 sm:text-sm ${
                   t.ticker === ticker
-                    ? "bg-[#ffffff] text-[#0a0b0d] shadow-[0_10px_30px_-10px_rgba(0,82,255,0.9)]"
-                    : "border border-[#ffffff33] bg-[#ffffff12] text-[#ffffff] hover:bg-[#ffffff26]"
+                    ? "bg-white text-black"
+                    : "bg-base-gray text-white hover:bg-gray-700"
                 }`}
               >
                 <Mark ticker={t.ticker} size={30} />
@@ -467,10 +467,10 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-6 py-10 lg:grid-cols-12 lg:px-20 lg:py-14">
+      <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
         <div className={`${panel} space-y-6 lg:col-span-7`}>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-2xl font-medium tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : "Enlist"}</h2>
+            <h2 className="text-2xl font-bold tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : "Enlist"}</h2>
             <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
           </div>
 
@@ -489,7 +489,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
               <p className="text-xl font-medium">{purchaseOnly ? `Your ${token.symbol} purchase confirmed.` : `Enlistment in the ${ticker} Army confirmed.`}</p>
               <p className="text-gray-200">{purchaseOnly ? "The stock is in your wallet." : "Your hold streak starts at the next daily snapshot, just after 00:00 UTC."}</p>
               <div className="flex flex-wrap gap-3 pt-1">
-                <a className="inline-flex h-11 items-center rounded-lg bg-base-blue px-5 font-medium text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={`/army/${ticker}`}>
+                <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-5 font-semibold text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={`/army/${ticker}`}>
                   See the {ticker} Army
                 </a>
                 <a className={ghostBtn} href={`/soldier/${account?.toLowerCase()}`}>
@@ -548,8 +548,8 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                         aria-pressed={a === buyUsd}
                         onClick={() => setUsd(a)}
                         disabled={!!busy || !!progress?.usdcIn}
-                        className={`h-12 rounded-lg text-base font-medium transition-all duration-200 active:scale-95 ${
-                          a === buyUsd ? "bg-white text-black" : "bg-white/5 text-gray-200 hover:bg-white/10"
+                        className={`h-12 rounded-full text-base font-semibold transition-all duration-200 active:scale-95 ${
+                          a === buyUsd ? "bg-white text-black" : "bg-base-card text-gray-200 hover:bg-gray-700"
                         }`}
                       >
                         ${a}
@@ -587,7 +587,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   type="button"
                   onClick={run}
                   disabled={!progressReady || !confirmed || !!busy || (!canBuy && !canEnlist)}
-                  className="group h-14 w-full rounded-lg bg-[linear-gradient(180deg,#2a72ff_0%,#0052ff_55%,#0047e0_100%)] text-lg font-medium text-on-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-all duration-200 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
+                  className="group h-14 w-full rounded-full bg-base-blue text-lg font-medium text-on-accent transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
                 >
                   {busy ?? action}
                   {!busy && <span className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>}
@@ -627,11 +627,11 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
 
         <aside className="space-y-6 lg:col-span-5">
           <div className={panel}>
-            <h2 className="text-2xl font-medium tracking-[-0.03em]">What happens</h2>
+            <h2 className="text-2xl font-bold tracking-[-0.03em]">What happens</h2>
             <ol className="mt-5 space-y-3">
               {steps.map(([head, text], i) => (
                 <li key={head} className={`${soft} flex items-start gap-4 p-4`}>
-                  <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-base-blue font-mono text-sm font-medium text-on-accent">{i + 1}</span>
+                  <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-base-blue font-mono text-sm font-medium text-on-accent">{i + 1}</span>
                   <span>
                     <b className="block font-medium">{head}</b>
                     <span className="text-sm text-gray-400">{text}</span>
@@ -641,16 +641,16 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
             </ol>
           </div>
           <div className={`${panel} space-y-3`}>
-            <h2 className="text-2xl font-medium tracking-[-0.03em]">Before you join</h2>
-            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href={`/army/${ticker}`}>
+            <h2 className="text-2xl font-bold tracking-[-0.03em]">Before you join</h2>
+            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href={`/army/${ticker}`}>
               <span>See who is in the {ticker} Army</span>
               <span aria-hidden="true">→</span>
             </a>
-            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href="/war">
+            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/war">
               <span>Check the Weekend War standings</span>
               <span aria-hidden="true">→</span>
             </a>
-            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href="/ranks">
+            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/ranks">
               <span>How ranks are earned</span>
               <span aria-hidden="true">→</span>
             </a>

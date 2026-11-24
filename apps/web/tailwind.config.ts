@@ -13,7 +13,7 @@ const config: Config = {
       // The neutrals are variables set in app/(account)/globals.css; they flip with html[data-theme].
       colors: {
         base: {
-          blue: "#0052FF",
+          blue: "#0000FF",
           dark: v("page"),
           gray: v("panel"),
           card: v("card"),
@@ -29,8 +29,8 @@ const config: Config = {
         green: { 400: v("ok") },
       },
       fontFamily: {
-        sans: ["Reddit Sans", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+        sans: ["Geist", "system-ui", "sans-serif"],
+        mono: ["Geist Mono", "ui-monospace", "monospace"],
       },
     },
   },

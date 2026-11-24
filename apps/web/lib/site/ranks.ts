@@ -5,7 +5,8 @@ import { type SoldierRow, short } from "./data";
 import { html, type Raw } from "./html";
 import { RANKS, insignia, pageHero, panel, podium, rankNeeds } from "./kit";
 import { appFooter } from "./pages";
-import { shell, type ShellOptions } from "./shell";
+import type { ShellOptions } from "./shell";
+import { shell2 as shell } from "./shell2";
 
 const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
 

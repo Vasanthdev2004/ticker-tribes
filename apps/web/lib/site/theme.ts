@@ -1,6 +1,9 @@
 /** The light and dark themes, shared by the site pages (lib/site/shell.ts) and the wallet pages (React). */
 export const THEME_KEY = "tickertribes:theme";
-export const THEME_COLOR = { dark: "#0a0b0d", light: "#f4f6fa" } as const;
+export const THEME_COLOR = { dark: "#0a0b0d", light: "#ffffff" } as const;
 
-/** Runs before the first paint, so a visitor who chose the light theme never sees a dark flash. Dark is the default. */
-export const THEME_BOOT = `try{if(localStorage.getItem('${THEME_KEY}')==='light')document.documentElement.dataset.theme='light'}catch(e){}`;
+/**
+ * Runs before the first paint. Light is the default; "dark" is remembered. The attribute is always set, so styles
+ * may test either value.
+ */
+export const THEME_BOOT = `try{document.documentElement.dataset.theme=localStorage.getItem('${THEME_KEY}')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}`;
