@@ -4,6 +4,7 @@ import { Providers } from "./providers";
 import { Header } from "@/components/Header";
 import { MiniAppBoot } from "@/components/MiniAppBoot";
 import { ReferralCapture } from "@/components/ReferralCapture";
+import { RememberWallet } from "@/components/RememberWallet";
 import { appOrigin, miniAppEmbed } from "@/lib/miniapp";
 import { THEME_BOOT } from "@/lib/site/theme";
 
@@ -52,6 +53,7 @@ export default function RootLayout({
         <Providers>
           <ReferralCapture />
           <MiniAppBoot />
+          <RememberWallet />
           <div className="flex min-h-screen flex-col">
             <Header />
             <main className="flex-1">{children}</main>
