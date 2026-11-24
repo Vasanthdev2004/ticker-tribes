@@ -4,8 +4,8 @@
  */
 import { ImageResponse } from "next/og";
 
-import { cardModel, streakLine, type SoldierMember } from "@/lib/site/card";
-import { getArmies } from "@/lib/site/data";
+import { cardModel, streakLine } from "@/lib/site/card";
+import { getArmies, getMember } from "@/lib/site/data";
 import { stockLogo } from "@/lib/stock-logos";
 
 export const runtime = "edge";
@@ -34,22 +34,6 @@ async function font(weight: 400 | 500): Promise<ArrayBuffer | null> {
     ).arrayBuffer();
   } catch {
     return null; // the default face is used
-  }
-}
-
-async function member(address: string): Promise<SoldierMember | null> {
-  try {
-    const base = (process.env.INDEXER_URL ?? "http://localhost:42069").replace(
-      /\/$/,
-      "",
-    );
-    const res = await fetch(`${base}/members/${address}`, {
-      next: { revalidate: 30 },
-      signal: AbortSignal.timeout(4000),
-    });
-    return res.ok ? ((await res.json()) as SoldierMember) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -146,13 +130,16 @@ export async function GET(
 ) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(params.address))
     return new Response("Not a wallet address", { status: 400 });
-  const [m, { armies }, regular, medium] = await Promise.all([
-    member(params.address.toLowerCase()),
+  const [lookup, { armies, available }, regular, medium] = await Promise.all([
+    getMember(params.address),
     getArmies(),
     font(400),
     font(500),
   ]);
-  const c = cardModel(m, armies);
+  if (!lookup.available || (lookup.member?.tribeId != null && !available)) {
+    return new Response("Shareholder Card temporarily unavailable", { status: 503, headers: { "cache-control": "no-store" } });
+  }
+  const c = cardModel(lookup.member, armies);
   const mark = c ? await markUri(stockLogo(c.ticker).src, req.url) : null;
   const fonts = [
     ...(regular
@@ -271,7 +258,7 @@ export async function GET(
             <div style={{ display: "flex", gap: 64 }}>
               <Fig label="Enlisted" value={c.enlisted} />
               <Fig label="Recruits" value={String(c.recruits)} />
-              <Fig label="Army rank" value={`#${c.armyRank} of 10`} />
+              <Fig label="Army rank" value={c.armyRank === null ? "Pending" : `#${c.armyRank} of 10`} />
             </div>
             <div style={{ fontSize: 26, color: MUTED }}>{c.wallet}</div>
           </div>

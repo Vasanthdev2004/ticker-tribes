@@ -12,7 +12,7 @@ import { html, raw, type Raw } from "./html";
 type Content = Raw | string | number;
 
 export interface Stat {
-  label: string;
+  label: Content;
   value: Content;
   note?: Content;
 }

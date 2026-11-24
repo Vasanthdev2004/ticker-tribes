@@ -4,7 +4,7 @@ import { STOCK_TOKENS } from "@ticker-tribes/shared";
 import { html, raw, type Raw } from "./html";
 import { THEME_BOOT, THEME_COLOR, THEME_KEY } from "./theme";
 
-export const MAIN_ACTION = "Join an army";
+export const MAIN_ACTION = "Choose an army";
 
 const ARROW = raw(
   '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>',
@@ -111,7 +111,7 @@ function nav(o: ShellOptions): Raw {
     </nav>
     <div class="nav__actions">
       ${THEME_BUTTON}
-      <a class="btn btn--primary" href="${h}#join">${MAIN_ACTION}</a>
+      <a class="btn btn--primary" href="${h}#armies">${MAIN_ACTION}</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -128,7 +128,7 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
     <div class="closing__cta close--word">
       <div class="section-head--split">
         <div><h2 id="close-h">${close.h2}</h2><p class="t-lead">${close.line}</p></div>
-        <a class="btn btn--primary" href="${h}#join">${MAIN_ACTION}${ARROW}</a>
+        <a class="btn btn--primary" href="${h}#armies">${MAIN_ACTION}${ARROW}</a>
       </div>
       <p class="close__word" aria-hidden="true">Ticker Tribes</p>
     </div>
