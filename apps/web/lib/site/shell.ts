@@ -34,6 +34,10 @@ export interface ShellOptions {
   /** Share image path (default the home hero) and the site origin, so og:image is an absolute URL. */
   image?: string;
   origin?: string;
+  /** This page's path with its query, the 3:2 picture and the button text of its Farcaster embed (shell2.ts). */
+  path?: string;
+  embedImage?: string;
+  embedButton?: string;
   /** Kit moments are only mounted on the home page. */
   moments?: boolean;
 }

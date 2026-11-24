@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Header } from "@/components/Header";
+import { MiniAppBoot } from "@/components/MiniAppBoot";
 import { ReferralCapture } from "@/components/ReferralCapture";
+import { appOrigin, miniAppEmbed } from "@/lib/miniapp";
 import { THEME_BOOT } from "@/lib/site/theme";
+
+const EMBED = { origin: appOrigin(), url: "/account", image: "/og?embed=1", button: "Join an army" };
 
 export const metadata: Metadata = {
   title: "Ticker Tribes",
@@ -18,6 +22,11 @@ export const metadata: Metadata = {
     images: [{ url: "/og", width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image", images: ["/og"] },
+  // a link to the join page shared in a Farcaster cast opens it as a mini app (lib/miniapp.ts)
+  other: {
+    "fc:miniapp": miniAppEmbed(EMBED),
+    "fc:frame": miniAppEmbed(EMBED, true),
+  },
 };
 
 export default function RootLayout({
@@ -42,6 +51,7 @@ export default function RootLayout({
       <body>
         <Providers>
           <ReferralCapture />
+          <MiniAppBoot />
           <div className="flex min-h-screen flex-col">
             <Header />
             <main className="flex-1">{children}</main>

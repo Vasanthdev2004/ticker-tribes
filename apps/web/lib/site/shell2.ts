@@ -8,6 +8,7 @@ import { STOCK_TOKENS } from "@ticker-tribes/shared";
 
 import { html, raw, type Raw } from "./html";
 import type { ShellOptions } from "./shell";
+import { miniAppEmbed } from "../miniapp";
 import { THEME_BOOT, THEME_KEY } from "./theme";
 
 export const RING = raw('<svg class="v2-ring" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>');
@@ -15,6 +16,8 @@ export const ARROW = raw('<svg class="v2-arrow" viewBox="0 0 12 12" aria-hidden=
 
 function head(o: ShellOptions, pages: boolean): Raw {
   const origin = (o.origin ?? process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
+  // a link shared in a Farcaster cast shows this picture and a button that opens the page as a mini app
+  const embed = { origin, url: o.path ?? "/", image: o.embedImage ?? "/og?embed=1", button: o.embedButton ?? "Choose an army" };
   return html`<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -31,6 +34,8 @@ function head(o: ShellOptions, pages: boolean): Raw {
 <meta name="twitter:title" content="${o.title}">
 <meta name="twitter:description" content="${o.description}">
 <meta name="twitter:image" content="${origin}${o.image ?? "/og"}">
+<meta name="fc:miniapp" content="${miniAppEmbed(embed)}">
+<meta name="fc:frame" content="${miniAppEmbed(embed, true)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,6 +101,12 @@ const els=document.querySelectorAll('[data-until]');if(els.length){const p=n=>St
  * Before paint: hide what the entrance will bring in, unless the visitor asked for reduced motion. If v2.js never
  * runs (blocked or failed), everything is shown after 3.5 seconds.
  */
+/**
+ * Inside a Farcaster client (an iframe or an app web view) load the Mini App SDK, tell the client the page is ready
+ * (it shows its splash until then) and turn "Cast on Farcaster" links into the client's own composer.
+ */
+const MINIAPP_BOOT = `if(window.self!==window.top||window.ReactNativeWebView){var m=document.createElement('script');m.src='/vendor/miniapp-sdk.min.js';m.onload=function(){var sdk=window.miniapp&&window.miniapp.sdk;if(!sdk)return;sdk.isInMiniApp().then(function(y){if(!y)return;document.documentElement.classList.add('in-miniapp');sdk.actions.ready();document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-cast]');if(!a)return;e.preventDefault();sdk.actions.composeCast({text:a.dataset.castText||'',embeds:[a.dataset.cast]})})})};document.head.appendChild(m)}`;
+
 const MOTION_BOOT = `if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var r=document.documentElement;r.classList.add('v2-pre');setTimeout(function(){if(!window.__v2)r.classList.add('v2-in','v2-safe')},3500)}`;
 
 /** A whole page. `pages` loads the data pages' styles; the home page passes its own footer. */
@@ -108,6 +119,7 @@ ${nav(o)}
 ${main}
 ${foot ?? footer2({ home: o.home })}
 <script>${raw(SCRIPT)}</script>
+<script>${raw(MINIAPP_BOOT)}</script>
 <script src="/vendor/lenis.min.js" defer></script>
 <script src="/v2.js" defer></script>
 </body>

@@ -83,7 +83,9 @@ export function ConnectButton() {
             </div>
 
             <div className="space-y-2">
-              {connectors.map((connector) => {
+              {connectors
+                .filter((connector) => !/farcaster/i.test(connector.id + connector.name) || document.documentElement.classList.contains("in-miniapp"))
+                .map((connector) => {
                 const label =
                   WALLET_LABELS[connector.name] || connector.name;
                 const icon =

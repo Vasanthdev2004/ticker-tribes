@@ -244,6 +244,8 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
   const { status, until, boundary, rows, parts } = roomView(d);
   const o: ShellOptions = {
     title: "War Room: the Weekend War, live, on Ticker Tribes",
+    path: "/war",
+    embedButton: "Open the War Room",
     description:
       "Every weekend from Friday 21:00 UTC the ten stock armies are scored on holders won and lost and the onchain price move. Live standings, the score by hour and every move.",
     home: "/",

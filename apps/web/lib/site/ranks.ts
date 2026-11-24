@@ -21,6 +21,8 @@ export function ranksPage(d: { soldiers: SoldierRow[] | null }): Raw {
   const recruits = soldiers.reduce((m, s) => Math.max(m, s.recruitCount), 0);
   const o: ShellOptions = {
     title: "Ranks: every soldier of the ten stock armies on Ticker Tribes",
+    path: "/ranks",
+    embedButton: "See the ranks",
     description: "Soldiers rise from Recruit to General on their hold streak and the recruits who stayed. The board of every army's soldiers, best rank first.",
     home: "/",
     current: "ranks",

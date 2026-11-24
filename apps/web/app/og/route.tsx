@@ -48,6 +48,8 @@ export async function GET(req: Request) {
     ...(bold ? [{ name: "Geist", data: bold, weight: 700 as const, style: "normal" as const }] : []),
   ];
   const S = 84;
+  // ?embed=1: 3:2, the shape a Farcaster embed needs (the layout stretches with the height)
+  const height = new URL(req.url).searchParams.has("embed") ? 800 : 630;
 
   return new ImageResponse(
     (
@@ -84,6 +86,6 @@ export async function GET(req: Request) {
         </div>
       </div>
     ),
-    { width: 1200, height: 630, fonts: fonts.length ? fonts : undefined, headers: { "cache-control": "public, max-age=0, s-maxage=3600" } },
+    { width: 1200, height, fonts: fonts.length ? fonts : undefined, headers: { "cache-control": "public, max-age=0, s-maxage=3600" } },
   );
 }
