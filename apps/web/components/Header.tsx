@@ -1,5 +1,7 @@
 "use client";
 
+import { useAccount } from "wagmi";
+
 import { ConnectButton } from "./ConnectButton";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -17,6 +19,7 @@ const LINKS = [
  * site pages are server-rendered HTML, not React routes.
  */
 export function Header() {
+  const { address } = useAccount();
   return (
     <header className="sticky top-0 z-40 bg-base-dark">
       <div className="mx-auto grid h-[68px] w-full max-w-[1264px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
@@ -32,6 +35,11 @@ export function Header() {
               {label}
             </a>
           ))}
+          {address && (
+            <a href={`/soldier/${address.toLowerCase()}`} className="text-gray-400 transition-colors hover:text-white">
+              My army
+            </a>
+          )}
         </nav>
         <div className="flex items-center justify-end gap-3">
           <span className="hidden sm:inline-flex">

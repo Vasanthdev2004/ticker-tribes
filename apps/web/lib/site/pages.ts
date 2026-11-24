@@ -204,7 +204,55 @@ export function statsPage(d: { stats: Stats | null; armies: Army[]; available: b
 
 // ── /soldier/[address] ─────────────────────────────────────────────────────────────────────────────
 
-export function soldierPage(d: { address: string; member: Soldier | null; armies: Army[]; recruits: Recruit[] | null; origin: string; unavailable: boolean }): Raw {
+/**
+ * What a soldier has to do next, in three tiles: the countdown to the next daily snapshot and what it will do to
+ * the streak, how far the next rank is, and where the army stands in the Weekend War.
+ */
+function duty(c: NonNullable<ReturnType<typeof cardModel>>, war: CurrentWar): Raw {
+  const now = war.now;
+  const nextSnapshot = (Math.floor(now / 86_400) + 1) * 86_400;
+  const streak = c.active ? c.streak : 0;
+  const snapshotLine = c.snapshotPending
+    ? "The first snapshot in this army. Hold $1 or more through it to start the streak."
+    : c.active
+      ? `Hold $1 or more through it and the streak becomes ${streak + 1} ${streak + 1 === 1 ? "day" : "days"}.`
+      : "Below $1 at the last snapshot, so the streak is at 0. Hold $1 or more through the next one to start again.";
+  const t = c.nextTarget;
+  const bar = (label: string, have: number, need: number) =>
+    html`<div class="tt-duty__bar"><span>${label}</span><b>${Math.min(have, need)} of ${need}</b><i><em style="--w: ${need ? Math.min(100, Math.round((have / need) * 100)) : 100}%"></em></i></div>`;
+  const w = war.war;
+  const row = w?.armies?.find((a) => a.ticker === c.ticker);
+  const next = war.next ?? nextWarWindow(now);
+  return html`<div class="tt-duty">
+    <section class="tt-duty__tile">
+      <h2>Next snapshot</h2>
+      <p class="tt-duty__big" data-until="${nextSnapshot}">${utc(nextSnapshot)}</p>
+      <p class="tt-duty__note">${snapshotLine}</p>
+    </section>
+    <section class="tt-duty__tile">
+      <h2>${t ? html`Next rank: ${t.name}` : "Top rank reached"}</h2>
+      ${
+        t
+          ? html`${bar("Hold streak, days", streak, t.streak)}${t.recruits ? bar("Recruits counted", c.recruits, t.recruits) : ""}`
+          : html`<p class="tt-duty__note">General: a 7-day hold streak and 10 recruits who stayed. Keep both to keep the rank.</p>`
+      }
+      <p class="tt-duty__note"><a class="link" href="/ranks">How ranks are earned</a></p>
+    </section>
+    <section class="tt-duty__tile">
+      <h2>${c.ticker} Army in the Weekend War</h2>
+      ${
+        row && w
+          ? html`<p class="tt-duty__big">#${row.rank} <small>${signed(row.score)}</small></p>
+      <p class="tt-duty__note">${w.status === "live" ? "Live" : `Final, ${w.label}`} · ${signed(row.gained - row.lost)} holders · ${pct(row.priceMoveBps)} price</p>`
+          : html`<p class="tt-duty__big" data-until="${next.startAt}">${utc(next.startAt)}</p>
+      <p class="tt-duty__note">${war.available === false ? "War scores are temporarily unavailable. The next war starts" : "Until the next war starts,"} ${utc(next.startAt)}.</p>`
+      }
+      <p class="tt-duty__note"><a class="link" href="/war">Open the War Room</a></p>
+    </section>
+  </div>`;
+}
+
+export function soldierPage(d: { address: string; member: Soldier | null; armies: Army[]; recruits: Recruit[] | null; origin: string; unavailable: boolean; war?: CurrentWar }): Raw {
   const c = d.unavailable ? null : cardModel(d.member, d.armies);
   const name = new Map(d.armies.map((a) => [a.id, a.ticker]));
   const o: ShellOptions = {
@@ -239,7 +287,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
           { label: "Rank", value: c.rank },
           { label: "Hold streak", value: c.snapshotPending ? "Pending" : `${c.active ? c.streak : 0} d`, note: `Best ${c.longestStreak} d` },
           { label: "Recruits counted", value: c.recruits },
-          { label: "Next rank", value: html`<small>${c.nextRank ?? "Top rank"}</small>` },
+          { label: "Held at the last snapshot", value: c.snapshotPending ? "Pending" : c.holding },
         ]
       : undefined,
     seed: 31,
@@ -247,6 +295,17 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
   ${
     c && d.member && links
       ? html`<div class="wrap">
+    ${duty(c, d.war ?? { now: Math.floor(Date.now() / 1000), war: null, next: null })}
+    <section class="tt-recruit">
+      <div>
+        <h2>Your recruit link</h2>
+        <p>Anyone who enlists through it counts for this soldier once they have held $1 or more for 24 hours.</p>
+      </div>
+      <div class="tt-recruit__row">
+        <code>${recruitUrl(d.origin, c)}</code>
+        <button class="btn btn--primary" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Copied">Copy link</button>
+      </div>
+    </section>
     <div class="grid grid--top">
       <div class="span-8">${panel(
         "Daily snapshots",
@@ -261,12 +320,11 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
       <div class="span-4 start-9">${panel(
         "Share the card",
         html`<div class="soldier-share">
-          <button class="btn btn--secondary" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Recruit link copied">Copy recruit link</button>
           <a class="btn btn--secondary" href="${links.x}">Post on X</a>
           <a class="btn btn--secondary" href="${links.farcaster}" data-cast="${d.origin}/soldier/${d.address}" data-cast-text="${shareText(c)}">Cast on Farcaster</a>
           <a class="btn btn--secondary" href="${links.telegram}">Send on Telegram</a>
         </div>
-        <p class="t-small muted">Anyone who enlists through this recruit link counts once they have held $1 or more for 24 hours.</p>`,
+        <p class="t-small muted">The card carries the recruit link.</p>`,
       )}</div>
     </div>
     ${panel(

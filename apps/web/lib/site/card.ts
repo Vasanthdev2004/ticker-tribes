@@ -30,6 +30,8 @@ export interface CardModel {
   rankLevel: number;
   /** What the next rank still needs, in words; null at General. */
   nextRank: string | null;
+  /** The next rank's name and its full requirement, for the progress bars; null at General. */
+  nextTarget: { name: string; level: number; streak: number; recruits: number } | null;
 }
 
 /** null when the wallet is not in an army right now. */
@@ -61,7 +63,12 @@ function soldierRank(streak: number, recruits: number) {
   const r = rankOf(streak, recruits);
   const n = nextRank(streak, recruits);
   const needs = n ? [n.days ? `${n.days} more ${n.days === 1 ? "day" : "days"}` : "", n.recruits ? `${n.recruits} more ${n.recruits === 1 ? "recruit" : "recruits"}` : ""].filter(Boolean) : [];
-  return { rank: r.name, rankLevel: r.level, nextRank: n ? `${n.rank.name} in ${needs.join(" and ")}` : null };
+  return {
+    rank: r.name,
+    rankLevel: r.level,
+    nextRank: n ? `${n.rank.name} in ${needs.join(" and ")}` : null,
+    nextTarget: n ? { name: n.rank.name, level: n.rank.level, streak: n.rank.streak, recruits: n.rank.recruits } : null,
+  };
 }
 
 export function streakLine(c: CardModel) {

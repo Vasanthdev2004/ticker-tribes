@@ -9,7 +9,7 @@ import { STOCK_TOKENS } from "@ticker-tribes/shared";
 import { html, raw, type Raw } from "./html";
 import type { ShellOptions } from "./shell";
 import { miniAppEmbed } from "../miniapp";
-import { THEME_BOOT, THEME_KEY } from "./theme";
+import { THEME_BOOT, THEME_KEY, WALLET_KEY } from "./theme";
 
 export const RING = raw('<svg class="v2-ring" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>');
 export const ARROW = raw('<svg class="v2-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
@@ -54,7 +54,7 @@ function nav(o: ShellOptions): Raw {
   <div class="v2-wrap v2-nav__in">
     <a class="v2-brand" href="/">${RING}<span>Ticker Tribes</span></a>
     <nav class="v2-nav__links" aria-label="Main">
-      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a>
+      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a><a href="/me" data-me hidden>My army</a>
     </nav>
     <div class="v2-nav__end">
       <button class="v2-theme" type="button" data-theme-toggle aria-label="Switch between the light and dark theme">
@@ -93,6 +93,7 @@ export function footer2(o: { home: "" | "/"; full?: boolean }): Raw {
 
 /** The theme button, the countdowns (<b data-until="unix seconds">) and the copy buttons (<button data-copy>). */
 const SCRIPT = `(()=>{const r=document.documentElement;
+try{if(/^0x[0-9a-f]{40}$/.test(localStorage.getItem('${WALLET_KEY}')||''))document.querySelectorAll('[data-me]').forEach(e=>{e.hidden=false})}catch(x){}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-theme-toggle]');if(t){const d=r.dataset.theme==='dark';r.dataset.theme=d?'light':'dark';try{localStorage.setItem('${THEME_KEY}',d?'light':'dark')}catch(x){}return}
 const b=e.target.closest&&e.target.closest('[data-copy]');if(b&&navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(()=>{const s=b.textContent;b.textContent=b.dataset.copied||'Copied';setTimeout(()=>{b.textContent=s},2000)})});
 const els=document.querySelectorAll('[data-until]');if(els.length){const p=n=>String(n).padStart(2,'0');const tick=()=>{const now=Date.now()/1000;els.forEach(el=>{const u=Number(el.dataset.until);if(!u)return;let s=Math.max(0,Math.floor(u-now));const d=Math.floor(s/86400);s%=86400;el.textContent=(d?d+'d ':'')+p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)})};tick();setInterval(tick,1000)}})()`;

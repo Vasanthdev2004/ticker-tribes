@@ -219,7 +219,7 @@ export function DeployRegistry() {
       </section>
 
       <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
-        <div className={`${panel} space-y-6 lg:col-span-7`}>
+        <div className={`${panel} space-y-6 self-start lg:col-span-7`}>
           {!isConnected || !address ? (
             <div className="space-y-4">
               <h2 className="text-2xl font-bold tracking-[-0.03em]">Connect the deploy wallet</h2>

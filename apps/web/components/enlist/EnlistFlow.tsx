@@ -468,7 +468,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
       </section>
 
       <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
-        <div className={`${panel} space-y-6 lg:col-span-7`}>
+        <div className={`${panel} space-y-6 self-start lg:col-span-7`}>
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-2xl font-bold tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : "Enlist"}</h2>
             <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
@@ -519,7 +519,15 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   This wallet is in the {otherTicker} Army. Joining {ticker} is a public defection and your hold streak starts again.
                 </p>
               )}
-              {inThisArmy && !needsBuy && <p className={`${soft} p-4 text-gray-200`}>This wallet is already an active soldier of the {ticker} Army.</p>}
+              {inThisArmy && !needsBuy && (
+                <div className={`${soft} space-y-3 p-5`}>
+                  <p className="text-lg font-semibold">This wallet is an active soldier of the {ticker} Army.</p>
+                  <p className="text-gray-400">Your streak, rank, recruit link and the countdown to the next snapshot are on your page.</p>
+                  <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-5 font-semibold text-on-accent transition-transform active:scale-[0.97]" href={`/soldier/${account?.toLowerCase()}`}>
+                    Open My army
+                  </a>
+                </div>
+              )}
 
               {(!walletReady || (needsBuy && !quoteReady)) && (
                 <div className={`${soft} space-y-3 p-4`} role="status">
@@ -639,6 +647,14 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                 </li>
               ))}
             </ol>
+          </div>
+          <div className={`${panel} space-y-3`}>
+            <h2 className="text-2xl font-bold tracking-[-0.03em]">What you need</h2>
+            <ul className="space-y-2 text-gray-400">
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A wallet on Base</b>Coinbase Wallet, Rabby, MetaMask, or Farcaster's own inside the mini app.</li>
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10 or $20 for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee, usually a few cents. Most wallets can swap or buy both inside the wallet.</li>
+            </ul>
           </div>
           <div className={`${panel} space-y-3`}>
             <h2 className="text-2xl font-bold tracking-[-0.03em]">Before you join</h2>
