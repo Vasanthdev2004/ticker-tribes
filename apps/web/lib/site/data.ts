@@ -1,7 +1,6 @@
 /**
- * Reads the indexer API (apps/indexer) for the site pages. Everything shown is live onchain data: when the
- * indexer has nothing yet (before the registry is deployed) or cannot be reached, pages show the ten armies
- * with zero counts and say so. No sample numbers.
+ * Reads the indexer API for the site pages. An empty result is valid data.
+ * Unavailable responses are kept separate so the UI can explain missing measurements.
  */
 import { STOCK_TOKENS } from "@ticker-tribes/shared";
 
@@ -62,6 +61,7 @@ export interface WarWindow {
 }
 
 export interface CurrentWar {
+  available?: boolean;
   now: number;
   war: (War & { armies: WarArmy[] }) | null;
   next: WarWindow | null;
@@ -89,14 +89,17 @@ export interface Activity {
 
 const BASE = (process.env.INDEXER_URL ?? "http://localhost:42069").replace(/\/$/, "");
 
-async function get<T>(path: string): Promise<T | null> {
+async function read<T>(path: string): Promise<{ data: T | null; status: number }> {
   try {
     const res = await fetch(`${BASE}${path}`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(4000) });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    return { data: res.ok ? (await res.json()) as T : null, status: res.status };
   } catch {
-    return null;
+    return { data: null, status: 503 };
   }
+}
+
+async function get<T>(path: string): Promise<T | null> {
+  return (await read<T>(path)).data;
 }
 
 /** Friday 21:00 UTC of the current or next weekend; mirrors apps/indexer/src/lib/war.ts. */
@@ -108,7 +111,7 @@ export function nextWarWindow(now: number): WarWindow {
 }
 
 /** The ten armies in registry order, with live counts where the indexer has them. */
-export async function getArmies(): Promise<{ armies: Army[]; live: boolean }> {
+export async function getArmies() {
   const rows = await get<Army[]>("/armies");
   const byTicker = new Map((rows ?? []).map((a) => [a.ticker, a]));
   const armies = STOCK_TOKENS.map((t, i) => {
@@ -117,7 +120,7 @@ export async function getArmies(): Promise<{ armies: Army[]; live: boolean }> {
       a ?? { id: i + 1, ticker: t.ticker, token: t.address, open: true, members: 0, activeMembers: 0, activeValueUsdMicros: "0", snapshotAt: null }
     );
   });
-  return { armies, live: !!rows && rows.length > 0 };
+  return { armies, live: !!rows && rows.length > 0, available: rows !== null };
 }
 
 export const rankArmies = (armies: Army[]) =>
@@ -130,19 +133,19 @@ export const rankArmies = (armies: Army[]) =>
 
 export async function getCurrentWar(): Promise<CurrentWar> {
   const now = Math.floor(Date.now() / 1000);
-  return (await get<CurrentWar>("/wars/current")) ?? { now, war: null, next: nextWarWindow(now) };
+  const current = await get<CurrentWar>("/wars/current");
+  return current ? { ...current, available: true } : { now, war: null, next: nextWarWindow(now), available: false };
 }
 
-export const getStats = async (): Promise<Stats> =>
-  (await get<Stats>("/stats")) ?? { everEnlisted: 0, enlisted: 0, active: 0, recruited: 0, recruiters: 0, defections: 0 };
+export const getStats = () => get<Stats>("/stats");
 
-export const getWars = async () => (await get<War[]>("/wars")) ?? [];
-export const getActivity = async (armyId?: number, limit = 12) =>
-  (await get<Activity[]>(`/activity?limit=${limit}${armyId ? `&army=${armyId}` : ""}`)) ?? [];
-export const getMembers = async (armyId: number, sort: "streak" | "value" | "recent", limit = 10) =>
-  (await get<Member[]>(`/armies/${armyId}/members?sort=${sort}&limit=${limit}`)) ?? [];
-export const getGenerals = async (armyId: number) =>
-  (await get<{ account: string; recruitCount: number; currentStreak: number }[]>(`/armies/${armyId}/generals?limit=5`)) ?? [];
+export const getWars = () => get<War[]>("/wars");
+export const getActivity = (armyId?: number, limit = 12) =>
+  get<Activity[]>(`/activity?limit=${limit}${armyId ? `&army=${armyId}` : ""}`);
+export const getMembers = (armyId: number, sort: "streak" | "value" | "recent", limit = 10) =>
+  get<Member[]>(`/armies/${armyId}/members?sort=${sort}&limit=${limit}`);
+export const getGenerals = (armyId: number) =>
+  get<{ account: string; recruitCount: number; currentStreak: number }[]>(`/armies/${armyId}/generals?limit=5`);
 
 /** One enlisted soldier, for the ranks board (indexer /soldiers). */
 export interface SoldierRow {
@@ -154,7 +157,7 @@ export interface SoldierRow {
   recruitCount: number;
   firstEnlistedAt: number;
 }
-export const getSoldiers = async (limit = 100) => (await get<SoldierRow[]>(`/soldiers?limit=${limit}`)) ?? [];
+export const getSoldiers = (limit = 100) => get<SoldierRow[]>(`/soldiers?limit=${limit}`);
 
 /** One army's score at one scoring of a war (indexer /wars/:id/timeline). */
 export interface ScorePoint {
@@ -164,7 +167,7 @@ export interface ScorePoint {
   rank: number;
   active: number;
 }
-export const getTimeline = async (warId: number) => (await get<ScorePoint[]>(`/wars/${warId}/timeline`)) ?? [];
+export const getTimeline = (warId: number) => get<ScorePoint[]>(`/wars/${warId}/timeline`);
 
 export interface Snapshot {
   day: number;
@@ -179,8 +182,11 @@ export interface Recruit {
   active: boolean;
   credited: boolean;
 }
-export const getMember = (address: string) => get<Soldier>(`/members/${address.toLowerCase()}`);
-export const getRecruits = async (address: string) => (await get<Recruit[]>(`/members/${address.toLowerCase()}/recruits?limit=20`)) ?? [];
+export async function getMember(address: string) {
+  const { data, status } = await read<Soldier>(`/members/${address.toLowerCase()}`);
+  return { member: data, available: data !== null || status === 404 };
+}
+export const getRecruits = (address: string) => get<Recruit[]>(`/members/${address.toLowerCase()}/recruits?limit=20`);
 
 /** Company names for the ten tickers (plain facts, shown beside the ticker). */
 export const COMPANY: Record<string, string> = {

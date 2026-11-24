@@ -16,11 +16,13 @@ export function ReferralCapture() {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get("ref");
 
-    if (!ref) return;
+    if (!ref || !/^0x[0-9a-f]{40}$/i.test(ref)) return;
 
     // Only set once — don't overwrite a prior referrer
-    if (!localStorage.getItem(STORAGE_KEY)) {
-      localStorage.setItem(STORAGE_KEY, ref);
+    try {
+      if (!localStorage.getItem(STORAGE_KEY)) localStorage.setItem(STORAGE_KEY, ref);
+    } catch {
+      // The account page can still use the referral in the current URL.
     }
   }, []);
 

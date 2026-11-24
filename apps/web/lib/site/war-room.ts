@@ -28,7 +28,8 @@ const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
 
 /** One row per army in rank order: the war's scores, or every army at zero before the first war. */
 export function standings(war: CurrentWar, armies: Army[]): WarArmy[] {
-  if (war.war?.armies.length) return war.war.armies;
+  if (war.available === false) return [];
+  if (war.war) return war.war.armies;
   return rankArmies(armies).map((a, i) => ({
     tribeId: a.id,
     ticker: a.ticker,
@@ -94,15 +95,21 @@ export function chartSvg(war: CurrentWar, timeline: ScorePoint[], wide = false):
 }
 
 /** The chart in a panel with its head: the home page's War Room picture and the War Room's own chart. */
-export function scoreChart(war: CurrentWar, timeline: ScorePoint[], o: { compact?: boolean; wide?: boolean } = {}): Raw {
+export function scoreChart(war: CurrentWar, timeline: ScorePoint[] | null, o: { compact?: boolean; wide?: boolean } = {}): Raw {
   const w = war.war;
   const next = war.next ?? nextWarWindow(war.now);
-  const status = w?.status === "live" ? "Live" : w ? "Final" : `Starts ${utc(next.startAt)}`;
+  const status = war.available === false ? "Unavailable" : w?.status === "live" ? "Live" : w ? "Final" : `Starts ${utc(next.startAt)}`;
   const lead = w?.armies[0];
+  const summary = lead && w
+    ? w.status === "live" && w.armies.every((a) => a.score === 0)
+      ? "Every army is at 0"
+      : `${lead.ticker} Army ${w.status === "final" ? "finished first" : "leads"} with ${signed(lead.score)}`
+    : w ? "No scores yet" : "Every army starts the war at 0";
   return html`<div class="ui ui-panel tt-chartcard${o.compact ? " is-compact" : ""}" data-war-chart>
   <div class="tt-check__head"><b>${w ? `Score by hour · ${w.label}` : "Score by hour"}</b><span class="tt-chip">${status}</span></div>
-  ${chartSvg(war, timeline, o.wide)}
-  <div class="tt-check__line"><span>${lead && w ? `${lead.ticker} Army leads with ${signed(lead.score)}` : "Every army starts the war at 0"}</span><code>hourly</code></div>
+  ${timeline === null || war.available === false
+    ? html`<p class="app-empty">Score history is temporarily unavailable.</p>`
+    : html`${chartSvg(war, timeline, o.wide)}<div class="tt-check__line"><span>${summary}</span><code>hourly</code></div>`}
 </div>`;
 }
 
@@ -110,20 +117,21 @@ export function scoreChart(war: CurrentWar, timeline: ScorePoint[], o: { compact
 
 /** Each row sits at its rank (CSS transform from --rank), so a new order slides the rows into place. */
 export function raceBoard(rows: WarArmy[]): Raw {
-  const max = Math.max(100, ...rows.map((r) => Math.abs(r.score)));
-  return html`<ol class="tt-race" style="--n: ${rows.length}" data-race>
-  ${rows.map((r) => {
-    const w = Math.round((Math.abs(r.score) / max) * 100);
-    return html`<li class="tt-race__row${r.rank === 1 && r.score > 0 ? " is-lead" : ""}" style="--rank: ${r.rank}" data-army="${r.tribeId}">
+  const max = scoreScale(rows);
+  return html`<ol class="tt-race" style="--n: ${rows.length}" data-race>${rows.map((r) => raceRow(r, max))}</ol>`;
+}
+
+const scoreScale = (rows: WarArmy[]) => Math.max(100, ...rows.map((r) => Math.abs(r.score)));
+
+function raceRow(r: WarArmy, max: number): Raw {
+  const w = Math.round((Math.abs(r.score) / max) * 100);
+  return html`<li class="tt-race__row${r.rank === 1 && r.score > 0 ? " is-lead" : ""}" style="--rank: ${r.rank}" data-army="${r.tribeId}">
       <span class="tt-race__rank" data-f="rank">${r.rank}</span>
       <a class="tt-race__army" href="/army/${r.ticker}">${stockMark(r.ticker, "sm")}<b class="tt-race__tick">${r.ticker}</b><span class="tt-race__name">${COMPANY[r.ticker] ?? r.ticker}</span></a>
-      <span class="tt-race__track" aria-hidden="true"><span class="tt-race__bar${r.score < 0 ? " is-neg" : ""}" style="--w: ${w}" data-f="bar"></span></span>
-      <span class="tt-race__stat hide-sm" data-f="holders">${signed(r.gained - r.lost)} holders</span>
-      <span class="tt-race__stat hide-sm" data-f="price">${pct(r.priceMoveBps)}</span>
       <b class="tt-race__score" data-f="score">${signed(r.score)}</b>
+      <span class="tt-race__details"><span class="tt-race__stat" data-f="holders">${signed(r.gained - r.lost)} net holders</span><span class="tt-race__stat" data-f="price">${pct(r.priceMoveBps)} price</span></span>
+      <span class="tt-race__track" aria-hidden="true"><span class="tt-race__bar${r.score < 0 ? " is-neg" : ""}" style="--w: ${w}" data-f="bar"></span></span>
     </li>`;
-  })}
-</ol>`;
 }
 
 // ── the feed ─────────────────────────────────────────────────────────────────────────────────────────
@@ -133,7 +141,8 @@ const ago = (now: number, ts: number) => {
   return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86_400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86_400)} d ago`;
 };
 
-export function feed(list: Activity[], now: number): Raw {
+export function feed(list: Activity[] | null, now: number): Raw {
+  if (!list) return html`<p class="app-empty">Recent moves are temporarily unavailable.</p>`;
   if (!list.length) return html`<p class="app-empty">Enlistments and defections appear here as they happen, each with its transaction.</p>`;
   return html`<ul class="tt-feed">
   ${list.map(
@@ -156,37 +165,81 @@ export function feed(list: Activity[], now: number): Raw {
 
 export interface WarRoomData {
   war: CurrentWar;
-  wars: War[];
+  wars: War[] | null;
   armies: Army[];
-  timeline: ScorePoint[];
-  activity: Activity[];
+  timeline: ScorePoint[] | null;
+  activity: Activity[] | null;
 }
 
-function statusPill(d: WarRoomData): Raw {
-  const w = d.war.war;
-  return w?.status === "live" ? html`<span class="tt-status is-live"><span class="app-live">Live</span></span>` : w ? html`<span class="tt-status">Final</span>` : html`<span class="tt-status">Next war</span>`;
-}
+const UNAVAILABLE = "Live updates are temporarily unavailable. Retrying automatically.";
 
-/** The big clock beside the title: time to the end of a live war, else to the next war's start. */
-function clock(d: WarRoomData): Raw {
+function roomView(d: WarRoomData) {
   const w = d.war.war;
+  const status = d.war.available === false ? "unavailable" : w?.status ?? "waiting";
+  const lead = w?.armies[0];
+  const winner = w?.armies.find((a) => a.tribeId === w.winnerTribeId);
+  const anyScore = w?.armies.some((a) => a.score !== 0);
+  const leader = w?.status === "final" ? winner : anyScore ? lead : undefined;
   const next = d.war.next ?? nextWarWindow(d.war.now);
   const live = w?.status === "live";
-  const until = live ? w!.endAt : next.startAt;
-  return html`<div class="tt-clock">
-    ${statusPill(d)}
-    <p class="tt-clock__label">${live ? "The war ends in" : "The next war starts in"}</p>
-    <p class="tt-clock__time" data-until="${until}">${utc(until)}</p>
-    <p class="tt-clock__at">${live ? `Monday 00:00 UTC` : utc(next.startAt)}</p>
-  </div>`;
+  const boundary = live ? w.endAt : next.startAt;
+  const until = d.war.now < boundary ? boundary : null;
+  const stamp = w ? html`<time datetime="${new Date(w.scoredAt * 1000).toISOString()}">${utc(w.scoredAt).slice(4)}</time>` : null;
+  const rows = standings(d.war, d.armies);
+  const topThree = w && w.armies.length >= 3 && anyScore ? w.armies.slice(0, 3) : [];
+
+  return {
+    status,
+    until,
+    boundary,
+    rows,
+    parts: {
+      title: w ? html`War Room <span class="tt-phero__dim">${w.label}</span>` : html`War Room`,
+      intro: html`${live
+        ? "Ten armies, scored every hour from onchain data: holders won and lost, and the stock's onchain price move."
+        : w && winner
+          ? `${winner.ticker} Army won the war of ${w.label}. The board below is final.`
+          : "Ten armies compete every weekend on active holders and onchain price movement."}`,
+      phase: live
+        ? html`<span class="tt-status is-live"><span class="app-live">Live</span></span>`
+        : html`<span class="tt-status">${w ? "Final" : status === "unavailable" ? "Updates unavailable" : until ? "Next war" : "Awaiting scores"}</span>`,
+      "clock-label": html`${until ? live ? "The war ends in" : "The next war starts in" : live ? "Scheduled end" : "Scheduled start"}`,
+      "clock-at": until ? html`${utc(boundary)}` : html``,
+      "lead-label": html`${w?.status === "final" ? "Winner" : "Leading"}`,
+      leader: leader ? html`${leader.ticker} <small>${signed(leader.score)}</small>` : html`${status === "unavailable" ? "—" : "None yet"}`,
+      gained: html`${status === "unavailable" ? "—" : signed(w?.armies.reduce((s, a) => s + a.gained, 0) ?? 0)}`,
+      lost: html`${status === "unavailable" ? "—" : signed(-(w?.armies.reduce((s, a) => s + a.lost, 0) ?? 0))}`,
+      timestamp: stamp ?? html`${status === "unavailable" ? "Unavailable" : "Not started"}`,
+      updated: stamp ? html`Scored ${stamp}` : html`${status === "unavailable" ? "" : "Awaiting the first score"}`,
+      empty: rows.length
+        ? html``
+        : html`<p class="app-empty">${status === "unavailable" ? "Standings are temporarily unavailable." : "No army scores yet."}</p>`,
+      podium: topThree.length
+        ? podium(topThree.map((a, i) => ({
+            place: i + 1,
+            head: html`${stockMark(a.ticker, "md")} ${a.ticker} · ${COMPANY[a.ticker] ?? a.ticker}`,
+            big: signed(a.score),
+            meta: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`,
+            href: `/army/${encodeURIComponent(a.ticker)}`,
+          })))
+        : html``,
+      history: pastWars(d.wars),
+    },
+  };
+}
+
+function pastWars(wars: War[] | null): Raw {
+  if (wars === null) return html`<p class="app-empty">Past wars are temporarily unavailable.</p>`;
+  const finals = wars.filter((w) => w.status === "final");
+  if (!finals.length) return html`<p class="app-empty">No finished wars yet.</p>`;
+  return html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${finals.map((w) => {
+    const ticker = w.winnerTribeId && tickerOf(w.winnerTribeId);
+    return html`<tr><td>${w.label}</td><td class="num">${ticker ? html`<a href="/army/${ticker}">${ticker}</a>` : "—"}</td></tr>`;
+  })}</tbody></table>`;
 }
 
 export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
-  const w = d.war.war;
-  const rows = standings(d.war, d.armies);
-  const lead = w?.armies[0];
-  const gained = w ? w.armies.reduce((s, a) => s + a.gained, 0) : 0;
-  const lost = w ? w.armies.reduce((s, a) => s + a.lost, 0) : 0;
+  const { status, until, boundary, rows, parts } = roomView(d);
   const o: ShellOptions = {
     title: "War Room: the Weekend War, live, on Ticker Tribes",
     description:
@@ -194,42 +247,29 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     home: "/",
     current: "war",
   };
-  const finals = d.wars.filter((x) => x.status === "final");
-  const top3 = w && w.armies.length >= 3 && w.armies[0]!.score !== 0 ? w.armies.slice(0, 3) : [];
-  const main = html`<main id="top" class="app-main has-hero tt-room-page" data-war-live="${w?.status === "live" ? "1" : "0"}">
+  const main = html`<main id="top" class="app-main has-hero tt-room-page" data-war-status="${status}">
   ${pageHero({
     crumb: "Weekend War · Friday 21:00 to Monday 00:00 UTC",
-    title: w ? html`War Room <span class="tt-phero__dim">${w.label}</span>` : "War Room",
-    lead: w
-      ? w.status === "live"
-        ? "Ten armies, scored every hour from onchain data: holders won and lost, and the stock's onchain price move."
-        : `${lead?.ticker ?? ""} Army won the war of ${w.label}. The board below is final; the next war starts on Friday.`
-      : "Ten armies, scored every hour from Friday 21:00 UTC, while Wall Street is closed. Every army starts at 0.",
-    side: clock(d),
+    title: html`<span data-war-part="title">${parts.title}</span>`,
+    lead: html`<span data-war-part="intro">${parts.intro}</span>`,
+    side: html`<div class="tt-clock">
+      <div data-war-part="phase">${parts.phase}</div>
+      <p class="tt-clock__label" data-war-part="clock-label">${parts["clock-label"]}</p>
+      <p class="tt-clock__time" data-war-until="${until}">${utc(boundary)}</p>
+      <p class="tt-clock__at" data-war-part="clock-at">${parts["clock-at"]}</p>
+    </div>`,
     stats: [
-      { label: "Leading", value: lead && w ? html`${lead.ticker} <small>${signed(lead.score)}</small>` : "None yet" },
-      { label: "Holders won", value: signed(gained) },
-      { label: "Holders lost", value: lost ? `−${lost}` : "0" },
-      { label: "Last scored", value: w ? utc(w.scoredAt).slice(4, 17) : "Not started" },
+      { label: html`<span data-war-part="lead-label">${parts["lead-label"]}</span>`, value: html`<span data-war-part="leader">${parts.leader}</span>` },
+      { label: "Holders won", value: html`<span data-war-part="gained">${parts.gained}</span>` },
+      { label: "Holders lost", value: html`<span data-war-part="lost">${parts.lost}</span>` },
+      { label: "Last scored", value: html`<span data-war-part="timestamp">${parts.timestamp}</span>` },
     ],
     seed: 3,
   })}
   <div class="wrap">
-    ${
-      top3.length
-        ? podium(
-            top3.map((a, i) => ({
-              place: i + 1,
-              head: html`${stockMark(a.ticker, "md")} ${a.ticker} · ${COMPANY[a.ticker] ?? a.ticker}`,
-              big: signed(a.score),
-              meta: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`,
-              href: `/army/${a.ticker}`,
-            })),
-          )
-        : ""
-    }
+    <div data-war-part="podium">${parts.podium}</div>
     <div class="grid grid--top tt-room-grid">
-      <div class="span-8">${panel("Standings", raceBoard(rows), { aside: html`<span data-war-updated>${w ? `Scored ${utc(w.scoredAt).slice(4)}` : "Every army at 0 until the war starts"}</span>` })}</div>
+      <div class="span-8">${panel("Standings", html`<p class="tt-room-updated" data-war-error aria-live="polite">${status === "unavailable" ? UNAVAILABLE : ""}</p><div data-war-part="empty">${parts.empty}</div>${raceBoard(rows)}`, { cls: "tt-standings", aside: html`<span data-war-part="updated">${parts.updated}</span>` })}</div>
       <div class="span-4 start-9">${panel("Moves", html`<div data-war-feed>${feed(d.activity, d.war.now)}</div>`, { cls: "tt-panel--feed" })}</div>
     </div>
     ${panel("Score by hour", html`<div class="tt-room-chart" data-war-chart-host>${scoreChart(d.war, d.timeline, { wide: true })}</div>`, { aside: "Every army's score at each hourly scoring" })}
@@ -243,14 +283,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
         "How a war is won",
         html`<p class="tt-panel__text">Scores are counted every hour from the start of the war; the board at Monday 00:00 UTC is final. Armies are ranked by score, then by holders gained. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p>`,
       )}</div>
-      <div class="span-4 start-9">${panel(
-        "Past wars",
-        finals.length
-          ? html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${finals.map(
-              (x) => html`<tr><td>${x.label}</td><td class="num"><a href="/army/${tickerOf(x.winnerTribeId ?? 0)}">${tickerOf(x.winnerTribeId ?? 0)}</a></td></tr>`,
-            )}</tbody></table>`
-          : html`<p class="app-empty">No finished wars yet.</p>`,
-      )}</div>
+      <div class="span-4 start-9">${panel("Past wars", html`<div data-war-part="history">${parts.history}</div>`)}</div>
     </div>
   </div>
 </main>
@@ -260,11 +293,28 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
 
 /** What /war/live returns: the board's numbers, the chart and the feed, ready to drop in. */
 export function liveJson(d: WarRoomData) {
-  const w = d.war.war;
+  const { status, until, boundary, parts, rows } = roomView(d);
+  const max = scoreScale(rows);
   return {
-    status: w?.status ?? "waiting",
-    updated: w ? `Scored ${utc(w.scoredAt).slice(4)}` : "Every army at 0 until the war starts",
-    rows: standings(d.war, d.armies).map((r) => ({ id: r.tribeId, rank: r.rank, score: r.score, holders: r.gained - r.lost, price: r.priceMoveBps })),
+    status,
+    updated: d.war.war ? `Scored ${utc(d.war.war.scoredAt).slice(4)}` : "Awaiting the first score",
+    until,
+    boundary: utc(boundary),
+    parts: Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, part.value])),
+    rows: rows.map((r) => ({
+      id: r.tribeId,
+      rank: r.rank,
+      score: r.score,
+      holders: r.gained - r.lost,
+      price: r.priceMoveBps,
+      scoreText: signed(r.score),
+      holdersText: `${signed(r.gained - r.lost)} net holders`,
+      priceText: `${pct(r.priceMoveBps)} price`,
+      width: Math.round((Math.abs(r.score) / max) * 100),
+      lead: r.rank === 1 && r.score > 0,
+      negative: r.score < 0,
+      html: raceRow(r, max).value,
+    })),
     chart: scoreChart(d.war, d.timeline, { wide: true }).value,
     feed: feed(d.activity, d.war.now).value,
   };
@@ -275,25 +325,100 @@ export function liveJson(d: WarRoomData) {
  * by CSS (transform from --rank); new moves in the feed flash once. Under reduced motion the CSS keeps them still.
  */
 const LIVE_SCRIPT = `(function(){
-var page=document.querySelector('[data-war-live]');if(!page)return;
-var signed=function(n){return n>0?'+'+n:n<0?'\\u2212'+(-n):'0'};
-var pct=function(b){if(b===null)return 'n/a';return (b>0?'+':b<0?'\\u2212':'')+(Math.abs(b)/100).toFixed(2)+'%'};
-function apply(d){
-  var max=Math.max(100,...d.rows.map(function(r){return Math.abs(r.score)}));
-  d.rows.forEach(function(r){var li=page.querySelector('[data-army="'+r.id+'"]');if(!li)return;
-    var before=li.querySelector('[data-f=score]').textContent;
-    li.style.setProperty('--rank',r.rank);li.classList.toggle('is-lead',r.rank===1&&r.score>0);
-    li.querySelector('[data-f=rank]').textContent=r.rank;
-    var s=li.querySelector('[data-f=score]');s.textContent=signed(r.score);
-    var b=li.querySelector('[data-f=bar]');b.style.setProperty('--w',Math.round(Math.abs(r.score)/max*100));b.classList.toggle('is-neg',r.score<0);
-    var h=li.querySelector('[data-f=holders]');if(h)h.textContent=signed(r.holders)+' holders';
-    var p=li.querySelector('[data-f=price]');if(p)p.textContent=pct(r.price);
-    if(before!==s.textContent){li.classList.remove('is-changed');void li.offsetWidth;li.classList.add('is-changed')}});
-  var u=page.querySelector('[data-war-updated]');if(u)u.textContent=d.updated;
-  var c=page.querySelector('[data-war-chart-host]');if(c)c.innerHTML=d.chart;
-  var f=page.querySelector('[data-war-feed]');if(f){var seen={};f.querySelectorAll('[data-id]').forEach(function(x){seen[x.dataset.id]=1});
-    f.innerHTML=d.feed;f.querySelectorAll('[data-id]').forEach(function(x){if(!seen[x.dataset.id]&&Object.keys(seen).length)x.classList.add('is-new')})}
+const page = document.querySelector('[data-war-status]');
+if (!page) return;
+const board = page.querySelector('[data-race]');
+const clock = page.querySelector('[data-war-until]');
+const notice = page.querySelector('[data-war-error]');
+const chart = page.querySelector('[data-war-chart-host]');
+const feed = page.querySelector('[data-war-feed]');
+const parts = new Map(Array.from(page.querySelectorAll('[data-war-part]'), node => [node.dataset.warPart, node]));
+const lastHtml = new WeakMap();
+const pad = n => String(n).padStart(2, '0');
+
+function tick() {
+  const until = Number(clock.dataset.warUntil);
+  if (!until) return;
+  const seconds = Math.max(0, Math.floor(until - Date.now() / 1000));
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor(seconds % 86400 / 3600);
+  const minutes = Math.floor(seconds % 3600 / 60);
+  clock.textContent = (days ? days + 'd ' : '') + pad(hours) + ':' + pad(minutes) + ':' + pad(seconds % 60);
 }
-function poll(){if(document.hidden)return;fetch('/war/live',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)apply(d)}).catch(function(){})}
-setInterval(poll,30000);document.addEventListener('visibilitychange',poll);
+
+function replace(node, html) {
+  if ((lastHtml.get(node) ?? node.innerHTML) !== html) node.innerHTML = html;
+  lastHtml.set(node, html);
+}
+
+function updateRows(rows) {
+  const current = new Map(Array.from(board.children, row => [Number(row.dataset.army), row]));
+  board.style.setProperty('--n', rows.length);
+  const focused = document.activeElement;
+  rows.forEach((r, i) => {
+    let row = current.get(r.id);
+    current.delete(r.id);
+    if (!row) {
+      board.insertAdjacentHTML('beforeend', r.html);
+      row = board.lastElementChild;
+    }
+    if (board.children[i] !== row) board.insertBefore(row, board.children[i]);
+    const score = row.querySelector('[data-f=score]');
+    const changed = score.textContent !== r.scoreText;
+    row.style.setProperty('--rank', r.rank);
+    row.classList.toggle('is-lead', r.lead);
+    row.querySelector('[data-f=rank]').textContent = r.rank;
+    score.textContent = r.scoreText;
+    const bar = row.querySelector('[data-f=bar]');
+    bar.style.setProperty('--w', r.width);
+    bar.classList.toggle('is-neg', r.negative);
+    row.querySelector('[data-f=holders]').textContent = r.holdersText;
+    row.querySelector('[data-f=price]').textContent = r.priceText;
+    if (changed) {
+      row.classList.remove('is-changed');
+      void row.offsetWidth;
+      row.classList.add('is-changed');
+    }
+  });
+  current.forEach(row => row.remove());
+  if (board.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
+function apply(data) {
+  page.dataset.warStatus = data.status;
+  notice.textContent = '';
+  for (const [name, html] of Object.entries(data.parts)) {
+    const part = parts.get(name);
+    if (part) replace(part, html);
+  }
+  clock.dataset.warUntil = data.until ?? '';
+  if (data.until) tick();
+  else clock.textContent = data.boundary;
+  updateRows(data.rows);
+  replace(chart, data.chart);
+  const previous = new Set(Array.from(feed.querySelectorAll('[data-id]'), node => node.dataset.id));
+  replace(feed, data.feed);
+  if (previous.size) feed.querySelectorAll('[data-id]').forEach(node => {
+    if (!previous.has(node.dataset.id)) node.classList.add('is-new');
+  });
+}
+
+let pending = false;
+async function poll() {
+  if (document.hidden || pending) return;
+  pending = true;
+  try {
+    const response = await fetch('/war/live', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    if (response.ok) apply(await response.json());
+    else notice.textContent = ${JSON.stringify(UNAVAILABLE)};
+  } catch {
+    notice.textContent = ${JSON.stringify(UNAVAILABLE)};
+  } finally {
+    pending = false;
+  }
+}
+tick();
+setInterval(tick, 1000);
+setInterval(poll, 30000);
+document.addEventListener('visibilitychange', poll);
 })();`;
