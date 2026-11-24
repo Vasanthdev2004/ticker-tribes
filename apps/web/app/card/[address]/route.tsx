@@ -10,15 +10,15 @@ import { stockLogo } from "@/lib/stock-logos";
 
 export const runtime = "edge";
 
-const BLUE = "#0052ff";
-const INK = "#f4f6fa";
-const MUTED = "#9aa1ad";
+const BLUE = "#0000ff"; // Base Blue (brand.base.org/color)
+const INK = "#0a0b0d";
+const MUTED = "#5b616e";
 
-async function font(weight: 400 | 500): Promise<ArrayBuffer | null> {
+async function font(weight: 500 | 700): Promise<ArrayBuffer | null> {
   try {
     const css = await (
       await fetch(
-        `https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@${weight}&display=swap`,
+        `https://fonts.googleapis.com/css2?family=Geist:wght@${weight}&display=swap`,
         { next: { revalidate: 86_400 }, signal: AbortSignal.timeout(3000) },
       )
     ).text();
@@ -78,9 +78,8 @@ function Tile({
         justifyContent: "center",
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.28),
-        background: "#ffffff",
-        boxShadow: "0 18px 40px rgba(0,82,255,0.45)",
+        borderRadius: Math.round(size * 0.26),
+        background: "#eef0f3",
       }}
     >
       {uri ? (
@@ -94,7 +93,7 @@ function Tile({
         <div
           style={{
             fontSize: Math.round(size * 0.27),
-            fontWeight: 500,
+            fontWeight: 700,
             color: l.colour,
             letterSpacing: "-0.04em",
           }}
@@ -113,7 +112,7 @@ function Fig({ label, value }: { label: string; value: string }) {
       <div
         style={{
           fontSize: 44,
-          fontWeight: 500,
+          fontWeight: 700,
           color: INK,
           letterSpacing: "-0.02em",
         }}
@@ -133,8 +132,8 @@ export async function GET(
   const [lookup, { armies, available }, regular, medium] = await Promise.all([
     getMember(params.address),
     getArmies(),
-    font(400),
     font(500),
+    font(700),
   ]);
   // When the indexer cannot be reached, draw the plain "Join an army" card (no numbers) rather than fail, so a
   // shared link still has a preview; no-store so the real card replaces it once the indexer answers.
@@ -145,9 +144,9 @@ export async function GET(
     ...(regular
       ? [
           {
-            name: "Reddit Sans",
+            name: "Geist",
             data: regular,
-            weight: 400 as const,
+            weight: 500 as const,
             style: "normal" as const,
           },
         ]
@@ -155,9 +154,9 @@ export async function GET(
     ...(medium
       ? [
           {
-            name: "Reddit Sans",
+            name: "Geist",
             data: medium,
-            weight: 500 as const,
+            weight: 700 as const,
             style: "normal" as const,
           },
         ]
@@ -170,9 +169,9 @@ export async function GET(
         width: "100%",
         height: "100%",
         display: "flex",
-        padding: 48,
-        background: `linear-gradient(135deg, #3d7bff 0%, ${BLUE} 45%, #0a3fd6 100%)`,
-        fontFamily: fonts.length ? "Reddit Sans" : "sans-serif",
+        padding: 40,
+        background: BLUE,
+        fontFamily: fonts.length ? "Geist" : "sans-serif",
       }}
     >
       <div
@@ -182,10 +181,8 @@ export async function GET(
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "44px 52px",
-          borderRadius: 28,
-          background: "#0a0b0d",
-          border: "1px solid rgba(255,255,255,0.14)",
-          boxShadow: "0 40px 80px rgba(0,0,0,0.45)",
+          borderRadius: 36,
+          background: "#ffffff",
         }}
       >
         <div
@@ -199,12 +196,12 @@ export async function GET(
             <div
               style={{
                 display: "flex",
-                padding: "8px 18px",
-                borderRadius: 10,
+                padding: "8px 22px",
+                borderRadius: 999,
                 background: BLUE,
                 color: "#fff",
                 fontSize: 28,
-                fontWeight: 500,
+                fontWeight: 700,
               }}
             >
               {c ? c.ticker : "10 armies"}
@@ -213,7 +210,7 @@ export async function GET(
               {c ? `${c.company} stock on Base` : "Tokenized stocks on Base"}
             </div>
           </div>
-          <div style={{ fontSize: 26, color: INK, fontWeight: 500 }}>
+          <div style={{ fontSize: 26, color: INK, fontWeight: 700 }}>
             Ticker Tribes
           </div>
         </div>
@@ -230,9 +227,9 @@ export async function GET(
             <div
               style={{
                 fontSize: 96,
-                fontWeight: 500,
+                fontWeight: 700,
                 color: INK,
-                letterSpacing: "-0.035em",
+                letterSpacing: "-0.05em",
                 lineHeight: 1,
               }}
             >
@@ -264,7 +261,7 @@ export async function GET(
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 30, color: MUTED }}>
-            Armies fight every weekend, Friday 21:00 UTC to Sunday night
+            Armies fight every weekend, Friday 21:00 UTC to Monday 00:00
           </div>
         )}
       </div>

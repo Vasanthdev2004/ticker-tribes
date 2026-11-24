@@ -18,7 +18,7 @@ function head(o: ShellOptions, pages: boolean): Raw {
   return html`<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>${raw(THEME_BOOT)}</script>
+<script>${raw(THEME_BOOT)};${raw(MOTION_BOOT)}</script>
 <title>${o.title}</title>
 <meta name="description" content="${o.description}">
 <meta property="og:type" content="website">
@@ -87,6 +87,12 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 const b=e.target.closest&&e.target.closest('[data-copy]');if(b&&navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(()=>{const s=b.textContent;b.textContent=b.dataset.copied||'Copied';setTimeout(()=>{b.textContent=s},2000)})});
 const els=document.querySelectorAll('[data-until]');if(els.length){const p=n=>String(n).padStart(2,'0');const tick=()=>{const now=Date.now()/1000;els.forEach(el=>{const u=Number(el.dataset.until);if(!u)return;let s=Math.max(0,Math.floor(u-now));const d=Math.floor(s/86400);s%=86400;el.textContent=(d?d+'d ':'')+p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)})};tick();setInterval(tick,1000)}})()`;
 
+/**
+ * Before paint: hide what the entrance will bring in, unless the visitor asked for reduced motion. If v2.js never
+ * runs (blocked or failed), everything is shown after 3.5 seconds.
+ */
+const MOTION_BOOT = `if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var r=document.documentElement;r.classList.add('v2-pre');setTimeout(function(){if(!window.__v2)r.classList.add('v2-in','v2-safe')},3500)}`;
+
 /** A whole page. `pages` loads the data pages' styles; the home page passes its own footer. */
 export function shell2(o: ShellOptions, main: Raw, foot?: Raw, pages = true): Raw {
   return html`<html lang="en"${pages ? raw(' class="v2-pages"') : ""}>
@@ -97,6 +103,8 @@ ${nav(o)}
 ${main}
 ${foot ?? footer2({ home: o.home })}
 <script>${raw(SCRIPT)}</script>
+<script src="/vendor/lenis.min.js" defer></script>
+<script src="/v2.js" defer></script>
 </body>
 </html>`;
 }
