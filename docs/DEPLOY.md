@@ -82,6 +82,20 @@ printf "https://<indexer>" | vercel env add INDEXER_URL production
 
 Then check: `/` shows ten armies, `/account?army=NVDA` offers the buy, `/card/<any wallet>` returns an image.
 
+## Farcaster Mini App
+
+The site serves a Mini App manifest at `/.well-known/farcaster.json` and every page has the `fc:miniapp` embed tag, so a link shared in a cast shows a picture and a button that opens the page inside the Farcaster client.
+
+1. In Farcaster, open the manifest tool (https://farcaster.xyz/~/developers/mini-apps/manifest), enter the domain exactly (`ticker-tribes.vercel.app`) and sign. It returns a JSON object with `header`, `payload` and `signature`.
+2. Set that JSON as `FARCASTER_ACCOUNT_ASSOCIATION` in Vercel (Production) and redeploy. The value is public once served.
+3. Check a page in the embed tool (https://farcaster.xyz/~/developers/mini-apps/embed), then cast a link.
+
+The domain is permanent for the app: a new domain is a new mini app. Base's own mini-app path is retired; the Base App opens the site in its browser, and the app is listed through the Base Dashboard (https://dashboard.base.org).
+
+## Telegram bot (hosting)
+
+Railway project `ticker-tribes-indexer` has a `bot` service (Dockerfile `apps/bot/Dockerfile`, volume `bot-volume` at `/data`, `INDEXER_URL`, `APP_URL` and `BOT_STATE_FILE` set). It starts once `BOT_TOKEN` is set in the service's Variables (from @BotFather; never in a file or a chat). Run one instance only.
+
 ## 5. One real buy (you)
 
 Open `/account?army=NVDA`, connect, buy $5 and enlist. Do it once with a Base app or Coinbase smart wallet (one confirmation) and once with MetaMask (three). The site, the indexer's `/activity` and Basescan should all show the enlistment within about ten minutes. Team wallets count as team: do not use them to pad numbers.
