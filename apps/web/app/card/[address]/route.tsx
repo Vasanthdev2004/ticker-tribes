@@ -18,7 +18,7 @@ async function font(weight: 400 | 500): Promise<ArrayBuffer | null> {
   try {
     const css = await (
       await fetch(
-        `https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@${weight}&display=swap`,
+        `https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@${weight}&display=swap`,
         { next: { revalidate: 86_400 }, signal: AbortSignal.timeout(3000) },
       )
     ).text();
@@ -158,7 +158,7 @@ export async function GET(
     ...(regular
       ? [
           {
-            name: "Plex",
+            name: "Reddit Sans",
             data: regular,
             weight: 400 as const,
             style: "normal" as const,
@@ -168,7 +168,7 @@ export async function GET(
     ...(medium
       ? [
           {
-            name: "Plex",
+            name: "Reddit Sans",
             data: medium,
             weight: 500 as const,
             style: "normal" as const,
@@ -185,7 +185,7 @@ export async function GET(
         display: "flex",
         padding: 48,
         background: `linear-gradient(135deg, #3d7bff 0%, ${BLUE} 45%, #0a3fd6 100%)`,
-        fontFamily: fonts.length ? "Plex" : "sans-serif",
+        fontFamily: fonts.length ? "Reddit Sans" : "sans-serif",
       }}
     >
       <div
