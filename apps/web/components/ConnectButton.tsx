@@ -29,7 +29,7 @@ export function ConnectButton() {
       <div className="relative">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
-          className="flex h-11 items-center gap-2 rounded-lg border border-white/15 px-4 transition-colors hover:bg-white/5"
+          className="flex h-11 items-center gap-2 rounded-md border border-white/15 px-4 transition-colors hover:bg-white/5"
         >
           <div className="w-2 h-2 bg-green-400 rounded-full" />
           <span className="text-sm font-mono">
@@ -37,7 +37,7 @@ export function ConnectButton() {
           </span>
         </button>
         {showDropdown && (
-          <div className="absolute right-0 mt-2 w-48 bg-base-gray rounded-lg shadow-lg py-1 z-50 border border-gray-700">
+          <div className="absolute right-0 mt-2 w-48 bg-base-gray rounded-md shadow-lg py-1 z-50 border border-gray-700">
             <button
               onClick={() => {
                 disconnect();
@@ -58,7 +58,7 @@ export function ConnectButton() {
       <button
         onClick={() => setShowModal(true)}
         disabled={isPending}
-        className="h-11 rounded-lg bg-[linear-gradient(180deg,#2a72ff_0%,#0052ff_55%,#0047e0_100%)] px-5 text-[15px] font-medium text-on-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-[box-shadow,transform] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_14px_34px_-12px_rgba(0,82,255,1)] active:scale-[0.97] disabled:opacity-50"
+        className="h-11 rounded-md bg-base-blue px-5 text-[15px] font-medium text-on-accent transition-[box-shadow,transform] hover:brightness-110 active:scale-[0.97] disabled:opacity-50"
       >
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>
@@ -97,7 +97,7 @@ export function ConnectButton() {
                       setShowModal(false);
                     }}
                     disabled={isPending}
-                    className="w-full flex items-center gap-3 px-4 py-3 bg-base-dark hover:bg-gray-800 rounded-xl transition-colors border border-gray-700 disabled:opacity-50"
+                    className="w-full flex items-center gap-3 px-4 py-3 bg-base-dark hover:bg-gray-800 rounded-md transition-colors border border-gray-700 disabled:opacity-50"
                   >
                     <span className="text-2xl">{icon}</span>
                     <span className="font-medium text-white">{label}</span>

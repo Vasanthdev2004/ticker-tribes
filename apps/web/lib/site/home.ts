@@ -154,7 +154,7 @@ function war(d: HomeData): Raw {
   return html`<section class="section" id="war" aria-labelledby="war-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5 stack-5">
+        <div class="span-4 stack-5">
           <h2 id="war-h">A war every weekend</h2>
           <p class="t-lead">From Friday 21:00 UTC to Monday 00:00, while Wall Street is closed, armies are scored every hour on the holders they win and lose.</p>
           <ul class="rows">
@@ -164,8 +164,8 @@ function war(d: HomeData): Raw {
           </ul>
           <a class="link" href="/war">Open the War Room</a>
         </div>
-        <div class="frame frame--lit span-6 start-7 tt-warframe" role="img" aria-label="${w.available === false ? "War scores are temporarily unavailable" : w.war ? `The score of every army through the Weekend War ${w.war.label}` : `The score chart of the next Weekend War, starting ${utc(next.startAt)}`}">
-          ${scoreChart(d.war, d.timeline, { compact: true })}
+        <div class="span-8 start-5 tt-room-chart tt-home-chart" data-visual role="img" aria-label="${w.available === false ? "War scores are temporarily unavailable" : w.war ? `The score of every army through the Weekend War ${w.war.label}` : `The score chart of the next Weekend War, starting ${utc(next.startAt)}`}">
+          ${scoreChart(d.war, d.timeline)}
         </div>
       </div>
     </div>
@@ -218,10 +218,11 @@ function how(): Raw {
         <h2 id="how-h">Join an army in 3 steps</h2>
       </div>
       <div class="grid fill">
-        <article class="card card--open span-4">
+        <article class="tt-step span-4">
+          <span class="tt-step__n" aria-hidden="true">1</span>
           <h3 class="t-card">Enlist with $1 of the stock</h3>
           <p>Buy $5 on Base and enlist in one go, or use stock you already hold.</p>
-          <div class="panel tt-fig" aria-hidden="true">
+          <div class="tt-step__fig" aria-hidden="true">
             <div class="ui ui-panel tt-check">
               <div class="tt-check__head"><b>Holding check</b><span class="tt-chip">Active</span></div>
               <div class="tt-check__line"><span>Tokens in your wallet</span><code>balanceOf</code></div>
@@ -230,10 +231,11 @@ function how(): Raw {
             </div>
           </div>
         </article>
-        <article class="card card--open span-4">
+        <article class="tt-step span-4">
+          <span class="tt-step__n" aria-hidden="true">2</span>
           <h3 class="t-card">Hold through each snapshot</h3>
           <p>Each day at $1 or more just after 00:00 UTC adds a day to your streak.</p>
-          <div class="panel tt-fig" aria-hidden="true">
+          <div class="tt-step__fig" aria-hidden="true">
             <div class="ui ui-panel tt-week">
               <div class="tt-check__head"><b>Daily snapshots</b><span class="tt-chip">Streak 2</span></div>
               <div class="tt-week__days">
@@ -248,10 +250,11 @@ function how(): Raw {
             </div>
           </div>
         </article>
-        <article class="card card--open span-4">
+        <article class="tt-step span-4">
+          <span class="tt-step__n" aria-hidden="true">3</span>
           <h3 class="t-card">Share your recruit link</h3>
           <p>A recruit counts for you once they have held $1 for 24 hours.</p>
-          <div class="panel tt-fig" aria-hidden="true">
+          <div class="tt-step__fig" aria-hidden="true">
             <div class="ui ui-panel tt-check">
               <div class="tt-check__head"><b>Recruit link</b><span class="tt-chip">Counted</span></div>
               <div class="tt-link"><code>/army/NVDA?ref=0xYou</code></div>
