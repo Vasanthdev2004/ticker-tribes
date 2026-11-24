@@ -22,3 +22,31 @@
 body {
   @apply bg-base-dark text-white;
 }
+
+/* the site pages' type and footer ground (lib/site/shell.ts, public/site.css) */
+:root { --c-foot: 5 6 7; }
+:root[data-theme="light"] { --c-foot: 230 233 240; }
+body { font-family: "Reddit Sans", system-ui, sans-serif; }
+.font-mono { font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+
+/* the lit hero band of the data pages (kit.ts pageHero), drawn in CSS: Base blue light on a deep blue ground.
+   It stays dark in both themes, so its text is always light. */
+.acct-hero {
+  position: relative;
+  overflow: hidden;
+  color: #f4f6fa;
+  background:
+    radial-gradient(60% 80% at 12% 0%, rgb(61 123 255 / 0.55), transparent 70%),
+    radial-gradient(50% 70% at 88% 20%, rgb(11 42 143 / 0.9), transparent 70%),
+    radial-gradient(70% 60% at 60% 110%, rgb(0 82 255 / 0.45), transparent 70%),
+    #050b22;
+}
+.acct-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgb(5 11 34 / 0.6));
+}
+.acct-hero > * { position: relative; z-index: 1; }

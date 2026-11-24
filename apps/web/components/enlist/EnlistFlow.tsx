@@ -27,7 +27,7 @@ import {
   withSlippage,
   type EnlistStep,
 } from "@ticker-tribes/shared";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAccount, useCapabilities, useChainId, useConfig, useReadContracts, useSendCalls, useSwitchChain, useWriteContract } from "wagmi";
 import { waitForCallsStatus, waitForTransactionReceipt } from "wagmi/actions";
 
@@ -52,7 +52,7 @@ function reason(e: unknown): string {
   return text.split("\n")[0]!.slice(0, 180);
 }
 
-export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
+export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; banner?: ReactNode }) {
   const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
   const [confirmed, setConfirmed] = useState(false);
@@ -190,156 +190,215 @@ export function EnlistFlow({ initialTicker }: { initialTicker?: string }) {
       ? `Buy $${usd} of ${token.symbol}`
       : `Buy $${usd} and ${inOtherArmy ? "defect" : "enlist"}`;
 
+  const panel = "rounded-[20px] border border-white/10 bg-base-gray p-6 sm:p-8";
+  const soft = "rounded-xl bg-white/5";
+  const ghostBtn = "inline-flex h-11 items-center rounded-lg border border-white/15 px-5 font-medium transition-colors hover:bg-white/5 active:scale-[0.97]";
+  const steps = needsBuy
+    ? [
+        ["Approve", `USDC for exactly $${usd}`],
+        ["Buy", `${token.symbol} through its Aerodrome pool, into your own wallet`],
+        ["Enlist", `in the ${ticker} Army onchain; your streak starts at 00:00 UTC`],
+      ]
+    : [
+        ["Hold", `$1 or more of ${token.symbol} in this wallet`],
+        ["Enlist", `in the ${ticker} Army onchain`],
+        ["Snapshot", "every day at 00:00 UTC adds a day to your streak"],
+      ];
+
   return (
-    <div className="w-full max-w-xl mx-auto rounded-3xl border border-white/10 bg-base-card p-6 sm:p-8 text-left space-y-6">
-      <div>
-        <p className="text-sm text-gray-400">Join an army</p>
-        <h1 className="text-3xl sm:text-4xl font-medium tracking-tight mt-1">{ticker} Army</h1>
-        <p className="text-gray-300 mt-2">
-          Hold $1 or more of {token.symbol} in your own wallet. The stock is never held by Ticker Tribes.
-        </p>
-      </div>
-
-      <div>
-        <label htmlFor="army" className="block text-sm text-gray-400 mb-2">
-          Army
-        </label>
-        <div id="army" role="radiogroup" aria-label="Army" className="grid grid-cols-5 gap-2">
-          {STOCK_TOKENS.map((t) => (
-            <button
-              key={t.ticker}
-              type="button"
-              role="radio"
-              aria-checked={t.ticker === ticker}
-              onClick={() => setTicker(t.ticker)}
-              disabled={!!busy}
-              className={`h-11 rounded-full font-mono text-sm transition-all duration-200 active:scale-95 ${
-                t.ticker === ticker ? "bg-base-blue text-on-accent shadow-[0_0_0_4px_rgba(0,82,255,0.25)]" : "bg-white/5 text-gray-200 hover:bg-white/10"
-              }`}
-            >
-              {t.ticker}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {!REGISTRY ? (
-        <p className="rounded-2xl bg-white/5 p-4 text-gray-200">
-          Enlisting has not opened yet. The army registry is not deployed on Base. You can already hold the stock; your
-          wallet enlists here once it opens.
-        </p>
-      ) : !isConnected ? (
-        <div className="space-y-3">
-          <p className="text-gray-300">Connect the wallet that holds, or will hold, the stock.</p>
-          <ConnectButton />
-        </div>
-      ) : done ? (
-        <div className="rounded-2xl bg-base-blue/15 border border-base-blue/40 p-5 space-y-3" role="status">
-          <p className="text-xl font-medium">You are in the {ticker} Army.</p>
-          <p className="text-gray-200">Your hold streak starts at the next daily snapshot, just after 00:00 UTC.</p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-6 font-medium text-on-accent transition-transform hover:translate-x-0.5 active:scale-95" href={`/army/${ticker}`}>
-              See the {ticker} Army
-            </a>
-            <a className="inline-flex h-11 items-center rounded-full bg-white/10 px-6 font-medium transition-colors hover:bg-white/15 active:scale-95" href={`/soldier/${account?.toLowerCase()}`}>
-              Get your Shareholder Card
-            </a>
-            <button
-              type="button"
-              className="inline-flex h-11 items-center rounded-full bg-white/10 px-6 font-medium transition-colors hover:bg-white/15 active:scale-95"
-              onClick={() => navigator.clipboard?.writeText(`${location.origin}/army/${ticker}?ref=${account}`)}
-            >
-              Copy your recruit link
-            </button>
+    <>
+      <section className="acct-hero">
+        <div className="mx-auto w-full max-w-[1440px] px-6 pb-14 pt-12 lg:px-20 lg:pb-20 lg:pt-16">
+          {banner}
+          <p className="text-sm text-[#b8c4ec]">
+            <a className="underline decoration-[#ffffff4d] underline-offset-[3px] hover:text-[#ffffff]" href="/#armies">
+              Armies
+            </a>{" "}
+            / Join
+          </p>
+          <h1 className="mt-4 text-[clamp(40px,5.4vw,76px)] font-medium leading-[1.02] tracking-[-0.04em] text-[#ffffff]">
+            Join the {ticker} Army
+          </h1>
+          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-[#ffffffcc]">
+            Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
+          </p>
+          <div role="radiogroup" aria-label="Army" className="mt-8 grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
+            {STOCK_TOKENS.map((t) => (
+              <button
+                key={t.ticker}
+                type="button"
+                role="radio"
+                aria-checked={t.ticker === ticker}
+                onClick={() => setTicker(t.ticker)}
+                disabled={!!busy}
+                className={`h-11 rounded-lg px-4 font-mono text-sm font-medium backdrop-blur transition-all duration-200 active:scale-95 sm:min-w-[76px] ${
+                  t.ticker === ticker
+                    ? "bg-[#ffffff] text-[#0a0b0d] shadow-[0_10px_30px_-10px_rgba(0,82,255,0.9)]"
+                    : "border border-[#ffffff33] bg-[#ffffff12] text-[#ffffff] hover:bg-[#ffffff26]"
+                }`}
+              >
+                {t.ticker}
+              </button>
+            ))}
           </div>
         </div>
-      ) : (
-        <div className="space-y-5">
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-2xl bg-white/5 p-4">
-              <dt className="text-gray-400">Your {token.symbol}</dt>
-              <dd className="mt-1 text-lg tabular-nums">{holding ? fmtUsd(heldValue) : "…"}</dd>
-            </div>
-            <div className="rounded-2xl bg-white/5 p-4">
-              <dt className="text-gray-400">Your USDC</dt>
-              <dd className="mt-1 text-lg tabular-nums">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "…"}</dd>
-            </div>
-          </dl>
+      </section>
 
-          {inOtherArmy && (
-            <p className="rounded-2xl bg-amber-400/10 border border-amber-400/30 p-4 text-amber-100">
-              This wallet is in the {otherTicker} Army. Joining {ticker} is a public defection and your hold streak starts again.
+      <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-6 py-10 lg:grid-cols-12 lg:px-20 lg:py-14">
+        <div className={`${panel} space-y-6 lg:col-span-7`}>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">{needsBuy ? "Buy and enlist" : "Enlist"}</h2>
+            <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
+          </div>
+
+          {!REGISTRY ? (
+            <p className={`${soft} p-5 text-gray-200`}>
+              Enlisting has not opened yet. The army registry is not deployed on Base. You can already hold the stock; your
+              wallet enlists here once it opens.
             </p>
-          )}
-          {inThisArmy && !needsBuy && <p className="rounded-2xl bg-white/5 p-4 text-gray-200">This wallet is already an active soldier of the {ticker} Army.</p>}
-
-          {needsBuy && (
-            <div className="space-y-3">
-              <p className="text-sm text-gray-400">Buy with USDC</p>
-              <div role="radiogroup" aria-label="Amount" className="grid grid-cols-3 gap-2">
-                {BUY_AMOUNTS_USD.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    role="radio"
-                    aria-checked={a === usd}
-                    onClick={() => setUsd(a)}
-                    disabled={!!busy}
-                    className={`h-12 rounded-full text-base font-medium transition-all duration-200 active:scale-95 ${
-                      a === usd ? "bg-white text-black" : "bg-white/5 text-gray-200 hover:bg-white/10"
-                    }`}
-                  >
-                    ${a}
-                  </button>
-                ))}
+          ) : !isConnected ? (
+            <div className="space-y-4">
+              <p className="text-gray-300">Connect the wallet that holds, or will hold, the stock.</p>
+              <ConnectButton />
+            </div>
+          ) : done ? (
+            <div className="space-y-4 rounded-xl border border-base-blue/40 bg-base-blue/15 p-5" role="status">
+              <p className="text-xl font-medium">You are in the {ticker} Army.</p>
+              <p className="text-gray-200">Your hold streak starts at the next daily snapshot, just after 00:00 UTC.</p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a className="inline-flex h-11 items-center rounded-lg bg-base-blue px-5 font-medium text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={`/army/${ticker}`}>
+                  See the {ticker} Army
+                </a>
+                <a className={ghostBtn} href={`/soldier/${account?.toLowerCase()}`}>
+                  Get your Shareholder Card
+                </a>
+                <button type="button" className={ghostBtn} onClick={() => navigator.clipboard?.writeText(`${location.origin}/army/${ticker}?ref=${account}`)}>
+                  Copy your recruit link
+                </button>
               </div>
-              <dl className="text-sm divide-y divide-white/10 rounded-2xl bg-white/5 px-4">
-                <div className="flex justify-between py-3">
-                  <dt className="text-gray-400">You get about</dt>
-                  <dd className="tabular-nums">{expected > 0n ? `${fmtShares(expected, multiplier)} ${token.symbol}` : "…"}</dd>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <dl className="grid grid-cols-2 gap-3">
+                <div className={`${soft} p-5`}>
+                  <dt className="text-sm text-gray-400">Your {token.symbol}</dt>
+                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{holding ? fmtUsd(heldValue) : "…"}</dd>
                 </div>
-                <div className="flex justify-between py-3">
-                  <dt className="text-gray-400">At least ({DEFAULT_SLIPPAGE_BPS / 100}% slippage limit)</dt>
-                  <dd className="tabular-nums">{expected > 0n ? `${fmtShares(minRawOut, multiplier)} ${token.symbol}` : "…"}</dd>
-                </div>
-                <div className="flex justify-between py-3">
-                  <dt className="text-gray-400">Pool fee</dt>
-                  <dd className="tabular-nums">{fee !== undefined ? `${(fee / 10_000).toFixed(2)}%` : "…"}</dd>
+                <div className={`${soft} p-5`}>
+                  <dt className="text-sm text-gray-400">Your USDC</dt>
+                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "…"}</dd>
                 </div>
               </dl>
-              {shortUsdc && <p className="text-amber-200">This wallet has less than ${usd} of USDC on Base.</p>}
+
+              {inOtherArmy && (
+                <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-amber-100">
+                  This wallet is in the {otherTicker} Army. Joining {ticker} is a public defection and your hold streak starts again.
+                </p>
+              )}
+              {inThisArmy && !needsBuy && <p className={`${soft} p-4 text-gray-200`}>This wallet is already an active soldier of the {ticker} Army.</p>}
+
+              {needsBuy && (
+                <div className="space-y-3">
+                  <p className="text-sm text-gray-400">Buy with USDC</p>
+                  <div role="radiogroup" aria-label="Amount" className="grid grid-cols-3 gap-2">
+                    {BUY_AMOUNTS_USD.map((a) => (
+                      <button
+                        key={a}
+                        type="button"
+                        role="radio"
+                        aria-checked={a === usd}
+                        onClick={() => setUsd(a)}
+                        disabled={!!busy}
+                        className={`h-12 rounded-lg text-base font-medium transition-all duration-200 active:scale-95 ${
+                          a === usd ? "bg-white text-black" : "bg-white/5 text-gray-200 hover:bg-white/10"
+                        }`}
+                      >
+                        ${a}
+                      </button>
+                    ))}
+                  </div>
+                  <dl className={`${soft} divide-y divide-white/10 px-4 text-sm`}>
+                    <div className="flex justify-between py-3">
+                      <dt className="text-gray-400">You get about</dt>
+                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(expected, multiplier)} ${token.symbol}` : "…"}</dd>
+                    </div>
+                    <div className="flex justify-between py-3">
+                      <dt className="text-gray-400">At least ({DEFAULT_SLIPPAGE_BPS / 100}% slippage limit)</dt>
+                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(minRawOut, multiplier)} ${token.symbol}` : "…"}</dd>
+                    </div>
+                    <div className="flex justify-between py-3">
+                      <dt className="text-gray-400">Pool fee</dt>
+                      <dd className="font-mono tabular-nums">{fee !== undefined ? `${(fee / 10_000).toFixed(2)}%` : "…"}</dd>
+                    </div>
+                  </dl>
+                  {shortUsdc && <p className="text-amber-200">This wallet has less than ${usd} of USDC on Base.</p>}
+                </div>
+              )}
+
+              <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-200">
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0052ff]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                <span>I am not a US person, and tokenized stocks are allowed where I live. This is not investment advice.</span>
+              </label>
+
+              {action && (
+                <button
+                  type="button"
+                  onClick={run}
+                  disabled={!plan || !confirmed || !!busy || shortUsdc || (needsBuy && expected === 0n)}
+                  className="group h-14 w-full rounded-lg bg-base-blue text-lg font-medium text-on-accent transition-all duration-200 hover:shadow-[0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
+                >
+                  {busy ?? action}
+                  {!busy && <span className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>}
+                </button>
+              )}
+              {needsBuy && !busy && (
+                <p className="text-xs text-gray-400">
+                  {canBatch ? "Your wallet confirms the approval, the buy and the enlistment once." : "Your wallet confirms each step: the USDC approval, the buy, then the enlistment."} The USDC approval
+                  is for exactly ${usd}.
+                </p>
+              )}
+              {error && (
+                <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">
+                  {error}
+                </p>
+              )}
             </div>
           )}
-
-          <label className="flex items-start gap-3 text-sm text-gray-200 cursor-pointer">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0052ff]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            <span>I am not a US person, and tokenized stocks are allowed where I live. This is not investment advice.</span>
-          </label>
-
-          {action && (
-            <button
-              type="button"
-              onClick={run}
-              disabled={!plan || !confirmed || !!busy || shortUsdc || (needsBuy && expected === 0n)}
-              className="group w-full h-14 rounded-full bg-base-blue text-on-accent text-lg font-medium transition-all duration-200 hover:shadow-[0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
-            >
-              {busy ?? action}
-              {!busy && <span className="inline-block ml-2 transition-transform duration-200 group-hover:translate-x-1">→</span>}
-            </button>
-          )}
-          {needsBuy && !busy && (
-            <p className="text-xs text-gray-400">
-              {canBatch ? "Your wallet confirms the approval, the buy and the enlistment once." : "Your wallet confirms each step: the USDC approval, the buy, then the enlistment."} The USDC approval
-              is for exactly ${usd}.
-            </p>
-          )}
-          {error && (
-            <p className="rounded-2xl bg-red-500/10 border border-red-500/30 p-4 text-red-100" role="alert">
-              {error}
-            </p>
-          )}
         </div>
-      )}
-    </div>
+
+        <aside className="space-y-6 lg:col-span-5">
+          <div className={panel}>
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">What happens</h2>
+            <ol className="mt-5 space-y-3">
+              {steps.map(([head, text], i) => (
+                <li key={head} className={`${soft} flex items-start gap-4 p-4`}>
+                  <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-base-blue font-mono text-sm font-medium text-on-accent">{i + 1}</span>
+                  <span>
+                    <b className="block font-medium">{head}</b>
+                    <span className="text-sm text-gray-400">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className={`${panel} space-y-3`}>
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">Before you join</h2>
+            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href={`/army/${ticker}`}>
+              <span>See who is in the {ticker} Army</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href="/war">
+              <span>Check the Weekend War standings</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a className="flex items-center justify-between rounded-xl bg-white/5 p-4 transition-colors hover:bg-white/10" href="/ranks">
+              <span>How ranks are earned</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <p className="pt-2 text-xs text-gray-500">Coinbase tokenized stocks are not available to US persons. Not investment advice.</p>
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }

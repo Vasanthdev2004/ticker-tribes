@@ -29,7 +29,7 @@ export function ConnectButton() {
       <div className="relative">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
-          className="flex items-center gap-2 bg-base-gray hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors"
+          className="flex h-11 items-center gap-2 rounded-lg border border-white/15 px-4 transition-colors hover:bg-white/5"
         >
           <div className="w-2 h-2 bg-green-400 rounded-full" />
           <span className="text-sm font-mono">
@@ -58,9 +58,9 @@ export function ConnectButton() {
       <button
         onClick={() => setShowModal(true)}
         disabled={isPending}
-        className="bg-base-blue hover:bg-blue-700 text-on-accent font-semibold px-6 py-2 rounded-lg transition-colors disabled:opacity-50"
+        className="h-11 rounded-lg bg-base-blue px-5 text-[15px] font-medium text-on-accent transition-[background,transform] hover:bg-[#1a63ff] active:scale-[0.97] disabled:opacity-50"
       >
-        {isPending ? "Connecting..." : "Connect Wallet"}
+        {isPending ? "Connecting…" : "Connect wallet"}
       </button>
 
       {showModal && (

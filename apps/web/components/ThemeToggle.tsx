@@ -26,7 +26,7 @@ export function ThemeToggle() {
       type="button"
       onClick={flip}
       aria-label={`Switch to the ${light ? "dark" : "light"} theme`}
-      className="grid h-10 w-10 flex-none place-items-center rounded-full border border-white/15 text-white transition hover:bg-white/10 active:scale-95"
+      className="grid h-11 w-11 flex-none place-items-center rounded-full border border-white/15 text-white transition hover:bg-white/10 active:scale-95"
     >
       <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {light ? (
