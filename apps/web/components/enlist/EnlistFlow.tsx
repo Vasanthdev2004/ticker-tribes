@@ -12,10 +12,12 @@ import {
   BASE_CHAIN_ID,
   BUY_AMOUNTS_USD,
   DEFAULT_SLIPPAGE_BPS,
+  MIN_ACTIVE_USD_MICROS,
   STOCK_TOKENS,
+  SWAP_ROUTER,
   USDC_BASE,
   WAR_PRICE_POOLS,
-  enlistCalls,
+  ZERO_ADDRESS,
   erc20Abi,
   poolQuoteAbi,
   quoteRawOut,
@@ -27,13 +29,15 @@ import {
   withSlippage,
   type EnlistStep,
 } from "@ticker-tribes/shared";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { waitForTransactionReceipt } from "viem/actions";
 import { useAccount, useCapabilities, useChainId, useConfig, useReadContracts, useSendCalls, useSwitchChain, useWriteContract } from "wagmi";
-import { waitForCallsStatus, waitForTransactionReceipt } from "wagmi/actions";
+import { getAccount, waitForCallsStatus } from "wagmi/actions";
 
 import { ConnectButton } from "@/components/ConnectButton";
 import { BUILDER_CODE_SUFFIX } from "@/lib/builder-code";
 import { stockLogo } from "@/lib/stock-logos";
+import { type EnlistProgress, hasUnconfirmedTransaction, parseProgress, progressKey, purchaseRecovery, remainingEnlistCalls, transactionStatus } from "./progress";
 
 /** The company mark on a white tile, as on the site pages (lib/site/kit.ts stockMark). */
 function Mark({ ticker, size }: { ticker: string; size: number }) {
@@ -58,32 +62,43 @@ function Mark({ ticker, size }: { ticker: string; size: number }) {
 
 type Address = `0x${string}`;
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS as Address | undefined;
-const MIN_USD_MICROS = 1_000_000n;
 const STEP_LABEL: Record<EnlistStep, string> = { approve: "Approve USDC", swap: "Buy the stock", enlist: "Enlist" };
+const STATUS_LABEL = { submitted: "Awaiting confirmation", confirmed: "Confirmed", reverted: "Did not complete" };
+const explorer = (hash: Address) => `https://basescan.org/tx/${hash}`;
 
 const fmtUsd = (micros: bigint) => `$${(Number(micros) / 1e6).toFixed(2)}`;
 const fmtShares = (raw: bigint, multiplier: bigint) => ((Number(raw) / 1e8) * (Number(multiplier) / 1e18)).toFixed(6);
 
+const walletRejected = (e: unknown) => /user rejected|user denied|rejected the request/i.test(e instanceof Error ? e.message : String(e));
+
 function reason(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
-  if (/user rejected|denied|rejected the request/i.test(text)) return "You cancelled in your wallet. Nothing was sent.";
+  if (walletRejected(e)) return "You cancelled this step in your wallet.";
   if (/HoldingTooSmall/.test(text)) return "The wallet holds less than $1 of this stock, so it cannot enlist yet.";
   if (/AlreadyInTribe/.test(text)) return "This wallet is already in this army.";
   if (/StalePrice|BadPrice/.test(text)) return "The price feed for this stock is not fresh right now. Try again later.";
-  if (/Too little received|slippage|amountOutMinimum/i.test(text)) return "The price moved more than 1% while you confirmed. Nothing was bought. Try again.";
+  if (/Too little received|slippage|amountOutMinimum/i.test(text)) return "The swap could not meet your 1% slippage limit. Review the current quote before trying again.";
   return text.split("\n")[0]!.slice(0, 180);
 }
 
 export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; banner?: ReactNode }) {
   const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedFor, setConfirmedFor] = useState<Address>();
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [notice, setNotice] = useState<{ scope: string; text: string } | null>(null);
+  const [records, setRecords] = useState<Record<string, EnlistProgress | null>>({});
+  const inFlight = useRef(false);
+  const mounted = useRef(false);
+  const storageWritable = useRef(true);
 
-  const { address, isConnected } = useAccount();
-  const chainId = useChainId();
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const { address, connector, isConnected } = useAccount();
+  const configuredChainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
   const config = useConfig();
   const { writeContractAsync } = useWriteContract();
@@ -94,8 +109,47 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
   const tribeId = STOCK_TOKENS.findIndex((t) => t.ticker === ticker) + 1;
   const pool = WAR_PRICE_POOLS.find((p) => p.ticker === ticker)!;
   const account = address as Address | undefined;
+  const scope = REGISTRY && account ? progressKey(BASE_CHAIN_ID, REGISTRY, account, ticker) : "";
+  const progress = records[scope] ?? null;
+  const progressReady = scope in records;
+  const confirmed = !!account && confirmedFor === account;
 
-  const { data, refetch } = useReadContracts({
+  useEffect(() => {
+    if (!scope) return;
+    const load = () => {
+      try {
+        const saved = parseProgress(localStorage.getItem(scope));
+        setRecords((current) => ({ ...current, [scope]: saved }));
+      } catch {
+        setRecords((current) => ({ ...current, [scope]: current[scope] ?? null }));
+      }
+    };
+    load();
+    const sync = (event: StorageEvent) => {
+      if (event.key === scope || event.key === null) load();
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [scope]);
+
+  function save(next: EnlistProgress | null) {
+    try {
+      if (next) localStorage.setItem(scope, JSON.stringify(next));
+      else localStorage.removeItem(scope);
+      storageWritable.current = true;
+    } catch {
+      // Wallet progress still works for the current visit when storage is unavailable.
+      storageWritable.current = false;
+    }
+    setRecords((current) => ({ ...current, [scope]: next }));
+  }
+
+  function resetProgress() {
+    save(null);
+    setNotice(null);
+  }
+
+  const { data, isFetching, refetch } = useReadContracts({
     allowFailure: true,
     query: { enabled: !!account, refetchInterval: 15_000 },
     contracts: [
@@ -108,10 +162,12 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
         ? ([
             { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "holdingOf", args: [account, tribeId] },
             { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "memberOf", args: [account] },
+            { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "minUsdMicros" },
+            { chainId: BASE_CHAIN_ID, abi: erc20Abi, address: USDC_BASE as Address, functionName: "allowance", args: [account, SWAP_ROUTER] },
           ] as const)
         : []),
     ] as never,
-  }) as { data: { result?: unknown }[] | undefined; refetch: () => Promise<unknown> };
+  }) as { data: { result?: unknown }[] | undefined; isFetching: boolean; refetch: () => Promise<{ data?: { result?: unknown }[]; isSuccess: boolean }> };
 
   const slot0 = data?.[0]?.result as readonly [bigint, ...unknown[]] | undefined;
   const fee = data?.[1]?.result as number | undefined;
@@ -121,105 +177,247 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
   const holding = data?.[5]?.result as readonly [bigint, bigint] | undefined;
   const member = data?.[6]?.result as { tribeId: number } | undefined;
 
+  const minimum = (data?.[7]?.result as bigint | undefined) ?? MIN_ACTIVE_USD_MICROS;
+  const walletReady = holding !== undefined && member !== undefined && data?.[7]?.result !== undefined;
   const heldValue = holding?.[1] ?? 0n;
   const inThisArmy = member?.tribeId === tribeId;
   const inOtherArmy = !!member && member.tribeId !== 0 && !inThisArmy;
   const otherTicker = inOtherArmy ? STOCK_TOKENS[member!.tribeId - 1]?.ticker : undefined;
-  const needsBuy = heldValue < MIN_USD_MICROS;
-  const usdcIn = usdcUnits(usd);
+  const recovery = purchaseRecovery(progress, inThisArmy);
+  const pending = hasUnconfirmedTransaction(progress);
+  const awaitingWallet = progress?.awaitingWallet;
+  const purchaseOnly = !!progress?.steps.includes("swap") && !progress.steps.includes("enlist");
+  const needsBuy = walletReady && heldValue < minimum && recovery !== "finish";
+  const buyUsd = progress?.usdcIn ? Number(BigInt(progress.usdcIn)) / 1e6 : usd;
+  const usdcIn = usdcUnits(buyUsd);
   const expected = slot0 && fee !== undefined ? quoteRawOut(usdcIn, slot0[0], fee, pool.stockIsToken1) : 0n;
   const minRawOut = withSlippage(expected);
   const shortUsdc = needsBuy && usdcBalance !== undefined && usdcBalance < usdcIn;
+  const quoteReady = tickSpacing !== undefined && expected > 0n && minRawOut > 0n && usdcBalance !== undefined;
+  const canBuy = needsBuy && quoteReady && !shortUsdc;
+  const canEnlist = walletReady && !inThisArmy && heldValue >= minimum;
+  const complete = recovery === "complete" && !pending && !awaitingWallet;
+  const error = notice?.scope === scope ? notice.text : null;
+  const connectCapabilities = (capabilities as Record<number, { atomic?: { status?: string }; atomicBatch?: { supported?: boolean } }> | undefined)?.[BASE_CHAIN_ID];
+  const canBatch = connectCapabilities?.atomic?.status === "supported" || connectCapabilities?.atomic?.status === "ready" || connectCapabilities?.atomicBatch?.supported === true;
 
-  // Reset the result when the army changes.
-  useEffect(() => {
-    setDone(false);
-    setError(null);
-  }, [ticker]);
-
-  const plan = useMemo(() => {
-    if (!REGISTRY || !account || tickSpacing === undefined) return null;
-    let ref: string | null = null;
-    try {
-      ref = localStorage.getItem("tickertribes:ref");
-    } catch {
-      /* storage blocked: no referrer */
+  function checkWallet(onBase: boolean) {
+    if (!mounted.current) throw new Error("Return to the enlistment page to continue.");
+    const current = getAccount(config);
+    if (!account || current.address?.toLowerCase() !== account.toLowerCase() || !current.isConnected || current.connector?.uid !== connector?.uid) {
+      throw new Error("Your wallet changed. Reconnect the original wallet to continue this enlistment.");
     }
-    return {
-      registry: REGISTRY,
-      account,
-      tribeId,
-      referrer: referrerFrom(ref, account),
-      buy:
-        needsBuy && expected > 0n
-          ? { token: token.address as Address, tickSpacing, usdcIn, minRawOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 600) }
-          : undefined,
-      enlist: !inThisArmy,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account, tribeId, tickSpacing, needsBuy, expected, usdcIn, minRawOut, inThisArmy, token.address]);
+    const chain = current.chainId ?? configuredChainId;
+    if (onBase && chain !== BASE_CHAIN_ID) throw new Error("Switch your wallet to Base to continue.");
+    return chain;
+  }
 
-  const canBatch = useMemo(() => {
-    const c = (capabilities as Record<number, { atomic?: { status?: string }; atomicBatch?: { supported?: boolean } }> | undefined)?.[BASE_CHAIN_ID];
-    return c?.atomic?.status === "supported" || c?.atomic?.status === "ready" || c?.atomicBatch?.supported === true;
-  }, [capabilities]);
-
-  async function run() {
-    if (!plan) return;
-    setError(null);
+  async function withWalletJob(job: () => Promise<void>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy("Checking wallet");
+    setNotice(null);
     try {
-      if (chainId !== BASE_CHAIN_ID) {
-        setBusy("Switching to Base");
-        await switchChainAsync({ chainId: BASE_CHAIN_ID });
-      }
-      const calls = enlistCalls({ ...plan, buy: plan.buy ? { ...plan.buy, deadline: BigInt(Math.floor(Date.now() / 1000) + 600) } : undefined });
-      if (calls.length === 0) return;
-
-      if (canBatch && calls.length > 1) {
-        setBusy("Confirm once in your wallet");
-        const { id } = await sendCallsAsync({
-          chainId: BASE_CHAIN_ID,
-          calls: calls.map(({ step: _step, address: to, ...call }) => ({ to, ...call })) as never,
-          capabilities: { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } } as never,
+      if (navigator.locks) {
+        const walletScope = progressKey(BASE_CHAIN_ID, REGISTRY!, account!, "wallet");
+        await navigator.locks.request(walletScope, { ifAvailable: true }, async (lock) => {
+          if (!lock) throw new Error("An enlistment is already open for this wallet in another tab.");
+          await job();
         });
-        setBusy("Waiting for Base");
-        const result = await waitForCallsStatus(config, { id });
-        if (result.status !== "success") throw new Error("The wallet reported that the batch did not go through. Nothing was enlisted.");
       } else {
-        for (const [i, { step, ...call }] of calls.entries()) {
-          setBusy(`${STEP_LABEL[step]} (${i + 1} of ${calls.length}): confirm in your wallet`);
-          const hash = await writeContractAsync({ chainId: BASE_CHAIN_ID, ...call, dataSuffix: BUILDER_CODE_SUFFIX } as never);
-          setBusy(`${STEP_LABEL[step]} (${i + 1} of ${calls.length}): waiting for Base`);
-          const receipt = await waitForTransactionReceipt(config, { hash, chainId: BASE_CHAIN_ID });
-          if (receipt.status !== "success") throw new Error(`${STEP_LABEL[step]} failed onchain. Later steps were not sent.`);
-        }
+        await job();
       }
-      setDone(true);
-      await refetch();
     } catch (e) {
-      setError(reason(e));
-      await refetch();
+      setNotice({ scope, text: reason(e) });
+      void refetch();
     } finally {
+      inFlight.current = false;
       setBusy(null);
     }
   }
 
-  const action = !needsBuy
-    ? inThisArmy
-      ? null
-      : `${inOtherArmy ? `Defect to` : "Enlist in"} ${ticker} Army`
-    : inThisArmy
-      ? `Buy $${usd} of ${token.symbol}`
-      : `Buy $${usd} and ${inOtherArmy ? "defect" : "enlist"}`;
+  function recentProgress() {
+    if (!storageWritable.current) return;
+    try {
+      const saved = parseProgress(localStorage.getItem(scope));
+      if (JSON.stringify(saved) !== JSON.stringify(progress)) {
+        setRecords((current) => ({ ...current, [scope]: saved }));
+        throw new Error("Wallet progress changed in another tab. Review the updated steps before continuing.");
+      }
+    } catch (e) {
+      if (!(e instanceof DOMException)) throw e;
+    }
+  }
+
+  async function waitForStep(next: EnlistProgress, step: EnlistStep, timeout = 60_000) {
+    const tx = next.transactions[step]!;
+    let replaced = false;
+    const receipt = await waitForTransactionReceipt(config.getClient({ chainId: BASE_CHAIN_ID }), {
+      hash: tx.hash,
+      timeout,
+      onReplaced: ({ reason }) => { replaced = reason !== "repriced"; },
+    });
+    const status = receipt.status === "success" && !replaced ? "confirmed" : "reverted";
+    const updated: EnlistProgress = { ...next, transactions: { ...next.transactions, [step]: { hash: receipt.transactionHash, status } } };
+    save(updated);
+    if (status !== "confirmed") throw new Error(`${STEP_LABEL[step]} did not complete on Base. Check the steps below.`);
+    return updated;
+  }
+
+  async function waitForBatch(next: EnlistProgress, timeout = 60_000) {
+    checkWallet(true);
+    const result = await waitForCallsStatus(config, { id: next.batch!.id, connector, timeout });
+    if (result.chainId !== BASE_CHAIN_ID || result.statusCode === 600) {
+      throw new Error("The wallet could not verify a complete batch. Verify your wallet activity before starting another purchase.");
+    }
+    if (!result.status || result.status === "pending") throw new Error("The batch is still awaiting confirmation.");
+    save({ ...next, batch: { ...next.batch!, status: result.status === "success" ? "confirmed" : "reverted", hashes: result.receipts?.map((receipt) => receipt.transactionHash) ?? [] } });
+    if (result.status !== "success") throw new Error("The wallet batch failed on Base. Check the steps below.");
+  }
+
+  async function checkStatus() {
+    if (!progress || !pending) return;
+    await withWalletJob(async () => {
+      setBusy("Checking confirmations");
+      recentProgress();
+      if (progress.batch?.status === "submitted") {
+        if (checkWallet(false) !== BASE_CHAIN_ID) await switchChainAsync({ chainId: BASE_CHAIN_ID });
+        await waitForBatch(progress, 8_000);
+      }
+      else {
+        const step = progress.steps.find((step) => progress.transactions[step]?.status === "submitted");
+        if (step) await waitForStep(progress, step, 8_000);
+      }
+      await refetch();
+    });
+  }
+
+  async function run() {
+    if (!REGISTRY || !account || !confirmed || !progressReady || (!canBuy && !canEnlist) || pending || awaitingWallet || complete) return;
+    const registry = REGISTRY;
+    await withWalletJob(async () => {
+      setBusy("Checking your holdings on Base");
+      recentProgress();
+      const refreshed = await refetch();
+      const latest = refreshed.isSuccess ? refreshed.data : undefined;
+      const currentHolding = (latest?.[5]?.result as readonly [bigint, bigint] | undefined)?.[1];
+      const currentArmy = (latest?.[6]?.result as { tribeId: number } | undefined)?.tribeId;
+      const currentMinimum = latest?.[7]?.result as bigint | undefined;
+      if (currentHolding === undefined || currentArmy === undefined || currentMinimum === undefined) throw new Error("Could not check your holding and membership. Try again.");
+      if (currentArmy !== member?.tribeId || (currentHolding < currentMinimum) !== (heldValue < minimum)) {
+        throw new Error("Your wallet holdings or membership changed. Review the updated action below.");
+      }
+      if (canBuy) {
+        const latestUsdc = latest?.[4]?.result as bigint | undefined;
+        if (latestUsdc === undefined) throw new Error("Could not check your USDC balance. Try again.");
+        if (latestUsdc < usdcIn) throw new Error(`This wallet needs ${buyUsd} USDC on Base for this purchase.`);
+        const latestSlot = latest?.[0]?.result as readonly [bigint, ...unknown[]] | undefined;
+        const latestFee = latest?.[1]?.result as number | undefined;
+        const latestTickSpacing = latest?.[2]?.result as number | undefined;
+        if (!latestSlot || latestFee === undefined || latestTickSpacing === undefined) throw new Error("Could not check the buy quote on Base. Try again.");
+        if (latestTickSpacing !== tickSpacing || quoteRawOut(usdcIn, latestSlot[0], latestFee, pool.stockIsToken1) < minRawOut) {
+          throw new Error("The buy quote changed. Review the updated amount before continuing.");
+        }
+      }
+
+      let referrer = progress?.referrer;
+      if (!referrer) {
+        let storedReferrer = ZERO_ADDRESS as Address;
+        try { storedReferrer = referrerFrom(localStorage.getItem("tickertribes:ref"), account); }
+        catch { /* A direct recruit link also works without local storage. */ }
+        referrer = storedReferrer === ZERO_ADDRESS
+          ? referrerFrom(new URLSearchParams(window.location.search).get("ref"), account)
+          : storedReferrer;
+      }
+      const remaining = remainingEnlistCalls({
+        registry,
+        account,
+        tribeId,
+        referrer,
+        buy: canBuy && tickSpacing !== undefined ? { token: token.address as Address, tickSpacing, usdcIn, minRawOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 600) } : undefined,
+        enlist: currentArmy !== tribeId,
+      }, progress, latest?.[8]?.result as bigint | undefined);
+      if (!remaining.length) return;
+      const steps = remaining.map((call) => call.step);
+      let next: EnlistProgress = progress ?? { steps, referrer, transactions: {} };
+      next = { ...next, steps: [...new Set([...next.steps, ...steps])], usdcIn: canBuy ? usdcIn.toString() : next.usdcIn, batch: undefined };
+
+      if (checkWallet(false) !== BASE_CHAIN_ID) {
+        setBusy("Switching to Base");
+        await switchChainAsync({ chainId: BASE_CHAIN_ID });
+      }
+      checkWallet(true);
+
+      try {
+        if (canBatch && remaining.length > 1) {
+          const transactions = { ...next.transactions };
+          for (const { step } of remaining) delete transactions[step];
+          next = { ...next, transactions, awaitingWallet: "batch" };
+          save(next);
+          setBusy("Confirm the batch in your wallet");
+          const { id } = await sendCallsAsync({
+            account,
+            connector,
+            chainId: BASE_CHAIN_ID,
+            forceAtomic: true,
+            calls: remaining.map(({ step: _step, address: to, ...call }) => ({ to, ...call })) as never,
+            capabilities: { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } } as never,
+          });
+          next = { ...next, awaitingWallet: undefined, batch: { id, status: "submitted", hashes: [] } };
+          save(next);
+          setBusy("Waiting for Base");
+          await waitForBatch(next);
+        } else {
+          for (const [i, { step, ...call }] of remaining.entries()) {
+            checkWallet(true);
+            next = { ...next, awaitingWallet: step };
+            save(next);
+            setBusy(`${STEP_LABEL[step]} (${i + 1} of ${remaining.length}): confirm in your wallet`);
+            const hash = await writeContractAsync({ account, connector, chainId: BASE_CHAIN_ID, ...call, dataSuffix: BUILDER_CODE_SUFFIX } as never);
+            next = { ...next, awaitingWallet: undefined, transactions: { ...next.transactions, [step]: { hash, status: "submitted" } } };
+            save(next);
+            setBusy(`${STEP_LABEL[step]} (${i + 1} of ${remaining.length}): waiting for Base`);
+            next = await waitForStep(next, step);
+          }
+        }
+        await refetch();
+      } catch (e) {
+        if (next.awaitingWallet && walletRejected(e)) save({ ...next, awaitingWallet: undefined });
+        throw e;
+      }
+    });
+  }
+
+  const action = recovery === "finish"
+    ? "Finish enlistment"
+    : needsBuy
+      ? inThisArmy ? `Buy $${buyUsd} of ${token.symbol}` : `Buy $${buyUsd} and ${inOtherArmy ? "defect" : "enlist"}`
+      : canEnlist ? `${inOtherArmy ? "Defect to" : "Enlist in"} ${ticker} Army` : null;
+
+  async function clearUnverifiedPrompt() {
+    if (!progress || !awaitingWallet || pending) return;
+    await withWalletJob(async () => {
+      recentProgress();
+      checkWallet(false);
+      await refetch();
+      save({ ...progress, awaitingWallet: undefined });
+    });
+  }
 
   const panel = "rounded-[20px] border border-white/10 bg-base-gray p-6 sm:p-8";
   const soft = "rounded-xl bg-white/5";
   const ghostBtn = "inline-flex h-11 items-center rounded-lg border border-white/15 px-5 font-medium transition-colors hover:bg-white/5 active:scale-[0.97]";
-  const steps = needsBuy
+  const steps = recovery === "finish"
     ? [
-        ["Approve", `USDC for exactly $${usd}`],
+        ["Purchased", `${token.symbol} is in your wallet`],
+        ["Enlist", `finish joining the ${ticker} Army`],
+        ["Snapshot", "the next daily snapshot counts qualifying holdings"],
+      ]
+    : needsBuy
+    ? [
+        ["Approve", `USDC for exactly $${buyUsd}`],
         ["Buy", `${token.symbol} through its Aerodrome pool, into your own wallet`],
-        ["Enlist", `in the ${ticker} Army onchain; your streak starts at 00:00 UTC`],
+        ...(inThisArmy ? [] : [["Enlist", `in the ${ticker} Army onchain; your streak starts at 00:00 UTC`]]),
       ]
     : [
         ["Hold", `$1 or more of ${token.symbol} in this wallet`],
@@ -247,24 +445,22 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
           <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-[#ffffffcc]">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
-          <div role="radiogroup" aria-label="Army" className="mt-8 grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
+          <div role="group" aria-label="Army" className="mt-8 grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
             {STOCK_TOKENS.map((t) => (
               <button
                 key={t.ticker}
                 type="button"
-                role="radio"
-                aria-checked={t.ticker === ticker}
-                aria-label={t.ticker}
+                aria-pressed={t.ticker === ticker}
                 onClick={() => setTicker(t.ticker)}
                 disabled={!!busy}
-                className={`flex h-12 items-center justify-center gap-2 rounded-xl px-2 font-mono text-sm font-medium backdrop-blur transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:justify-start sm:pl-2 sm:pr-4 ${
+                className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl px-1 font-mono text-[10px] font-medium backdrop-blur transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:min-h-12 sm:flex-row sm:justify-start sm:gap-2 sm:pl-2 sm:pr-4 sm:text-sm ${
                   t.ticker === ticker
                     ? "bg-[#ffffff] text-[#0a0b0d] shadow-[0_10px_30px_-10px_rgba(0,82,255,0.9)]"
                     : "border border-[#ffffff33] bg-[#ffffff12] text-[#ffffff] hover:bg-[#ffffff26]"
                 }`}
               >
                 <Mark ticker={t.ticker} size={30} />
-                <span className="hidden sm:inline">{t.ticker}</span>
+                <span>{t.ticker}</span>
               </button>
             ))}
           </div>
@@ -274,7 +470,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
       <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-6 py-10 lg:grid-cols-12 lg:px-20 lg:py-14">
         <div className={`${panel} space-y-6 lg:col-span-7`}>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-2xl font-medium tracking-[-0.03em]">{needsBuy ? "Buy and enlist" : "Enlist"}</h2>
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : "Enlist"}</h2>
             <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
           </div>
 
@@ -288,10 +484,10 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
               <p className="text-gray-300">Connect the wallet that holds, or will hold, the stock.</p>
               <ConnectButton />
             </div>
-          ) : done ? (
+          ) : complete ? (
             <div className="space-y-4 rounded-xl border border-base-blue/40 bg-base-blue/15 p-5" role="status">
-              <p className="text-xl font-medium">You are in the {ticker} Army.</p>
-              <p className="text-gray-200">Your hold streak starts at the next daily snapshot, just after 00:00 UTC.</p>
+              <p className="text-xl font-medium">{purchaseOnly ? `Your ${token.symbol} purchase confirmed.` : `Enlistment in the ${ticker} Army confirmed.`}</p>
+              <p className="text-gray-200">{purchaseOnly ? "The stock is in your wallet." : "Your hold streak starts at the next daily snapshot, just after 00:00 UTC."}</p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <a className="inline-flex h-11 items-center rounded-lg bg-base-blue px-5 font-medium text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={`/army/${ticker}`}>
                   See the {ticker} Army
@@ -302,6 +498,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                 <button type="button" className={ghostBtn} onClick={() => navigator.clipboard?.writeText(`${location.origin}/army/${ticker}?ref=${account}`)}>
                   Copy your recruit link
                 </button>
+                <button type="button" className={ghostBtn} disabled={!!busy} onClick={resetProgress}>Back to wallet</button>
               </div>
             </div>
           ) : (
@@ -309,11 +506,11 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
               <dl className="grid grid-cols-2 gap-3">
                 <div className={`${soft} p-5`}>
                   <dt className="text-sm text-gray-400">Your {token.symbol}</dt>
-                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{holding ? fmtUsd(heldValue) : "…"}</dd>
+                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{holding ? fmtUsd(heldValue) : "—"}</dd>
                 </div>
                 <div className={`${soft} p-5`}>
                   <dt className="text-sm text-gray-400">Your USDC</dt>
-                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "…"}</dd>
+                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "—"}</dd>
                 </div>
               </dl>
 
@@ -324,20 +521,35 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
               )}
               {inThisArmy && !needsBuy && <p className={`${soft} p-4 text-gray-200`}>This wallet is already an active soldier of the {ticker} Army.</p>}
 
+              {(!walletReady || (needsBuy && !quoteReady)) && (
+                <div className={`${soft} space-y-3 p-4`} role="status">
+                  <p>{isFetching ? "Checking your wallet and price on Base…" : !walletReady ? "Your holdings or membership could not be checked." : "The buy quote is unavailable."}</p>
+                  {!isFetching && <button type="button" className={ghostBtn} onClick={() => void refetch()}>Try again</button>}
+                </div>
+              )}
+
+              {recovery === "finish" && (
+                <div className={`${soft} space-y-3 p-4 text-gray-200`} role="status">
+                  <p>{walletReady && !canEnlist
+                    ? `Your purchase confirmed. This wallet must hold at least ${fmtUsd(minimum)} of ${token.symbol} to finish enlisting.`
+                    : "Your purchase confirmed. Finish enlisting with the stock in your wallet."}</p>
+                  {walletReady && !canEnlist && !pending && !awaitingWallet && <button type="button" className={ghostBtn} disabled={!!busy} onClick={resetProgress}>Start a new purchase</button>}
+                </div>
+              )}
+
               {needsBuy && (
                 <div className="space-y-3">
                   <p className="text-sm text-gray-400">Buy with USDC</p>
-                  <div role="radiogroup" aria-label="Amount" className="grid grid-cols-3 gap-2">
+                  <div role="group" aria-label="Purchase amount" className="grid grid-cols-3 gap-2">
                     {BUY_AMOUNTS_USD.map((a) => (
                       <button
                         key={a}
                         type="button"
-                        role="radio"
-                        aria-checked={a === usd}
+                        aria-pressed={a === buyUsd}
                         onClick={() => setUsd(a)}
-                        disabled={!!busy}
+                        disabled={!!busy || !!progress?.usdcIn}
                         className={`h-12 rounded-lg text-base font-medium transition-all duration-200 active:scale-95 ${
-                          a === usd ? "bg-white text-black" : "bg-white/5 text-gray-200 hover:bg-white/10"
+                          a === buyUsd ? "bg-white text-black" : "bg-white/5 text-gray-200 hover:bg-white/10"
                         }`}
                       >
                         ${a}
@@ -347,50 +559,70 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   <dl className={`${soft} divide-y divide-white/10 px-4 text-sm`}>
                     <div className="flex justify-between py-3">
                       <dt className="text-gray-400">You get about</dt>
-                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(expected, multiplier)} ${token.symbol}` : "…"}</dd>
+                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(expected, multiplier)} ${token.symbol}` : "—"}</dd>
                     </div>
                     <div className="flex justify-between py-3">
                       <dt className="text-gray-400">At least ({DEFAULT_SLIPPAGE_BPS / 100}% slippage limit)</dt>
-                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(minRawOut, multiplier)} ${token.symbol}` : "…"}</dd>
+                      <dd className="font-mono tabular-nums">{expected > 0n ? `${fmtShares(minRawOut, multiplier)} ${token.symbol}` : "—"}</dd>
                     </div>
                     <div className="flex justify-between py-3">
                       <dt className="text-gray-400">Pool fee</dt>
-                      <dd className="font-mono tabular-nums">{fee !== undefined ? `${(fee / 10_000).toFixed(2)}%` : "…"}</dd>
+                      <dd className="font-mono tabular-nums">{fee !== undefined ? `${(fee / 10_000).toFixed(2)}%` : "—"}</dd>
                     </div>
                   </dl>
-                  {shortUsdc && <p className="text-amber-200">This wallet has less than ${usd} of USDC on Base.</p>}
+                  {shortUsdc && <p className="text-amber-200">This wallet has less than ${buyUsd} of USDC on Base.</p>}
+                  {progress?.usdcIn && !pending && !awaitingWallet && (
+                    <button type="button" className={ghostBtn} disabled={!!busy} onClick={resetProgress}>Change purchase amount</button>
+                  )}
                 </div>
               )}
 
-              <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-200">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0052ff]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              {action && !pending && !awaitingWallet && <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-200">
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0052ff]" checked={confirmed} onChange={(e) => setConfirmedFor(e.target.checked ? account : undefined)} />
                 <span>I am not a US person, and tokenized stocks are allowed where I live. This is not investment advice.</span>
-              </label>
+              </label>}
 
-              {action && (
+              {(busy || (action && !pending && !awaitingWallet)) && (
                 <button
                   type="button"
                   onClick={run}
-                  disabled={!plan || !confirmed || !!busy || shortUsdc || (needsBuy && expected === 0n)}
+                  disabled={!progressReady || !confirmed || !!busy || (!canBuy && !canEnlist)}
                   className="group h-14 w-full rounded-lg bg-[linear-gradient(180deg,#2a72ff_0%,#0052ff_55%,#0047e0_100%)] text-lg font-medium text-on-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-all duration-200 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_0_0_6px_rgba(0,82,255,0.25)] active:scale-[0.98] disabled:opacity-40 disabled:hover:shadow-none"
                 >
                   {busy ?? action}
                   {!busy && <span className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>}
                 </button>
               )}
-              {needsBuy && !busy && (
+              {needsBuy && !busy && !pending && !awaitingWallet && (
                 <p className="text-xs text-gray-400">
-                  {canBatch ? "Your wallet confirms the approval, the buy and the enlistment once." : "Your wallet confirms each step: the USDC approval, the buy, then the enlistment."} The USDC approval
-                  is for exactly ${usd}.
-                </p>
-              )}
-              {error && (
-                <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">
-                  {error}
+                  {canBatch ? "Your wallet can confirm these steps together." : "Confirm each step in your wallet."} The USDC approval is for exactly ${buyUsd}.
                 </p>
               )}
             </div>
           )}
+          {isConnected && progress && (
+            <div className={`${soft} space-y-3 p-4`} aria-live="polite">
+              <h3 className="font-medium">Transaction progress</h3>
+              <ol className="space-y-2 text-sm">
+                {progress.steps.map((step) => {
+                  const status = transactionStatus(progress, step);
+                  const hash = progress.transactions[step]?.hash;
+                  const signing = awaitingWallet === step || awaitingWallet === "batch";
+                  return <li key={step} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span>{STEP_LABEL[step]}</span>
+                    <span className="text-gray-300">{signing ? "Awaiting wallet" : status ? STATUS_LABEL[status] : "Not sent"}{hash && <> · <a className="underline underline-offset-2" href={explorer(hash)} target="_blank" rel="noreferrer">View receipt</a></>}</span>
+                  </li>;
+                })}
+              </ol>
+              {progress.batch?.hashes.map((hash) => <a key={hash} className="block text-sm underline underline-offset-2" href={explorer(hash)} target="_blank" rel="noreferrer">View batch receipt</a>)}
+              {pending && !busy && <button type="button" className={ghostBtn} onClick={checkStatus}>Check transaction status</button>}
+              {awaitingWallet && !busy && <div className="space-y-2 text-sm text-gray-300">
+                <p>The wallet did not return a transaction ID. Check your wallet activity before continuing.</p>
+                <button type="button" className={ghostBtn} onClick={clearUnverifiedPrompt}>Nothing was submitted</button>
+              </div>}
+            </div>
+          )}
+          {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">{error}</p>}
         </div>
 
         <aside className="space-y-6 lg:col-span-5">
