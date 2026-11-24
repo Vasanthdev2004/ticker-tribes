@@ -154,7 +154,7 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
 }
 
 export function shell(o: ShellOptions, main: Raw, foot: Raw): Raw {
-  return html`<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-motion>
+  return html`<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
 ${head(o)}
 <body>
 <!-- type: software

@@ -1,6 +1,7 @@
 /**
- * Shared pieces of the data pages (War Room, ranks, army, stats, soldier): the page head with its ruled strip of
- * figures, ruled blocks, the first-three row and the rank insignia. Flat on the ground: no boxes, effects or glass. Every number passed in comes from the indexer; with no data the pages show zeros.
+ * Shared pieces of the data pages (War Room, ranks, army, stats, soldier): the lit page hero on the same
+ * gradient-mesh ground as the home page's War Room window, the glass stat tiles, panels, the podium and the
+ * rank insignia. Every number passed in comes from the indexer; with no data the pages show zeros.
  */
 import { RANKS, type Rank } from "@ticker-tribes/shared";
 
@@ -16,9 +17,12 @@ export interface Stat {
   note?: Content;
 }
 
-/** The page's head: crumb, h1, lead and actions, an optional piece beside, a ruled strip of figures under. */
+const MESH = '{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}';
+
+/** The page's first band: crumb, h1, lead and actions on the lit ground, an optional picture beside, stat tiles under. */
 export function pageHero(o: { crumb: Content; title: Content; lead?: Content; actions?: Raw; side?: Raw; stats?: Stat[]; seed?: number }): Raw {
   return html`<header class="tt-phero" data-enter>
+  <div class="tt-phero__fx" data-fx="gradient-mesh" data-fx-palette='${raw(MESH)}' data-fx-seed="${o.seed ?? 7}" aria-hidden="true"></div>
   <div class="wrap tt-phero__in${o.side ? " has-side" : ""}">
     <div class="tt-phero__text">
       <p class="tt-phero__crumb">${o.crumb}</p>

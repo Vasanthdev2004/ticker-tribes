@@ -501,161 +501,29 @@ b.tt-bars__val { font: 500 var(--t-body) var(--font-mono); color: var(--p-ink); 
 .tt-armyseal__tick { min-width: 0; height: auto; padding: 0; background: none; box-shadow: none; font: 500 28px/1 var(--font-mono); color: #fff; margin-top: var(--s-3); }
 .tt-podium__head .tt-logo { margin-right: var(--s-1, 4px); }
 
-/* ── the scoreboard look ─────────────────────────────────────────────────────────────────────────────
-   One flat ground, hairlines instead of boxes, figures set large, Base blue only where something is the
-   point (the main button, the leader, a link). No gradient, glass, glow or shadow on any page part: the
-   kit's own solid buttons and its 4/6/8 radius. Data sits in ruled tables straight on the page. */
-:root { --tt-rule: color-mix(in oklab, var(--p-ink) 13%, transparent); --tt-rule-strong: color-mix(in oklab, var(--p-ink) 30%, transparent); --tt-up: #2fbf71; --tt-down: #ff6a58; }
-:root[data-theme="light"] { --tt-up: #0f8a4b; --tt-down: #c8321f; }
+/* buttons: the primary is a lit Base-blue bar with a top highlight and a soft glow; the secondary a clear
+   glass edge. Hover and press stay the motion layer's (motion.css); only the paint changes here. */
+.btn--primary { background: linear-gradient(180deg, #2a72ff 0%, #0052ff 55%, #0047e0 100%); color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .18), 0 10px 28px -12px rgb(0 82 255 / .9); }
+.btn--primary:hover { background: linear-gradient(180deg, #3d7fff 0%, #1460ff 55%, #0052ff 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 -1px 0 rgb(0 0 0 / .18), 0 14px 34px -12px rgb(0 82 255 / 1); }
+.btn--secondary { background: color-mix(in oklab, var(--p-ink) 5%, transparent); border: 1px solid color-mix(in oklab, var(--p-ink) 18%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent); }
+.btn--secondary:hover { background: color-mix(in oklab, var(--p-ink) 10%, transparent); border-color: color-mix(in oklab, var(--p-accent) 60%, transparent); }
+/* in the lit page hero the primary turns white, the secondary glass (kit.ts) */
+.tt-phero .btn--primary { background: linear-gradient(180deg, #fff, #e6edff); color: #0a0b0d; box-shadow: inset 0 -1px 0 rgb(0 0 0 / .08), 0 12px 32px -12px rgb(0 0 0 / .6); }
+.tt-phero .btn--primary:hover { background: linear-gradient(180deg, #fff, #d6e2ff); }
 
-/* company marks: a white tile with a hairline, nothing under it */
-.tt-logo, .tt-logo--xl { border-radius: calc(var(--s) * .22); box-shadow: 0 0 0 1px rgb(10 11 13 / .1); }
-
-/* the page head of a data page: words on the ground, a rule under it, figures in a ruled strip */
-.tt-phero { padding: calc(var(--nav) + var(--s-8)) 0 0; background: var(--p-bg); color: var(--p-ink); overflow: visible;
-  --ink: var(--p-ink); --muted: var(--p-muted, var(--muted)); --line: var(--tt-rule); --line-strong: var(--tt-rule-strong); }
-.tt-phero::after, .tt-phero__fx { display: none; }
-.tt-phero > .wrap.tt-phero__in { align-items: end; padding-bottom: var(--s-7); }
-.tt-phero h1 { color: var(--p-ink); max-width: 16ch; }
-.tt-phero__dim { color: var(--muted); }
-.tt-phero__crumb { font: 500 var(--t-label)/1.4 var(--font-mono); letter-spacing: 0; }
-.tt-phero__crumb a { text-decoration-color: var(--tt-rule-strong); }
-.tt-phero__crumb a:hover { color: var(--p-ink); }
-.tt-phero__lead { color: var(--p-ink); opacity: .84; }
-.tt-phero__rank, .tt-phero__badge { color: var(--p-ink); }
-.tt-phero .btn--primary { background: var(--p-accent); color: #fff; box-shadow: none; }
-.tt-phero .btn--primary:hover { background: color-mix(in oklab, var(--p-accent) 88%, #fff); }
-.tt-btn-glass, .tt-phero .btn--secondary { background: transparent; color: var(--p-ink); border-color: var(--tt-rule-strong); backdrop-filter: none; }
-.tt-phero .btn--secondary:hover { background: color-mix(in oklab, var(--p-ink) 7%, transparent); }
-.tt-phero__side .soldier-card { box-shadow: none; border-color: var(--tt-rule); }
-.soldier-card:hover { box-shadow: none; }
-
-.tt-glass { gap: 0; margin: 0; border-top: 1px solid var(--tt-rule-strong); border-bottom: 1px solid var(--tt-rule); }
-.tt-glass > div, .tt-glass > div:hover { padding: var(--s-5) var(--s-5) var(--s-5) 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; transform: none; }
-.tt-glass > div + div { padding-left: var(--s-5); border-left: 1px solid var(--tt-rule); }
-.tt-glass dt { font: 500 var(--t-label)/1.4 var(--font-mono); }
-.tt-glass dd { color: var(--p-ink); font-size: clamp(30px, 3.2vw, 46px); }
-
-/* the countdown: no box, a rule on its left */
-.tt-clock { width: auto; padding: 0 0 0 var(--s-6); border: 0; border-left: 1px solid var(--tt-rule-strong); border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; }
-.tt-clock__time { color: var(--p-ink); font-size: clamp(40px, 4.4vw, 64px); }
-.tt-status { height: 24px; padding: 0 8px; border-radius: var(--r-sm); background: none; border: 1px solid var(--tt-rule-strong); color: var(--p-ink); font: 500 12px/1 var(--font-mono); }
-.tt-status.is-live { background: none; border-color: var(--tt-up); color: var(--tt-up); }
-
-/* a block of a data page: a strong rule, its heading, then the rows; never a card */
-.tt-panel, :root[data-theme="light"] .tt-panel { padding: var(--s-5) 0 0; border: 0; border-top: 1px solid var(--tt-rule-strong); border-radius: 0; background: none; box-shadow: none; }
-.tt-panel:hover { border-color: var(--tt-rule-strong); }
-.tt-panel__head h2 { font-size: var(--t-h3); }
-.tt-panel__aside { font: 500 var(--t-label)/1.4 var(--font-mono); }
-.tt-panel__text { color: var(--p-ink); opacity: .84; font-size: var(--t-body); }
-.tt-panel--feed { max-height: calc(10 * 60px + 64px); }
-.app-figs > div, .app-figs > div:hover { background: none; border: 0; border-top: 1px solid var(--tt-rule-strong); border-radius: 0; box-shadow: none; transform: none; padding: var(--s-4) 0 0; }
-.app-table tbody tr:hover, .tt-army-row:is(:hover, :focus-within) { background: color-mix(in oklab, var(--p-ink) 5%, transparent); }
-
-/* the first three: one ruled row of three columns, the winner marked by a blue rule and the larger figure */
-.tt-podium { align-items: stretch; gap: 0; border-top: 1px solid var(--tt-rule-strong); border-bottom: 1px solid var(--tt-rule); }
-.tt-podium__item { order: 2; }
-.tt-podium__item.is-1 { order: 1; }
-.tt-podium__item.is-3 { order: 3; }
-.tt-podium__item + .tt-podium__item, .tt-podium__item.is-1 + .tt-podium__item { border-left: 0; }
-.tt-podium__item:not(.is-1) .tt-podium__card { border-left: 1px solid var(--tt-rule); padding-left: var(--s-5); }
-.tt-podium__card, .tt-podium__item.is-1 .tt-podium__card, :root[data-theme="light"] .tt-podium__item:not(.is-1) .tt-podium__card {
-  height: 100%; align-content: start; padding: var(--s-5) var(--s-5) var(--s-5) 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--p-ink); }
-.tt-podium__item.is-1 .tt-podium__card { box-shadow: inset 0 3px 0 var(--p-accent); }
-a.tt-podium__card:hover { transform: none; box-shadow: none; background: color-mix(in oklab, var(--p-ink) 5%, transparent); }
-.tt-podium__item.is-1 a.tt-podium__card:hover { box-shadow: inset 0 3px 0 var(--p-accent); }
-.tt-podium__place, .tt-podium__item.is-1 .tt-podium__place { font: 500 var(--t-label)/1.4 var(--font-mono); color: var(--muted); }
-.tt-podium__big, .tt-podium__item.is-1 .tt-podium__big { font-size: clamp(36px, 4.2vw, 60px); margin-top: var(--s-3); }
-.tt-podium__item:not(.is-1) .tt-podium__big { color: color-mix(in oklab, var(--p-ink) 72%, transparent); }
-.tt-podium__meta, .tt-podium__item.is-1 .tt-podium__meta { color: var(--muted); }
-
-/* the three scoring rules: figures in the display face, the loss in red; no cards, no glow */
-.tt-rules { gap: 0; border-top: 1px solid var(--tt-rule-strong); border-bottom: 1px solid var(--tt-rule); }
-.tt-rule, :root[data-theme="light"] .tt-rule { padding: var(--s-5) var(--s-5) var(--s-5) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.tt-rule + .tt-rule { padding-left: var(--s-5); border-left: 1px solid var(--tt-rule); }
-.tt-rule:hover { transform: none; }
-.tt-rule::after { display: none; }
-.tt-rule b, :root:not([data-theme="light"]) .tt-rule b { font: var(--display-weight) clamp(36px, 4vw, 56px)/1 var(--font-display); letter-spacing: var(--display-tracking); color: var(--p-ink); }
-.tt-rule.is-neg b, :root:not([data-theme="light"]) .tt-rule.is-neg b { color: var(--tt-down); }
-.tt-rule p { font-size: var(--t-body); color: var(--p-ink); opacity: .84; }
-
-/* rank ladder cards and the army seal lose their boxes too */
-.tt-rankcard, :root[data-theme="light"] .tt-rankcard, .tt-rankcard[data-level="7"] { padding: var(--s-4) var(--s-4) var(--s-5) 0; border: 0; border-top: 1px solid var(--tt-rule-strong); border-radius: 0; background: none; box-shadow: none; }
-.tt-rankcard:hover { transform: none; }
-.tt-ladder-grid { gap: var(--s-6) var(--s-5); }
-.tt-armyseal { justify-items: start; padding: 0 0 0 var(--s-6); border: 0; border-left: 1px solid var(--tt-rule-strong); border-radius: 0; background: none; backdrop-filter: none; }
-.tt-armyseal__tick, .tt-armyseal__rank { color: var(--p-ink); }
-.tt-warline .is-score b { color: var(--p-ink); }
-.tt-bars__bar, .tt-army-row__bar i { background: var(--p-accent); }
-.tt-bars__track, .tt-army-row__bar { height: 4px; border-radius: 0; }
-.tt-day { border-radius: var(--r-sm); }
-
-/* home: the army board and the war chart sit on the ground with rules, not in lit boxes */
-.tt-army-picker, :root[data-theme="light"] .tt-army-picker { border: 0; border-top: 1px solid var(--tt-rule-strong); border-bottom: 1px solid var(--tt-rule); border-radius: 0; background: none; box-shadow: none; }
-.tt-army-picker__status { padding-inline: 0; font: 500 var(--t-label)/1.4 var(--font-mono); }
-.tt-army-row { padding-right: 0; }
-.tt-army-row::before { display: none; }
-.tt-army-row__main { padding-left: 0; }
-.tt-army-row:is(:hover, :focus-within) .tt-logo { transform: none; }
-.tt-army-picker__dot.is-live { background: var(--tt-up); box-shadow: none; }
-.tt-warframe, .tt-fig, .card .panel.tt-fig { background: var(--p-surface); }
-.tt-check, .tt-week, .tt-war, .tt-note { box-shadow: none; }
-
-@media (max-width: 1023px) {
-  .tt-glass > div:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .tt-glass > div:nth-child(n + 3) { border-top: 1px solid var(--tt-rule); }
-  .tt-clock, .tt-armyseal { padding-left: 0; border-left: 0; }
-}
-@media (max-width: 639px) {
-  .tt-podium__item:not(.is-1) .tt-podium__card { border-left: 0; padding-left: 0; border-top: 1px solid var(--tt-rule); }
-  .tt-rule + .tt-rule { padding-left: 0; border-left: 0; border-top: 1px solid var(--tt-rule); }
-  .tt-panel { padding: var(--s-5) 0 0; }
-  .tt-glass > div { padding: var(--s-4) var(--s-3) var(--s-4) 0; }
-  .tt-glass > div + div { padding-left: var(--s-3); }
-  .tt-glass > div:nth-child(odd) { padding-left: 0; }
-}
-
-/* home: the three steps as ruled columns, each with its numeral and its piece of the product */
-.tt-step { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-5) var(--s-5) 0 0; border-top: 1px solid var(--tt-rule-strong); }
-.tt-step__n { font: 500 var(--t-label)/1.4 var(--font-mono); color: var(--muted); }
-.tt-step h3 { margin: var(--s-2) 0 0; }
-.tt-step p { margin: 0; max-width: 34ch; }
-.tt-step__fig { margin-top: var(--s-5); }
-.tt-step__fig > .ui { width: 100%; }
-.tt-home-chart { align-self: start; }
-@media (max-width: 1023px) { .tt-home-chart { grid-column: 1 / -1; } }
-
-/* home, first screen: words left, the live board right (countdown over the first five armies), four figures under */
-.tt-hero { padding-top: var(--nav); }
-.tt-hero > .wrap > .tt-hero__in { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
-.tt-hero__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--s-8); align-items: center; padding-block: var(--s-7); }
-.tt-hero__words { display: grid; gap: var(--s-5); justify-items: start; }
-.tt-hero__kicker, .tt-hero__label, .tt-hero__at { margin: 0; font: 500 var(--t-label)/1.4 var(--font-mono); color: var(--muted); }
-.tt-hero h1 { margin: 0; max-width: 11ch; }
-.tt-hero .hero__lead { margin: 0; max-width: 40ch; }
-.tt-hero__board { display: grid; gap: var(--s-5); padding-left: var(--s-7); border-left: 1px solid var(--tt-rule-strong); }
-.tt-hero__clock { display: grid; gap: var(--s-2); }
-.tt-hero__time { margin: 0; white-space: nowrap; font: 500 clamp(40px, 4.6vw, 68px)/1 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.tt-hero__rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--tt-rule-strong); }
-.tt-hero__rows li { display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 56px; border-bottom: 1px solid var(--tt-rule); }
-.tt-hero__rank { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
-.tt-hero__army { display: grid; min-width: 0; }
-.tt-hero__army b { font-weight: 500; }
-.tt-hero__army small { font-size: var(--t-small); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt-hero__value { font: 500 var(--t-body) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tt-hero__strip { border-bottom: 0; }
-/* home: the Shareholder Card shown whole beside what is on it */
-.tt-cardshow { align-self: center; }
-.tt-cardshow a { display: block; }
-.tt-cardshow .soldier-card { border-radius: var(--r-lg); }
-@media (max-width: 1023px) {
-  .tt-hero__grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  .tt-hero__board { padding-left: 0; border-left: 0; }
-  .tt-hero > .wrap > .tt-hero__in { height: auto; }
-  .tt-cardshow { grid-column: 1 / -1; }
-}
-@media (max-width: 639px) {
-  .tt-hero__rows li:nth-child(n + 4) { display: none; }
-  .tt-hero__grid { padding-block: var(--s-5); }
-}
-main > #soldier { height: auto; min-height: 0; }
+/* cards: a faint top light and a hairline that warms to Base blue under the pointer */
+.tt-panel, .tt-rule, .tt-rankcard, .tt-podium__card:not(.is-1 *), .app-figs > div {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--p-ink) 4%, var(--p-surface)) 0%, var(--p-surface) 40%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 6%, transparent), 0 20px 40px -32px rgb(0 0 0 / .8); }
+.tt-panel { transition: border-color .3s var(--ease, ease); }
+.tt-panel:hover { border-color: color-mix(in oklab, var(--p-accent) 28%, transparent); }
+.tt-rule { position: relative; overflow: hidden; transition: transform .25s var(--ease, ease), border-color .25s var(--ease, ease); }
+.tt-rule:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--p-accent) 50%, transparent); }
+.tt-rule::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 82 255 / .22), transparent); pointer-events: none; }
+.tt-rule.is-neg::after { background: radial-gradient(closest-side, rgb(255 90 71 / .2), transparent); }
+:root[data-theme="light"] .tt-panel, :root[data-theme="light"] .tt-rule, :root[data-theme="light"] .tt-rankcard, :root[data-theme="light"] .tt-podium__item:not(.is-1) .tt-podium__card {
+  background: #fff; box-shadow: 0 1px 0 rgb(10 11 13 / .04), 0 18px 40px -28px rgb(10 11 13 / .35); }
+@media (prefers-reduced-motion: reduce) { .tt-rule { transition: none; } }

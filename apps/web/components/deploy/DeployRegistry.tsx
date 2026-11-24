@@ -200,18 +200,18 @@ export function DeployRegistry() {
     ? `# Indexer (Railway)\nREGISTRY_ADDRESS=${saved.registry}\nREGISTRY_START_BLOCK=${saved.deployBlock}\n\n# Web (Vercel)\nNEXT_PUBLIC_REGISTRY_ADDRESS=${saved.registry}\n\n# deployments.base.json (public; commit it)\n${JSON.stringify(record, null, 2)}`
     : "";
 
-  const panel = "border-t border-white/30 pt-6";
-  const soft = "rounded-md bg-white/5";
+  const panel = "rounded-[20px] border border-white/10 bg-base-gray p-6 sm:p-8";
+  const soft = "rounded-xl bg-white/5";
   const primary =
-    "inline-flex h-12 items-center justify-center rounded-md bg-base-blue px-6 font-medium text-on-accent transition-transform active:scale-[0.98] disabled:opacity-40";
+    "inline-flex h-12 items-center justify-center rounded-lg bg-[linear-gradient(180deg,#2a72ff,#0052ff_55%,#0047e0)] px-6 font-medium text-[#ffffff] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_-12px_rgba(0,82,255,0.9)] transition-transform active:scale-[0.98] disabled:opacity-40";
 
   return (
     <>
       <section className="acct-hero">
         <div className="mx-auto w-full max-w-[1440px] px-6 pb-14 pt-12 lg:px-20 lg:pb-16 lg:pt-16">
-          <p className="text-sm text-gray-400">Team only · not linked from the site</p>
-          <h1 className="mt-4 text-[clamp(36px,4.6vw,64px)] font-medium leading-[1.04] tracking-[-0.04em] text-white">Deploy the army registry</h1>
-          <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-gray-200">
+          <p className="text-sm text-[#b8c4ec]">Team only · not linked from the site</p>
+          <h1 className="mt-4 text-[clamp(36px,4.6vw,64px)] font-medium leading-[1.04] tracking-[-0.04em] text-[#ffffff]">Deploy the army registry</h1>
+          <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-[#ffffffcc]">
             Your wallet deploys TribeRegistry on Base and adds the ten armies: 11 transactions, each signed in your wallet. The connected wallet becomes the
             owner. No private key leaves your wallet.
           </p>
@@ -275,7 +275,7 @@ export function DeployRegistry() {
               )}
 
               {error && (
-                <p className="rounded-md border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">
+                <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">
                   {error}
                 </p>
               )}
@@ -285,7 +285,7 @@ export function DeployRegistry() {
                   <button type="button" className={primary} disabled={!!busy || (!plan && !saved)} onClick={run}>
                     {busy ?? (saved ? `Add the remaining ${10 - (count ?? 0)} armies` : "Deploy with my wallet")}
                   </button>
-                  <button type="button" className="inline-flex h-12 items-center rounded-md border border-white/15 px-5 font-medium hover:bg-white/5 disabled:opacity-40" disabled={!!busy} onClick={refresh}>
+                  <button type="button" className="inline-flex h-12 items-center rounded-lg border border-white/15 px-5 font-medium hover:bg-white/5 disabled:opacity-40" disabled={!!busy} onClick={refresh}>
                     Check again
                   </button>
                 </div>
@@ -302,7 +302,7 @@ export function DeployRegistry() {
               <pre className={`${soft} overflow-x-auto p-4 font-mono text-xs leading-relaxed`}>{envText}</pre>
               <button
                 type="button"
-                className="inline-flex h-11 items-center rounded-md border border-white/15 px-5 font-medium hover:bg-white/5"
+                className="inline-flex h-11 items-center rounded-lg border border-white/15 px-5 font-medium hover:bg-white/5"
                 onClick={() => navigator.clipboard?.writeText(envText).then(() => setCopied(true))}
               >
                 {copied ? "Copied" : "Copy all"}
