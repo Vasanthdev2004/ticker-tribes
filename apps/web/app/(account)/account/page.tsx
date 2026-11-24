@@ -8,15 +8,5 @@ export const metadata = {
 
 /** /account?army=NVDA: the buy-and-enlist flow. Every "Join <TICKER> Army" button on the site lands here. */
 export default function Account({ searchParams }: { searchParams: { army?: string } }) {
-  return (
-    <main className="px-4 py-10 sm:py-16">
-      <div className="w-full max-w-xl mx-auto space-y-6">
-        <ReferralBanner />
-        <EnlistFlow initialTicker={searchParams.army} />
-        <p className="text-xs text-gray-500 text-center">
-          Coinbase tokenized stocks are not available to US persons. Not investment advice.
-        </p>
-      </div>
-    </main>
-  );
+  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} />;
 }
