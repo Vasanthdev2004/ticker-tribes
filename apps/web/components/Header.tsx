@@ -18,7 +18,7 @@ const LINKS = [
  */
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-base-dark/75 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-base-dark">
       <div className="mx-auto grid h-16 w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-6 lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-20">
         <a href="/" className="flex items-center gap-2 whitespace-nowrap text-[19px] font-medium tracking-[-0.02em]">
           <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] text-base-blue" aria-hidden="true">

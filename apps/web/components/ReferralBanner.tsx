@@ -31,7 +31,7 @@ export function ReferralBanner() {
   if (!referrerLabel) return null;
 
   return (
-    <p className="mb-4 text-sm text-[#ffffffb3]">
+    <p className="mb-4 text-sm text-gray-300">
       Invited by{" "}
       <span className="text-base-blue font-medium">{referrerLabel}</span>
     </p>

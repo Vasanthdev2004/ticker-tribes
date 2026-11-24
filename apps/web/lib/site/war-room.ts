@@ -21,7 +21,7 @@ import {
   utc,
 } from "./data";
 import { html, raw, type Raw } from "./html";
-import { pageHero, panel, podium, stockMark } from "./kit";
+import { pageHero, panel, stockMark } from "./kit";
 import { shell, type ShellOptions } from "./shell";
 
 const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
@@ -186,7 +186,6 @@ function roomView(d: WarRoomData) {
   const until = d.war.now < boundary ? boundary : null;
   const stamp = w ? html`<time datetime="${new Date(w.scoredAt * 1000).toISOString()}">${utc(w.scoredAt).slice(4)}</time>` : null;
   const rows = standings(d.war, d.armies);
-  const topThree = w && w.armies.length >= 3 && anyScore ? w.armies.slice(0, 3) : [];
 
   return {
     status,
@@ -215,15 +214,6 @@ function roomView(d: WarRoomData) {
       empty: rows.length
         ? html``
         : html`<p class="app-empty">${status === "unavailable" ? "Standings are temporarily unavailable." : "No army scores yet."}</p>`,
-      podium: topThree.length
-        ? podium(topThree.map((a, i) => ({
-            place: i + 1,
-            head: html`${stockMark(a.ticker, "md")} ${a.ticker} · ${COMPANY[a.ticker] ?? a.ticker}`,
-            big: signed(a.score),
-            meta: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`,
-            href: `/army/${encodeURIComponent(a.ticker)}`,
-          })))
-        : html``,
       history: pastWars(d.wars),
     },
   };
@@ -268,7 +258,6 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     seed: 3,
   })}
   <div class="wrap">
-    <div data-war-part="podium">${parts.podium}</div>
     <div class="grid grid--top tt-room-grid">
       <div class="span-8">${panel("Standings", html`<p class="tt-room-updated" data-war-error aria-live="polite">${status === "unavailable" ? UNAVAILABLE : ""}</p><div data-war-part="empty">${parts.empty}</div>${raceBoard(rows)}`, { cls: "tt-standings", aside: html`<span data-war-part="updated">${parts.updated}</span>` })}</div>
       <div class="span-4 start-9">${panel("Moves", html`<div data-war-feed>${feed(d.activity, d.war.now)}</div>`, { cls: "tt-panel--feed" })}</div>
