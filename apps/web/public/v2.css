@@ -109,7 +109,7 @@ a:hover > .v2-arrow, .v2-btn:hover .v2-arrow { transform: translateX(3px); }
 .v2-section { padding-block: 112px; }
 h2 { font: 700 clamp(30px, 3.6vw, 50px)/1.08 var(--sans); letter-spacing: -0.04em; text-wrap: balance; }
 .v2-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; margin-bottom: 48px; }
-.v2-head--centre { display: grid; justify-items: center; gap: 16px; text-align: center; margin-bottom: 64px; }
+.v2-head--centre { display: grid; justify-content: center; justify-items: center; gap: 16px; text-align: center; margin-bottom: 64px; }
 .v2-head__note { font: 400 13px/1.4 var(--mono); color: var(--muted); }
 .v2-tile { display: block; border-radius: 24px; background: var(--tile); }
 .v2-cap { display: block; margin-top: 14px; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
@@ -141,7 +141,7 @@ h2 { font: 700 clamp(30px, 3.6vw, 50px)/1.08 var(--sans); letter-spacing: -0.04e
 .v2-chartbox__top span { font: 500 15px/1 var(--mono); color: var(--blue-ink); }
 .v2-chartbox__top em { margin-left: auto; font: 400 13px/1 var(--mono); color: var(--muted); font-style: normal; }
 .v2-chart { width: 100%; height: 220px; overflow: visible; }
-.v2-chart polyline { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.v2-chart polyline { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .v2-chart polyline.is-lead { stroke: var(--blue-ink); stroke-width: 2.6; }
 .v2-chart__zero { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .v2-chartbox__axis { display: flex; justify-content: space-between; font: 400 12px/1 var(--mono); color: var(--muted); }
@@ -193,6 +193,67 @@ h2 { font: 700 clamp(30px, 3.6vw, 50px)/1.08 var(--sans); letter-spacing: -0.04e
 .v2-footer__legal { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .v2-footer__word { margin-top: 40px; font: 700 31vw/.74 var(--sans); letter-spacing: -0.07em; text-align: center; color: var(--tile); white-space: nowrap; height: 17vw; user-select: none; }
 
+/* ── motion (public/v2.js). Everything rests in its final place without script or with reduced motion. ── */
+@view-transition { navigation: auto; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
+.v2-nav { transition: box-shadow .3s var(--ease); }
+.v2-nav.is-scrolled { box-shadow: 0 1px 0 var(--line); }
+.v2-btn--primary:hover { transform: translateY(-1px); }
+.v2-btn--primary:active { transform: scale(.97); }
+
+/* the home page arrives: the mark turns in, the headline rises word by word, the band lifts, the rows deal in */
+.v2-pre .v2-hero__mark { opacity: 0; transform: scale(.3) rotate(-120deg); transition: opacity .6s var(--ease), transform 1s var(--ease); }
+.v2-pre .v2-hero h1 { opacity: 0; }
+.v2-pre.v2-in .v2-hero h1 { opacity: 1; }
+.v2-word { display: inline-block; overflow: clip; overflow-clip-margin: .08em; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+.v2-word > span { display: inline-block; transform: translateY(112%); transition: transform 1s var(--ease) calc(var(--i, 0) * 80ms + 120ms); }
+.v2-pre .v2-hero .v2-lead, .v2-pre .v2-hero .v2-actions { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease) .6s, transform .9s var(--ease) .6s; }
+.v2-pre .v2-hero .v2-actions { transition-delay: .72s; }
+.v2-pre .v2-band { opacity: 0; transform: translateY(70px) scale(.965); transition: opacity .9s var(--ease) .55s, transform 1.2s var(--ease) .55s; }
+.v2-pre .v2-window { opacity: 0; transform: translateY(48px); transition: opacity .8s var(--ease) .85s, transform 1.1s var(--ease) .85s; }
+.v2-pre .v2-window__rows li { opacity: 0; transform: translateX(-14px); transition: opacity .5s var(--ease) calc(1.15s + var(--i, 0) * 55ms), transform .7s var(--ease) calc(1.15s + var(--i, 0) * 55ms); }
+.v2-in .v2-hero__mark, .v2-in .v2-word > span, .v2-in .v2-hero .v2-lead, .v2-in .v2-hero .v2-actions, .v2-in .v2-band, .v2-in .v2-window, .v2-in .v2-window__rows li { opacity: 1; transform: none; }
+
+/* blocks rise in as they come into view, a beat apart */
+.v2-js [data-rv] { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease) var(--rv-d, 0ms), transform 1s var(--ease) var(--rv-d, 0ms); }
+.v2-js [data-rv].is-in, .v2-safe [data-rv] { opacity: 1; transform: none; }
+
+/* the ticker tape */
+.v2-tape { margin-top: 56px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.v2-tape__run { display: flex; width: max-content; animation: v2-tape 46s linear infinite; }
+.v2-tape:hover .v2-tape__run { animation-play-state: paused; }
+.v2-tape__item { display: inline-flex; align-items: center; gap: 10px; padding-inline: 26px; white-space: nowrap; }
+.v2-tape__item b { font: 500 14px/1 var(--mono); }
+.v2-tape__item i { font-style: normal; font-size: 14px; color: var(--muted); }
+@keyframes v2-tape { to { transform: translateX(-50%); } }
+
+/* the statement lights up word by word as it crosses the screen */
+.v2-lit > span { opacity: .14; transition: opacity .45s var(--ease); }
+.v2-lit.is-lit > span { opacity: 1; }
+
+/* the marks lean with the pointer and drift with the scroll; the ring swells as the stage passes */
+.v2-orbit__card { transform: translate3d(calc(var(--mx, 0) * var(--depth, 1) * -38px), calc(var(--my, 0) * var(--depth, 1) * -38px + var(--p, 0) * var(--depth, 1) * -110px), 0); transition: transform .6s var(--ease), box-shadow .3s var(--ease); }
+.v2-orbit__ring { scale: calc(1 + var(--p, 0) * .5); transition: scale .5s var(--ease); }
+
+/* charts draw; the footer word rises into place */
+.v2-js .v2-chart polyline { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.v2-js .v2-chart.is-drawn polyline, .v2-safe .v2-chart polyline { stroke-dashoffset: 0; transition: stroke-dashoffset 1.8s var(--ease) calc(var(--i, 0) * 70ms); }
+.v2-js .v2-footer__word { transform: translateY(calc(70% - var(--rise, 0%) * .7)); transition: transform .5s var(--ease); }
+
+/* a light under the pointer on the blue band, the join band and the winner's tile */
+.v2-band::after, .v2-cta::after, .tt-podium__item.is-1 .tt-podium__card::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease);
+  background: radial-gradient(460px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .24), transparent 62%); }
+.v2-cta::after { background: radial-gradient(460px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in oklab, var(--blue-ink) 16%, transparent), transparent 62%); }
+.tt-podium__item.is-1 .tt-podium__card { position: relative; isolation: isolate; overflow: hidden; }
+.has-light::after { opacity: 1 !important; }
+
+/* small things: an answer opens softly */
+.v2-faq__list details[open] p { animation: v2-open .45s var(--ease); }
+@keyframes v2-open { from { opacity: 0; transform: translateY(-6px); } }
+
 @media (max-width: 1023px) {
   .v2-nav__in { grid-template-columns: 1fr auto; }
   .v2-nav__links { display: none; }
@@ -228,6 +289,6 @@ h2 { font: 700 clamp(30px, 3.6vw, 50px)/1.08 var(--sans); letter-spacing: -0.04e
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .v2-orbit__card { animation: none; }
+  .v2-orbit__card, .v2-tape__run, .v2-faq__list details[open] p { animation: none; }
   * { transition-duration: .01ms !important; }
 }

@@ -83,6 +83,12 @@ function hero(d: Home2Data): Raw {
 </section>`;
 }
 
+/** A slow tape of the ten armies, as on a stock ticker. Decorative: the armies are listed for real below. */
+function tape(): Raw {
+  const run = STOCK_TOKENS.map((t) => html`<span class="v2-tape__item">${mark(t.ticker, 28)}<b>${t.ticker}</b><i>${COMPANY[t.ticker] ?? t.ticker}</i></span>`);
+  return html`<div class="v2-tape" aria-hidden="true"><div class="v2-tape__run">${run}${run}</div></div>`;
+}
+
 function statement(): Raw {
   return html`<section class="v2-statement" aria-label="When the war runs">
   <div class="v2-wrap">
@@ -242,6 +248,7 @@ function questions(): Raw {
 export function homePage2(d: Home2Data): Raw {
   const main = html`<main id="top">
 ${hero(d)}
+${tape()}
 ${statement()}
 ${orbit()}
 ${armies(d)}
