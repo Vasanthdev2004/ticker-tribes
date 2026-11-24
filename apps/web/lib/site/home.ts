@@ -8,6 +8,7 @@ import {
   nextWarWindow,
   pct,
   rankArmies,
+  short,
   signed,
   usd,
   utc,
@@ -23,6 +24,8 @@ export interface HomeData {
   available: boolean;
   war: CurrentWar;
   timeline: ScorePoint[] | null;
+  /** The first soldier on the ranks board, whose Shareholder Card the page shows; none before anyone enlists. */
+  topSoldier?: string | null;
 }
 
 const OPTIONS: ShellOptions = {
@@ -33,70 +36,72 @@ const OPTIONS: ShellOptions = {
   head: raw(`<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="/assets/moments/moments.js">
 <link rel="modulepreload" href="/assets/moments/lib.js">
-<link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js">
 <link rel="modulepreload" href="/assets/moments/line-carries-colour/moment.js">`),
 };
 
-/**
- * The War Room as a window: the ten armies ranked by this war's score, or by active holders before a war starts.
- * When the indexer cannot be reached the rows keep their place but show a dash, never a made-up number.
- */
-function warWindow(d: HomeData): Raw {
+/** Ticks the hero's countdown once a second; without script the line shows the date. */
+const HERO_CLOCK = `<script>(()=>{const c=document.querySelector('[data-home-until]');const u=Number(c&&c.dataset.homeUntil);if(!u)return;const p=n=>String(n).padStart(2,'0');const t=()=>{let s=Math.max(0,u-Math.floor(Date.now()/1000));const d=Math.floor(s/86400);s%=86400;c.textContent=(d?d+'d ':'')+p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};t();setInterval(t,1000)})()</script>`;
+
+/** The first five armies of the board: this war's score, or active holders before a war; a dash when nothing is measured. */
+function heroRows(d: HomeData): Raw {
   const w = d.war.war;
   const down = d.war.available === false || !d.available;
   const rows = w
-    ? w.armies.map((a) => ({ ticker: a.ticker, line: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`, score: signed(a.score), rank: `#${a.rank}` }))
-    : rankArmies(d.armies).map((a, i) => {
-        const measured = !down && a.snapshotAt !== null;
-        return { ticker: a.ticker, line: measured ? `${a.activeMembers} active holders` : down ? "Data unavailable" : "Awaiting first snapshot", score: "—", rank: measured ? `#${i + 1}` : "—" };
-      });
-  const status = w?.status === "live" ? "Live" : w ? "Final" : down ? "Unavailable" : "Next war " + utc((d.war.next ?? nextWarWindow(d.war.now)).startAt);
-  return html`<div class="ui ui-panel ui-win tt-room" data-ui="window">
-  <div class="ui-win__bar">
-    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="ui-win__crumb">Ticker Tribes <i>/</i> <b>War Room</b></span>
-    <span class="ui-spacer"></span>
-    <span class="tt-chip">${status}</span>
-  </div>
-  <div class="ui-win__body">
-    <nav class="ui-win__side" aria-hidden="true">
-      <span class="ui-win__nav is-on">Standings<em>10</em></span>
-      <span class="ui-win__nav">Score chart</span>
-      <span class="ui-win__nav">Moves</span>
-      <span class="ui-win__label">Points</span>
-      <span class="ui-win__nav">+100 holder gained</span>
-      <span class="ui-win__nav">−100 holder lost</span>
-      <span class="ui-win__nav">±10 per 1% price</span>
-    </nav>
-    <div class="ui-win__main">
-      <div class="ui-win__cols" aria-hidden="true"><span>Army</span><span>This war</span><span>Score</span><span>Rank</span></div>
-      <ul class="ui-win__rows" data-ly-steps="520">
-        ${rows.map(
-          (r, i) =>
-            html`<li class="ui-win__row" data-row${i < 5 ? raw(" data-step") : ""}>${stockMark(r.ticker, "sm")}<span class="ui-win__who">${r.ticker} Army</span><span class="ui-win__sub">${r.line}</span><span class="ui-win__st${i === 0 && w ? " is-done" : ""}" data-st>${r.score}</span><span class="ui-win__age">${r.rank}</span></li>`,
-        )}
-      </ul>
-    </div>
-  </div>
-</div>`;
+    ? w.armies.slice(0, 5).map((a) => ({ ticker: a.ticker, line: `${signed(a.gained - a.lost)} holders · ${pct(a.priceMoveBps)} price`, value: signed(a.score), rank: `${a.rank}` }))
+    : rankArmies(d.armies)
+        .slice(0, 5)
+        .map((a, i) => {
+          const measured = !down && a.snapshotAt !== null;
+          return {
+            ticker: a.ticker,
+            line: measured ? (COMPANY[a.ticker] ?? a.ticker) : down ? "Data unavailable" : "Awaiting first snapshot",
+            value: measured ? `${a.activeMembers.toLocaleString("en-US")} active` : "—",
+            rank: measured && a.activeMembers > 0 ? `${i + 1}` : "·",
+          };
+        });
+  return html`<ol class="tt-hero__rows">${rows.map(
+    (r) => html`<li><span class="tt-hero__rank">${r.rank}</span>${stockMark(r.ticker, "md")}<span class="tt-hero__army"><b>${r.ticker} Army</b><small>${r.line}</small></span><span class="tt-hero__value">${r.value}</span></li>`,
+  )}</ol>`;
 }
 
+/**
+ * The first screen: the words on the left, the live board on the right (the countdown to the next war over the
+ * first five armies), and a ruled strip of four figures closing it. Flat on the ground, like the data pages.
+ */
 function hero(d: HomeData): Raw {
   const w = d.war;
+  const live = w.war?.status === "live";
   const next = w.next ?? nextWarWindow(w.now);
-  const timing = w.war?.status === "live" ? `Live until ${utc(w.war.endAt)}` : `Next war ${utc(next.startAt)}`;
-  return html`<section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__c">
-        <a class="pill" href="/war"><span>War Room</span>${w.available === false ? "" : html`<span class="muted">${timing}</span>`}</a>
-        <h1 id="hero-h"><span class="ly-mark" aria-hidden="true"></span> Army leaderboards for Base stocks</h1>
-        <p class="hero__lead">Hold $1 or more of a Coinbase tokenized stock on Base, then enlist in its army to compete in the Weekend War.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#armies">${MAIN_ACTION}${arrow()}</a></div>
+  const until = live ? w.war!.endAt : next.startAt;
+  const measured = d.available && d.armies.some((a) => a.snapshotAt !== null);
+  const active = d.armies.reduce((n, a) => n + a.activeMembers, 0);
+  const held = d.armies.reduce((n, a) => n + BigInt(a.activeValueUsdMicros), 0n);
+  return html`<section class="hero tt-hero" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text tt-hero__in">
+      <div class="tt-hero__grid">
+        <div class="tt-hero__words">
+          <p class="tt-hero__kicker">Coinbase tokenized stocks on Base</p>
+          <h1 id="hero-h">Army leaderboards for Base stocks</h1>
+          <p class="hero__lead">Hold $1 or more of a stock in your own wallet, enlist in its army and fight the Weekend War.</p>
+          <div class="btn-row"><a class="btn btn--primary" href="#armies">${MAIN_ACTION}${arrow()}</a><a class="btn btn--secondary" href="/war">Open the War Room</a></div>
+        </div>
+        <div class="tt-hero__board">
+          <div class="tt-hero__clock">
+            <p class="tt-hero__label">${live ? html`<span class="app-live">The war ends in</span>` : "The next war starts in"}</p>
+            <p class="tt-hero__time" data-home-until="${until}">${utc(until)}</p>
+            <p class="tt-hero__at">${utc(until)}</p>
+          </div>
+          ${heroRows(d)}
+        </div>
       </div>
-      <div class="hero__window" data-fx="gradient-mesh" data-fx-palette='{"bg":"#050b22","surface":"#0b2a8f","accent":"#0052ff","ink":"#f4f6fa","muted":"#7f9bff"}' data-fx-seed="11">
-        <div class="ly-piece">${warWindow(d)}</div>
-      </div>
+      <dl class="tt-glass tt-hero__strip" style="--n: 4">
+        <div><dt>Armies</dt><dd>10</dd></div>
+        <div><dt>Active holders</dt><dd>${measured ? active.toLocaleString("en-US") : "—"}</dd></div>
+        <div><dt>Held by them</dt><dd>${measured ? usd(held) : "—"}</dd></div>
+        <div><dt>To join</dt><dd>$1 <small>of the stock</small></dd></div>
+      </dl>
     </div></div>
+    ${raw(HERO_CLOCK)}
   </section>`;
 }
 
@@ -172,12 +177,26 @@ function war(d: HomeData): Raw {
   </section>`;
 }
 
-/** One statement in its own screen; its letters fly into the line (the page's first moment). */
-function statement(): Raw {
-  return html`<section class="section" id="soldier" data-moment="letters-assemble" aria-labelledby="soldier-h">
+/** What a soldier is, beside a real Shareholder Card: the first soldier of the ranks board, or the plain card before anyone enlists. */
+function statement(d: HomeData): Raw {
+  const who = d.topSoldier ?? null;
+  const card = html`<img class="soldier-card" src="/card/${who ?? "0x0000000000000000000000000000000000000000"}" width="1200" height="630" loading="lazy" decoding="async" alt="${who ? `The Shareholder Card of ${short(who)}: army, rank, soldier number and hold streak` : "A Shareholder Card before anyone has enlisted"}">`;
+  return html`<section class="section" id="soldier" aria-labelledby="soldier-h">
     <div class="wrap">
-      <h2 class="mo-la__type" id="soldier-h">Every soldier has a number</h2>
-      <p class="mo-la__sub">Your wallet gets its number when you enlist. Your daily hold streak and counted recruits set your rank.</p>
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="soldier-h">Every soldier has a number</h2>
+          <p class="t-lead">Your wallet gets its number the moment you enlist. It goes on your Shareholder Card with your rank.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Soldier number</span><span class="rows__value">the order you enlisted in</span></li>
+            <li><span class="rows__name">Hold streak</span><span class="rows__value">days in a row at $1 or more</span></li>
+            <li><span class="rows__name">Recruits</span><span class="rows__value">friends who held for 24 hours</span></li>
+          </ul>
+        </div>
+        <div class="span-7 start-6 tt-cardshow" data-visual>
+          ${who ? html`<a href="/soldier/${who}" aria-label="The soldier page of ${short(who)}">${card}</a>` : card}
+        </div>
+      </div>
     </div>
   </section>`;
 }
@@ -294,7 +313,7 @@ export function homePage(d: HomeData): Raw {
   ${hero(d)}
   ${armies(d)}
   ${war(d)}
-  ${statement()}
+  ${statement(d)}
   ${ranks()}
   ${how()}
   ${questions()}
