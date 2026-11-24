@@ -1,4 +1,4 @@
-/** The data pages: one army, the Weekend War, the stats. Natural height, the same shell and type as the home page. */
+/** The data pages: one army, the stats, a soldier. Each opens on the lit page hero (kit.ts); the data sits in panels below. */
 import { STOCK_TOKENS, type StockToken } from "@ticker-tribes/shared";
 
 import {
@@ -20,6 +20,7 @@ import {
 import { cardModel, recruitUrl, shareLinks, streakLine } from "./card";
 import type { Recruit, Soldier } from "./data";
 import { html, raw, type Raw } from "./html";
+import { insignia, pageHero, panel } from "./kit";
 import { arrow, shell, type ShellOptions } from "./shell";
 
 const dayLabel = (day: number) => utc(day * 86_400).slice(4, 10).replace(",", "");
@@ -80,66 +81,61 @@ export function armyPage(d: ArmyData): Raw {
     description: `The ${t.ticker} Army on Ticker Tribes: ${a.activeMembers} active holders of ${t.symbol}, its hold-streak leaders, Generals and every enlistment.`,
     home: "/",
   };
-  const main = html`<main id="top" class="app-main">
+  const maxStreak = Math.max(1, ...d.leaders.map((m) => m.currentStreak));
+  const main = html`<main id="top" class="app-main has-hero">
+  ${pageHero({
+    crumb: html`<a href="/#armies">Armies</a> / ${t.ticker}`,
+    title: `${t.ticker} Army`,
+    lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your own wallet and you are a soldier.`,
+    actions: html`<a class="btn btn--primary" href="/account?army=${t.ticker}">Join ${t.ticker} Army${arrow()}</a>
+        <a class="btn btn--secondary tt-btn-glass" href="${SCAN}/token/${t.address}">See ${t.symbol} on Basescan</a>`,
+    side: html`<div class="tt-armyseal"><span class="tt-armyseal__tick">${t.ticker}</span><span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span></div>`,
+    stats: [
+      { label: "Active holders", value: a.activeMembers },
+      { label: "Enlisted", value: a.members },
+      { label: "Held by active holders", value: usd(a.activeValueUsdMicros) },
+      { label: "Weekend War", value: warRow ? html`#${warRow.rank} <small>${signed(warRow.score)}</small>` : "Not started" },
+    ],
+    seed: 5 + rank,
+  })}
   <div class="wrap">
-    <div class="app-head">
-      <p class="app-crumb"><a href="/#join">Armies</a> / ${t.ticker}</p>
-      <h1>${t.ticker} Army</h1>
-      <p class="t-lead">${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your own wallet and you are a soldier.</p>
-      <div class="btn-row">
-        <a class="btn btn--primary" href="/account?army=${t.ticker}">Join ${t.ticker} Army${arrow()}</a>
-        <a class="btn btn--secondary" href="${SCAN}/token/${t.address}">See ${t.symbol} on Basescan</a>
-      </div>
-    </div>
-    <dl class="app-figs">
-      <div><dt>Rank</dt><dd>#${rank} of ${ranked.length}</dd></div>
-      <div><dt>Active holders</dt><dd>${a.activeMembers}</dd></div>
-      <div><dt>Enlisted</dt><dd>${a.members}</dd></div>
-      <div><dt>Held by active holders</dt><dd>${usd(a.activeValueUsdMicros)}</dd></div>
-    </dl>
     ${
       warRow && d.war.war
-        ? html`<div class="app-block">
-      <h2>Weekend War ${d.war.war.label}${d.war.war.status === "live" ? ", live" : ", final"}</h2>
-      <table class="app-table">
-        <thead><tr><th>Rank</th><th>Holders gained</th><th>Holders lost</th><th>Price move</th><th class="num">Score</th></tr></thead>
-        <tbody><tr><td>#${warRow.rank}</td><td>${warRow.gained}</td><td>${warRow.lost}</td><td>${pct(warRow.priceMoveBps)}</td><td class="num">${signed(warRow.score)}</td></tr></tbody>
-      </table>
-      <p><a class="link" href="/war">See the whole war</a></p>
-    </div>`
+        ? panel(
+            `Weekend War ${d.war.war.label}`,
+            html`<div class="tt-warline">
+        <div><span>Rank</span><b>#${warRow.rank}</b></div>
+        <div><span>Holders gained</span><b>+${warRow.gained}</b></div>
+        <div><span>Holders lost</span><b>${warRow.lost ? `−${warRow.lost}` : "0"}</b></div>
+        <div><span>Price move</span><b>${pct(warRow.priceMoveBps)}</b></div>
+        <div class="is-score"><span>Score</span><b>${signed(warRow.score)}</b></div>
+      </div>`,
+            { aside: html`${d.war.war.status === "live" ? html`<span class="app-live">Live</span> ` : "Final · "}<a class="link" href="/war">Open the War Room</a>` },
+          )
         : ""
     }
     <div class="grid grid--top">
-      <div class="app-block span-7">
-        <h2>Hold-streak leaders</h2>
-        ${
-          d.leaders.length
-            ? html`<table class="app-table">
-          <thead><tr><th>#</th><th>Wallet</th><th class="hide-sm">Holding</th><th class="hide-sm">Best</th><th class="num">Streak</th></tr></thead>
-          <tbody>${d.leaders.map(
-            (m, i) => html`<tr><td>${i + 1}</td><td>${wallet(m.account)}</td><td class="hide-sm">${usd(m.valueUsdMicros)}</td><td class="hide-sm">${m.longestStreak} days</td><td class="num">${m.active ? `${m.currentStreak} days` : "inactive"}</td></tr>`,
-          )}</tbody>
-        </table>`
-            : html`<p class="app-empty">No soldiers yet. The first wallet to enlist is Soldier #1.</p>`
-        }
-      </div>
-      <div class="app-block span-4 start-9">
-        <h2>Generals</h2>
-        ${
-          d.generals.length
-            ? html`<table class="app-table">
-          <thead><tr><th>Wallet</th><th class="num">Recruits</th></tr></thead>
-          <tbody>${d.generals.map((g) => html`<tr><td>${wallet(g.account)}</td><td class="num">${g.recruitCount}</td></tr>`)}</tbody>
-        </table>`
-            : html`<p class="app-empty">No Generals yet. Recruit one soldier who holds for 24 hours and you are the first.</p>`
-        }
-        <p class="t-small muted">Your recruit link is this page's address with <span class="mono">?ref=yourWallet</span> at the end.</p>
-      </div>
+      <div class="span-8">${panel(
+        "Hold-streak leaders",
+        d.leaders.length
+          ? html`<ol class="tt-bars">${d.leaders.map(
+              (m, i) => html`<li><span class="tt-bars__n">${i + 1}</span><a class="mono" href="/soldier/${m.account}">${short(m.account)}</a><span class="tt-bars__track"><span class="tt-bars__bar" style="--w: ${Math.round(((m.active ? m.currentStreak : 0) / maxStreak) * 100)}"></span></span><span class="tt-bars__val hide-sm">${usd(m.valueUsdMicros)}</span><b class="tt-bars__val">${m.active ? `${m.currentStreak} d` : "inactive"}</b></li>`,
+            )}</ol>`
+          : html`<p class="app-empty">No soldiers yet. The first wallet to enlist is Soldier #1.</p>`,
+        { aside: "Days in a row at $1 or more" },
+      )}</div>
+      <div class="span-4 start-9">${panel(
+        "Generals",
+        d.generals.length
+          ? html`<ul class="tt-generals">${d.generals.map(
+              (g) => html`<li><a class="mono" href="/soldier/${g.account}">${short(g.account)}</a><b>${g.recruitCount}</b><span>recruits</span></li>`,
+            )}</ul>`
+          : html`<p class="app-empty">No recruiters yet. Recruit one soldier who holds for 24 hours and you lead this list.</p>`,
+        { aside: html`${insignia(7, 20)}` },
+      )}
+      <p class="t-small muted tt-note-line">Your recruit link is this page's address with <span class="mono">?ref=yourWallet</span> at the end.</p></div>
     </div>
-    <div class="app-block">
-      <h2>Latest moves</h2>
-      ${moves(d.activity, d.armies, d.war.now, "Every enlistment and defection appears here with its transaction.")}
-    </div>
+    ${panel("Latest moves", moves(d.activity, d.armies, d.war.now, "Every enlistment and defection appears here with its transaction."))}
   </div>
 </main>`;
   return shell(o, main, appFooter());
@@ -158,51 +154,44 @@ export function statsPage(d: { stats: Stats; armies: Army[]; live: boolean; acti
     home: "/",
     current: "stats",
   };
-  const main = html`<main id="top" class="app-main">
+  const max = Math.max(1, ...ranked.map((a) => a.activeMembers));
+  const main = html`<main id="top" class="app-main has-hero">
+  ${pageHero({
+    crumb: "Counted from TribeRegistry events and daily balance snapshots on Base",
+    title: "Stats",
+    lead: d.live
+      ? "Wallets, not transactions. A wallet is active while it holds $1 or more of its army's stock at the daily snapshot."
+      : "Enlisting has not opened yet, so every count is zero. Numbers appear here with the first onchain enlistment.",
+    stats: [
+      { label: "Active holders", value: s.active },
+      { label: "Enlisted now", value: s.enlisted },
+      { label: "Recruits that held 24 hours", value: s.recruited },
+      { label: "Soldiers who recruited", value: `${rate}%` },
+    ],
+    seed: 23,
+  })}
   <div class="wrap">
-    <div class="app-head">
-      <p class="app-crumb">Counted from TribeRegistry events and daily balance snapshots on Base</p>
-      <h1>Stats</h1>
-      <p class="t-lead">${
-        d.live
-          ? "Wallets, not transactions. A wallet is active while it holds $1 or more of its army's stock at the daily snapshot."
-          : "Enlisting has not opened yet, so every count is zero. Numbers appear here with the first onchain enlistment."
-      }</p>
-    </div>
-    <dl class="app-figs">
-      <div><dt>Active holders</dt><dd>${s.active}</dd></div>
-      <div><dt>Enlisted now</dt><dd>${s.enlisted}</dd></div>
-      <div><dt>Recruits that held 24 hours</dt><dd>${s.recruited}</dd></div>
-      <div><dt>Soldiers who recruited</dt><dd>${rate}%</dd></div>
-    </dl>
     <div class="grid grid--top">
-      <div class="app-block span-7">
-        <h2>Armies</h2>
-        <table class="app-table">
-          <thead><tr><th>#</th><th>Army</th><th class="hide-sm">Enlisted</th><th>Active</th><th class="num">Held by active</th></tr></thead>
-          <tbody>${ranked.map(
-            (a, i) => html`<tr><td>${i + 1}</td><td><a href="/army/${a.ticker}">${a.ticker} Army</a></td><td class="hide-sm">${a.members}</td><td>${a.activeMembers}</td><td class="num">${usd(a.activeValueUsdMicros)}</td></tr>`,
-          )}</tbody>
-        </table>
-      </div>
-      <div class="app-block span-4 start-9">
-        <h2>Totals</h2>
-        <ul class="rows">
+      <div class="span-8">${panel(
+        "Armies by active holders",
+        html`<ol class="tt-bars tt-bars--army">${ranked.map(
+          (a, i) => html`<li><span class="tt-bars__n">${i + 1}</span><a class="tt-bars__army" href="/army/${a.ticker}"><span class="tt-tick tt-tick--row">${a.ticker}</span><span class="hide-sm">${COMPANY[a.ticker] ?? ""}</span></a><span class="tt-bars__track"><span class="tt-bars__bar" style="--w: ${Math.round((a.activeMembers / max) * 100)}"></span></span><span class="tt-bars__val hide-sm">${usd(a.activeValueUsdMicros)}</span><b class="tt-bars__val">${a.activeMembers}</b></li>`,
+        )}</ol>`,
+        { aside: `${ranked.length} armies` },
+      )}</div>
+      <div class="span-4 start-9">${panel(
+        "Totals",
+        html`<ul class="rows">
           <li><span class="rows__name">Ever enlisted</span><span class="rows__value">${s.everEnlisted}</span></li>
           <li><span class="rows__name">Soldiers with a recruit</span><span class="rows__value">${s.recruiters}</span></li>
           <li><span class="rows__name">Defections</span><span class="rows__value">${s.defections}</span></li>
         </ul>
         <p class="t-small muted">${
-          registry
-            ? html`Registry contract: <a class="mono" href="${SCAN}/address/${registry}">${short(registry)}</a>. `
-            : ""
-        }<a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes">Check the counting code</a></p>
-      </div>
+          registry ? html`Registry contract: <a class="mono" href="${SCAN}/address/${registry}">${short(registry)}</a>. ` : ""
+        }<a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes">Check the counting code</a></p>`,
+      )}</div>
     </div>
-    <div class="app-block">
-      <h2>Latest moves</h2>
-      ${moves(d.activity, d.armies, d.now, "Every enlistment and defection appears here with its transaction.")}
-    </div>
+    ${panel("Latest moves", moves(d.activity, d.armies, d.now, "Every enlistment and defection appears here with its transaction."))}
   </div>
 </main>`;
   return shell(o, main, appFooter());
@@ -223,76 +212,64 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
     origin: d.origin,
   };
   const links = c ? shareLinks(d.origin, c) : null;
-  const main = html`<main id="top" class="app-main">
-  <div class="wrap">
-    <div class="app-head">
-      <p class="app-crumb">${c ? html`<a href="/army/${c.ticker}">${c.ticker} Army</a> / ` : ""}<a class="mono" href="${SCAN}/address/${d.address}">${short(d.address)}</a></p>
-      <h1>${c ? `${c.rank} of the ${c.ticker} Army, Soldier #${c.soldierNumber}` : "This wallet is not in an army"}</h1>
-      <p class="t-lead">${
-        c
-          ? `Enlisted ${c.enlisted}. ${c.active ? `Holding ${c.holding} of ${c.company} stock. Hold streak: ${c.streak} ${c.streak === 1 ? "day" : "days"}.` : "Holding less than $1 at the last snapshot, so the streak is at zero."}`
-          : "Hold $1 or more of a Coinbase tokenized stock on Base, enlist, and the Shareholder Card appears here."
-      }</p>
-    </div>
+  const card = html`<img class="soldier-card" src="/card/${d.address}" width="1200" height="630" alt="${
+    c ? `Shareholder Card: ${c.ticker} Army, Soldier #${c.soldierNumber}, ${streakLine(c)}` : "Shareholder Card: join an army"
+  }">`;
+  const main = html`<main id="top" class="app-main has-hero">
+  ${pageHero({
+    crumb: html`${c ? html`<a href="/army/${c.ticker}">${c.ticker} Army</a> / ` : ""}<a class="mono" href="${SCAN}/address/${d.address}">${short(d.address)}</a>`,
+    title: c ? html`<span class="tt-phero__rank">${insignia(c.rankLevel, 48)}</span>${c.rank} of the ${c.ticker} Army` : "This wallet is not in an army",
+    lead: c
+      ? `Soldier #${c.soldierNumber}, enlisted ${c.enlisted}. ${c.active ? `Holding ${c.holding} of ${c.company} stock.` : "Holding less than $1 at the last snapshot, so the streak is at zero."}`
+      : "Hold $1 or more of a Coinbase tokenized stock on Base, enlist, and the Shareholder Card appears here.",
+    actions: c && links
+      ? html`<a class="btn btn--primary" href="${links.x}">Post on X${arrow()}</a><button class="btn btn--secondary tt-btn-glass" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Recruit link copied">Copy the recruit link</button>`
+      : html`<a class="btn btn--primary" href="/#join">Join an army${arrow()}</a>`,
+    side: card,
+    stats: c
+      ? [
+          { label: "Rank", value: c.rank },
+          { label: "Hold streak", value: `${c.active ? c.streak : 0} d`, note: `Best ${c.longestStreak} d` },
+          { label: "Recruits counted", value: c.recruits },
+          { label: "Next rank", value: html`<small>${c.nextRank ?? "Top rank"}</small>` },
+        ]
+      : undefined,
+    seed: 31,
+  })}
+  ${
+    c && d.member && links
+      ? html`<div class="wrap">
     <div class="grid grid--top">
-      <div class="span-7">
-        <img class="soldier-card" src="/card/${d.address}" width="1200" height="630" alt="${
-          c ? `Shareholder Card: ${c.ticker} Army, Soldier #${c.soldierNumber}, ${streakLine(c)}` : "Shareholder Card: join an army"
-        }">
-      </div>
-      <div class="app-block span-4 start-9">
-        ${
-          c && links
-            ? html`<h2>Share the card</h2>
-        <div class="soldier-share">
-          <a class="btn btn--primary" href="${links.x}">Post on X${arrow()}</a>
+      <div class="span-8">${panel(
+        "Daily snapshots",
+        d.member.history.length
+          ? html`<div class="tt-days">${d.member.history
+              .slice(0, 28)
+              .reverse()
+              .map((h) => html`<span class="tt-day${h.active ? " is-on" : ""}" title="${dayLabel(h.day)}: ${usd(h.valueUsdMicros)}"><small>${dayLabel(h.day)}</small>${name.get(h.tribeId) ?? "?"}</span>`)}</div>`
+          : html`<p class="app-empty">The first snapshot is taken just after 00:00 UTC on the day after enlisting.</p>`,
+        { aside: "Last 28 days, 00:00 UTC" },
+      )}</div>
+      <div class="span-4 start-9">${panel(
+        "Share the card",
+        html`<div class="soldier-share">
           <a class="btn btn--secondary" href="${links.farcaster}">Cast on Farcaster</a>
           <a class="btn btn--secondary" href="${links.telegram}">Send on Telegram</a>
-          <button class="btn btn--secondary" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Recruit link copied">Copy the recruit link</button>
         </div>
-        <p class="t-small muted">Anyone who enlists through the link counts as a recruit of this wallet once they have held $1 or more for 24 hours.</p>`
-            : html`<h2>Get a card</h2>
-        <div class="soldier-share"><a class="btn btn--primary" href="/#join">Join an army${arrow()}</a></div>`
-        }
-      </div>
+        <p class="t-small muted">Anyone who enlists through your recruit link counts once they have held $1 or more for 24 hours.</p>`,
+      )}</div>
     </div>
-    ${
-      c && d.member
-        ? html`<dl class="app-figs">
-      <div><dt>Rank</dt><dd><span class="tt-rank" data-level="${c.rankLevel}">${c.rankLevel}</span>${c.rank}</dd></div>
-      <div><dt>Hold streak</dt><dd>${c.active ? `${c.streak} days` : "0 days"}</dd></div>
-      <div><dt>Recruits counted</dt><dd>${c.recruits}</dd></div>
-      <div><dt>Next rank</dt><dd class="app-figs__small">${c.nextRank ?? "Top rank"}</dd></div>
-    </dl>
-    <div class="grid grid--top">
-      <div class="app-block span-7">
-        <h2>Daily snapshots</h2>
-        ${
-          d.member.history.length
-            ? html`<table class="app-table">
-          <thead><tr><th>Day, UTC</th><th>Army</th><th>Holding</th><th class="num">Counted</th></tr></thead>
-          <tbody>${d.member.history.slice(0, 14).map(
-            (h) => html`<tr><td>${dayLabel(h.day)}</td><td>${name.get(h.tribeId) ?? "?"}</td><td>${usd(h.valueUsdMicros)}</td><td class="num">${h.active ? "Active" : "Below $1"}</td></tr>`,
-          )}</tbody>
-        </table>`
-            : html`<p class="app-empty">The first snapshot is taken just after 00:00 UTC on the day after enlisting.</p>`
-        }
-      </div>
-      <div class="app-block span-4 start-9">
-        <h2>Recruits</h2>
-        ${
-          d.recruits.length
-            ? html`<table class="app-table">
-          <thead><tr><th>Wallet</th><th class="num">Status</th></tr></thead>
-          <tbody>${d.recruits.map((r) => html`<tr><td>${wallet(r.account)}</td><td class="num">${r.credited ? "Counted" : r.active ? "Holding, under 24 hours" : "Not holding"}</td></tr>`)}</tbody>
-        </table>`
-            : html`<p class="app-empty">No recruits yet.</p>`
-        }
-      </div>
-    </div>`
-        : ""
-    }
-  </div>
+    ${panel(
+      "Recruits",
+      d.recruits.length
+        ? html`<table class="app-table"><thead><tr><th>Wallet</th><th class="num">Status</th></tr></thead><tbody>${d.recruits.map(
+            (r) => html`<tr><td>${wallet(r.account)}</td><td class="num">${r.credited ? "Counted" : r.active ? "Holding, under 24 hours" : "Not holding"}</td></tr>`,
+          )}</tbody></table>`
+        : html`<p class="app-empty">No recruits yet. Copy the recruit link above and share it.</p>`,
+    )}
+  </div>`
+      : ""
+  }
 </main>`;
   return shell(o, main, appFooter());
 }
