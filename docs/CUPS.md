@@ -26,6 +26,18 @@ Two communities compete around one Base stock. A supporter signs an opt-in check
 4. Open `/cups/first-nvda-cup` to publish and check the rules. The first successful status request pins the rules hash in Postgres. Keep past event configs available so links keep working. Give any changed event a new ID. Use `?team=blue` and `?team=amber` for the two invite links and their preview cards.
 5. Run a real check-in with each participant's consent. Only report a real pilot once the participants have actually completed it. After closing, visit the match page to finish scoring when the closing block is finalized. Pending errors are retried on refresh. Save the final link and publicly replay it from the page.
 
+### Choosing the block heights
+
+Base produced one block every 0.2 seconds when this was measured (Dec 11, 2026, over 5,000 blocks), so:
+
+| Window | Blocks |
+| --- | --- |
+| 1 hour | 18,000 |
+| 24 hours | 432,000 |
+| A weekend (51 hours) | 918,000 |
+
+The example above (5,000 blocks) is only about 17 minutes long. Read the current height from a Base explorer and add the blocks you want; both heights must still be in the future when you announce. The result appears once the closing block is finalized, which took about 4,600 blocks (15 minutes) after the close at the time of measuring. The match page shows estimated local times beside each height, from the block rate it measures itself; the heights decide, the times are estimates.
+
 ## Eligibility and public evidence
 
 - The check-in window includes the opening block and excludes the closing block. The server verifies the signed team choice, the holding at the recorded admission block and that its latest observed Base head is still inside the window before saving. Check-ins should be submitted before the last block.

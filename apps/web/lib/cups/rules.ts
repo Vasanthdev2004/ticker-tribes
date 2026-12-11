@@ -57,6 +57,9 @@ export interface CupState {
   phase: "scheduled" | "open" | "settling" | "final";
   checkedIn: Counts;
   head?: number;
+  /** Unix seconds of the head block, and the seconds one Base block took over the last few thousand: for time estimates. */
+  headAt?: number;
+  secondsPerBlock?: number;
   result?: CupResult;
 }
 

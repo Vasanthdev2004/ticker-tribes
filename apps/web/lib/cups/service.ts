@@ -19,6 +19,27 @@ export function checkInInput(input: unknown) {
 
 const client = () => cupClient(process.env.CUP_BASE_RPC_URL || CUP_PUBLIC_RPC);
 
+const RATE_SPAN = 5_000n;
+let rate: { readAt: number; seconds: number } | undefined;
+
+/**
+ * Seconds per Base block, measured over the last 5,000 blocks and kept for ten minutes. Only for the time
+ * estimates the page shows next to a block height; the Cup itself runs on block heights. Undefined if unread.
+ */
+async function secondsPerBlock(rpc: ReturnType<typeof client>, head: { number: bigint; timestamp: bigint }) {
+  if (rate && Date.now() - rate.readAt < 600_000) return rate.seconds;
+  if (head.number <= RATE_SPAN) return undefined;
+  try {
+    const past = await rpc.getBlock({ blockNumber: head.number - RATE_SPAN });
+    const seconds = Number(head.timestamp - past.timestamp) / Number(RATE_SPAN);
+    if (!(seconds > 0)) return undefined;
+    rate = { readAt: Date.now(), seconds };
+    return seconds;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function getCupState(rules: CupRules): Promise<CupState> {
   let roster = await readRoster(rules);
   if (!roster) {
@@ -29,12 +50,14 @@ export async function getCupState(rules: CupRules): Promise<CupState> {
   if (roster?.result) return { phase: "final", checkedIn, result: roster.result };
 
   const rpc = client();
-  const head = Number(await rpc.getBlockNumber({ cacheTime: 0 }));
-  if (head < rules.opensAtBlock) return { phase: "scheduled", checkedIn, head };
-  if (head < rules.closesAtBlock && !roster?.sealed) return { phase: "open", checkedIn, head };
+  const headBlock = await rpc.getBlock();
+  const head = Number(headBlock.number);
+  const timing = { head, headAt: Number(headBlock.timestamp), secondsPerBlock: await secondsPerBlock(rpc, headBlock) };
+  if (head < rules.opensAtBlock) return { phase: "scheduled", checkedIn, ...timing };
+  if (head < rules.closesAtBlock && !roster?.sealed) return { phase: "open", checkedIn, ...timing };
 
   const finalized = await rpc.getBlock({ blockTag: "finalized" });
-  if (finalized.number < BigInt(rules.closesAtBlock)) return { phase: "settling", checkedIn, head };
+  if (finalized.number < BigInt(rules.closesAtBlock)) return { phase: "settling", checkedIn, ...timing };
 
   const sealed = await sealRoster(rules);
   const result = sealed.result ?? await saveResult(rules, await scoreCup(rpc, rules, sealed.entries));
