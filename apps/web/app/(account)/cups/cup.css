@@ -1,0 +1,74 @@
+.cup-wrap { width: min(100% - 40px, 1120px); margin-inline: auto; padding: clamp(28px, 4vw, 56px) 0 72px; }
+.cup-topline, .cup-arena-head, .cup-proof-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.cup-topline { font-size: .875rem; color: var(--text-muted, #8b96b0); }
+.cup-topline a:hover, .cup-panel a:hover, .cup-roster a:hover { text-decoration: underline; }
+.cup-hero { padding: clamp(35px, 6vw, 76px) 0 clamp(28px, 4vw, 50px); }
+.cup-hero h1 { max-width: 900px; margin: 12px 0; font-size: clamp(2.65rem, 8vw, 6rem); line-height: .97; letter-spacing: -.077em; font-weight: 700; overflow-wrap: anywhere; }
+.cup-hero > p:last-child { max-width: 600px; line-height: 1.55; font-size: clamp(1rem, 2vw, 1.2rem); color: var(--text-muted, #7c879f); }
+.cup-kicker { font: 500 .73rem/1.45 "Geist Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+.cup-hero .cup-kicker { display: flex; align-items: center; gap: 12px; }
+.cup-stock { display: inline-flex; align-items: center; gap: 8px; padding: 5px 9px; color: #172341; background: #e7edff; border-radius: 6px; text-transform: none; }
+.cup-stock img { width: 18px; height: 18px; object-fit: contain; }
+.cup-arena { overflow: hidden; border: 1px solid #263750; border-radius: clamp(18px, 3vw, 32px); background: #0d1524; color: #fff; }
+.cup-arena-head { padding: clamp(16px, 3.5vw, 36px); background: linear-gradient(110deg, #142643, #101723 54%, #201a1b); }
+.cup-arena-head h2 { font-size: clamp(1.45rem, 3vw, 2.5rem); font-weight: 650; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.cup-status { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #c3d5f9; }
+.cup-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9cc5ff; box-shadow: 0 0 15px #3a74ff; }
+.cup-deadline { display: grid; gap: 3px; font-size: .78rem; color: #b8c3d9; }
+.cup-deadline span { font: 500 .86rem/1.5 "Geist Mono", monospace; color: #fff; }
+.cup-stands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #343a47; border-top: 1px solid #343a47; }
+.cup-side {
+  --cup-team: #83afff;
+  position: relative;
+  padding: clamp(13px, 4vw, 46px);
+  min-width: 0;
+  text-align: center;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 27px, rgb(132 162 224 / .07) 28px 29px),
+    radial-gradient(ellipse at 50% 32%, #243e7c 0%, #15284d 44%, #111b34 100%);
+}
+.cup-side[data-team="amber"] {
+  --cup-team: #ffbb78;
+  background:
+    repeating-linear-gradient(65deg, transparent 0 27px, rgb(255 177 132 / .07) 28px 29px),
+    radial-gradient(ellipse at 50% 32%, #67361d 0%, #342119 45%, #1e1719 100%);
+}
+.cup-side[data-selected="true"] { box-shadow: inset 0 3px var(--cup-team); }
+.cup-side h3 { font-size: clamp(1rem, 2.6vw, 1.9rem); font-weight: 650; color: #fff; overflow-wrap: anywhere; }
+.cup-side .cup-kicker { color: var(--cup-team); }
+.cup-score { font: 650 clamp(3.75rem, 12vw, 9rem)/1.05 "Geist", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.085em; padding-inline-end: .07em; color: #fff; }
+.cup-action, .cup-quiet { min-height: 42px; border-radius: 999px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+.cup-action { padding: 10px 17px; background: #194bc8; color: #fff; }
+.cup-action:hover:not(:disabled) { filter: brightness(1.13); }
+.cup-side .cup-action { display: block; margin: 20px auto 0; background: var(--cup-team); color: #151a25; }
+.cup-side .cup-action[aria-pressed="true"] { background: #fff; color: #152343; }
+.cup-quiet { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; text-decoration: underline; text-underline-offset: 3px; }
+.cup-side .cup-copy { margin-top: 6px; }
+.cup-copy input { width: min(100%, 280px); display: block; margin-inline: auto; padding: 6px; border: 1px solid currentColor; color: inherit; background: transparent; }
+.cup-action:disabled { opacity: .62; cursor: default; }
+.cup-panel, .cup-receipt { margin-top: 16px; padding: clamp(16px, 3.5vw, 30px); border: 1px solid var(--ui-border, #576582); border-radius: 18px; }
+.cup-panel h2 { font-size: clamp(1.25rem, 2.7vw, 1.7rem); font-weight: 650; letter-spacing: -.045em; margin-bottom: 6px; }
+.cup-panel p { max-width: 675px; line-height: 1.5; }
+.cup-panel p a { text-decoration: underline; }
+.cup-check-in { display: grid; justify-items: start; gap: 12px; }
+.cup-consent { display: flex; align-items: start; gap: 10px; font-size: .9rem; }
+.cup-consent input { margin-top: 3px; width: 16px; height: 16px; flex: 0 0 auto; accent-color: #215af0; }
+.cup-rules dl { display: flex; align-items: flex-start; gap: 18px 36px; flex-wrap: wrap; margin: 20px 0 10px; }
+.cup-rules dt { font-size: .76rem; opacity: .75; }
+.cup-rules dd { margin: 3px 0 0; font: 500 .88rem/1.45 "Geist Mono", monospace; }
+.cup-proof-actions { justify-content: flex-start; }
+.cup-feedback { margin-top: 8px; }
+.cup-roster { margin-top: 18px; }
+.cup-roster summary { cursor: pointer; font-weight: 650; }
+.cup-roster ul { margin-top: 10px; }
+.cup-roster li { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(0, 1fr) auto; gap: 8px; padding: 9px 0; border-top: 1px solid var(--ui-border, #576582); font-size: .83rem; overflow-wrap: anywhere; }
+.cup-roster li a { font-family: "Geist Mono", monospace; }
+.cup-events { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); list-style: none; padding: 0; }
+.cup-events a { display: grid; min-height: 158px; padding: 20px; gap: 5px; border: 1px solid var(--ui-border, #576582); border-radius: 14px; }
+.cup-events a:hover { border-color: #5c80f8; }
+.cup-events strong { font-size: 1.35rem; line-height: 1.2; }
+@media (max-width: 420px) {
+  .cup-wrap { width: min(100% - 28px, 1120px); }
+  .cup-side .cup-kicker { font-size: .63rem; letter-spacing: .04em; }
+  .cup-side .cup-action, .cup-side .cup-quiet { font-size: .75rem; padding-inline: 9px; }
+}

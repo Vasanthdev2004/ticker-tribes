@@ -1,3 +1,4 @@
+import type { CupEntry, CupResult } from "../cups/rules";
 import {
   pgTable,
   varchar,
@@ -46,4 +47,12 @@ export const badges = pgTable("badges", {
   tokenId: integer("token_id"),
   txHash: varchar("tx_hash", { length: 66 }),
   mintedAt: timestamp("minted_at").defaultNow().notNull(),
+});
+
+export const tickerCups = pgTable("ticker_cups", {
+  id: varchar("id", { length: 48 }).primaryKey(),
+  rulesHash: varchar("rules_hash", { length: 66 }).notNull(),
+  entries: jsonb("entries").$type<CupEntry[]>().default([]).notNull(),
+  sealed: boolean("sealed").default(false).notNull(),
+  result: jsonb("result").$type<CupResult>(),
 });
