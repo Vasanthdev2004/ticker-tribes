@@ -74,7 +74,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
     )}
     ${panel(
       "Joining and buying",
-      html`<p class="tt-panel__text">A wallet that already holds $1 or more of a stock enlists with one transaction, <span class="mono">enlist</span> on the registry. A visitor without the stock can buy $5, $10 or $20 of it on the join page: an exact USDC approval and a swap through the stock's Aerodrome pool into their own wallet, then the same enlistment. The buy option is not shown to requests from the United States, and every visitor confirms they are not a US person before any step. The registry and the app never hold funds.</p>`,
+      html`<p class="tt-panel__text">A wallet that already holds $1 or more of a stock enlists with one transaction, <span class="mono">enlist</span> on the registry. A visitor without the stock can buy $2 or more of it on the join page: an exact USDC approval and a swap through the stock's Aerodrome pool into their own wallet, then the same enlistment. The buy option is not shown to requests from the United States, and every visitor confirms they are not a US person before any step. The registry and the app never hold funds.</p>`,
     )}
     ${panel(
       "New work and reused code",

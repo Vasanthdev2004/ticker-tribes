@@ -69,6 +69,13 @@ const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS as Address | undefined
  * wallet that already holds the stock; no approval or swap is ever built.
  */
 const BUY_ENABLED = process.env.NEXT_PUBLIC_ENABLE_BUY === "1";
+/**
+ * A custom buy amount, in dollars. The floor is above the $1 the registry needs because a $1 buy lands just under
+ * it: the pool fee and the 1% slippage limit come off, and the enlistment would then be refused.
+ */
+const CUSTOM_MIN_USD = 2;
+const CUSTOM_MAX_USD = 1000;
+const customAmount = (text: string) => (/^\d{1,4}(\.\d{1,2})?$/.test(text) ? Number(text) : NaN);
 const STEP_LABEL: Record<EnlistStep, string> = { approve: "Approve USDC", swap: "Buy the stock", enlist: "Enlist" };
 const STATUS_LABEL = { submitted: "Awaiting confirmation", confirmed: "Confirmed", reverted: "Did not complete" };
 const explorer = (hash: Address) => `https://basescan.org/tx/${hash}`;
@@ -92,6 +99,13 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
   const HOLDER_ONLY = !BUY_ENABLED || !allowBuy;
   const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
+  const [custom, setCustom] = useState("");
+  const customValue = customAmount(custom);
+  const customProblem = custom === "" ? null
+    : Number.isNaN(customValue) ? "Enter dollars, for example 3 or 7.50."
+    : customValue < CUSTOM_MIN_USD ? "The smallest buy is $" + CUSTOM_MIN_USD + ": after the pool fee, $1 would land under the $1 an army needs."
+    : customValue > CUSTOM_MAX_USD ? "The largest buy here is $" + CUSTOM_MAX_USD + "."
+    : null;
   const [confirmedFor, setConfirmedFor] = useState<Address>();
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ scope: string; text: string } | null>(null);
@@ -304,6 +318,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
 
   async function run() {
     if (!REGISTRY || !account || !confirmed || !progressReady || (!canBuy && !canEnlist) || pending || awaitingWallet || complete) return;
+    if (needsBuy && customProblem) return;
     const registry = REGISTRY;
     await withWalletJob(async () => {
       setBusy("Checking your holdings on Base");
@@ -597,16 +612,41 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                         key={a}
                         type="button"
                         aria-pressed={a === buyUsd}
-                        onClick={() => setUsd(a)}
+                        onClick={() => { setUsd(a); setCustom(""); }}
                         disabled={!!busy || !!progress?.usdcIn}
                         className={`h-12 rounded-full text-base font-semibold transition-all duration-200 active:scale-95 ${
-                          a === buyUsd ? "bg-white text-black" : "bg-base-card text-gray-200 hover:bg-gray-700"
+                          a === buyUsd && custom === "" ? "bg-white text-black" : "bg-base-card text-gray-200 hover:bg-gray-700"
                         }`}
                       >
                         ${a}
                       </button>
                     ))}
                   </div>
+                  <label className="block">
+                    <span className="text-sm text-gray-400">Or another amount, {"$" + CUSTOM_MIN_USD} to {"$" + CUSTOM_MAX_USD}</span>
+                    <span className={`${soft} mt-2 flex h-12 items-center gap-2 px-4 ${custom !== "" && !customProblem ? "ring-2 ring-base-blue" : ""}`}>
+                      <span className="text-gray-400">$</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="Amount"
+                        aria-label="Custom purchase amount in dollars"
+                        aria-invalid={!!customProblem}
+                        value={custom}
+                        disabled={!!busy || !!progress?.usdcIn}
+                        onChange={(e) => {
+                          const text = e.target.value.trim().replace(/^\$/, "");
+                          setCustom(text);
+                          const value = customAmount(text);
+                          if (value >= CUSTOM_MIN_USD && value <= CUSTOM_MAX_USD) setUsd(value);
+                        }}
+                        className="h-full w-full bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-gray-500"
+                      />
+                      <span className="text-sm text-gray-400">USDC</span>
+                    </span>
+                  </label>
+                  {customProblem && <p className="text-sm text-amber-200" role="alert">{customProblem}</p>}
                   <dl className={`${soft} divide-y divide-white/10 px-4 text-sm`}>
                     <div className="flex justify-between py-3">
                       <dt className="text-gray-400">You get about</dt>
@@ -637,7 +677,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                 <button
                   type="button"
                   onClick={run}
-                  disabled={!progressReady || !confirmed || !!busy || (!canBuy && !canEnlist)}
+                  disabled={!progressReady || !confirmed || !!busy || (!canBuy && !canEnlist) || (needsBuy && !!customProblem)}
                   className="group h-14 w-full rounded-full bg-base-blue text-lg font-medium text-on-accent transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
                 >
                   {busy ?? action}
@@ -698,7 +738,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
               {HOLDER_ONLY ? (
                 <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. {BUY_ENABLED ? "Buying here is not offered in your region." : "This page does not sell it."}</li>
               ) : (
-                <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10 or $20 for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
+                <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10, $25 or your own amount from $2, for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
               )}
               <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee of the enlistment, usually a few cents.</li>
             </ul>
