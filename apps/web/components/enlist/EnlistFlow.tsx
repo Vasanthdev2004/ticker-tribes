@@ -63,11 +63,12 @@ function Mark({ ticker, size }: { ticker: string; size: number }) {
 type Address = `0x${string}`;
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS as Address | undefined;
 /**
- * Holder-only is the default: the page enlists a wallet that already holds the stock and never builds an approval
- * or a swap. The buy path exists only in a build with NEXT_PUBLIC_ENABLE_BUY=1 (the competition excludes projects
- * that enable trading for US users, so the submitted deployment leaves it off).
+ * Buying (approve USDC, swap into the stock, enlist) exists only in a build with NEXT_PUBLIC_ENABLE_BUY=1, and only
+ * for a visitor the page was told may buy (allowBuy: the account page turns it off for requests from the United
+ * States, since these stocks are not offered to US persons). Everyone else gets the holder-only flow: enlist a
+ * wallet that already holds the stock; no approval or swap is ever built.
  */
-const HOLDER_ONLY = process.env.NEXT_PUBLIC_ENABLE_BUY !== "1";
+const BUY_ENABLED = process.env.NEXT_PUBLIC_ENABLE_BUY === "1";
 const STEP_LABEL: Record<EnlistStep, string> = { approve: "Approve USDC", swap: "Buy the stock", enlist: "Enlist" };
 const STATUS_LABEL = { submitted: "Awaiting confirmation", confirmed: "Confirmed", reverted: "Did not complete" };
 const explorer = (hash: Address) => `https://basescan.org/tx/${hash}`;
@@ -87,7 +88,8 @@ function reason(e: unknown): string {
   return text.split("\n")[0]!.slice(0, 180);
 }
 
-export function EnlistFlow({ initialTicker, banner, back }: { initialTicker?: string; banner?: ReactNode; back?: string }) {
+export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { initialTicker?: string; banner?: ReactNode; back?: string; allowBuy?: boolean }) {
+  const HOLDER_ONLY = !BUY_ENABLED || !allowBuy;
   const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
   const [confirmedFor, setConfirmedFor] = useState<Address>();
@@ -550,7 +552,9 @@ export function EnlistFlow({ initialTicker, banner, back }: { initialTicker?: st
                   <p className="text-gray-400">
                     {inThisArmy
                       ? `It is in the ${ticker} Army but counts as inactive until it holds ${fmtUsd(minimum)} or more at a snapshot.`
-                      : `An army is for holders: the wallet can enlist once it holds ${fmtUsd(minimum)} or more of ${token.symbol}. Ticker Tribes does not sell stock.`}
+                      : BUY_ENABLED
+                        ? `The wallet can enlist once it holds ${fmtUsd(minimum)} or more of ${token.symbol}. Buying here is not offered in your region.`
+                        : `An army is for holders: the wallet can enlist once it holds ${fmtUsd(minimum)} or more of ${token.symbol}. Ticker Tribes does not sell stock.`}
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <a className={ghostBtn} href={back ?? "/war"}>{back ? "Back to the matchup" : "Watch the Weekend War"}</a>
@@ -692,7 +696,7 @@ export function EnlistFlow({ initialTicker, banner, back }: { initialTicker?: st
             <ul className="space-y-2 text-gray-400">
               <li className={`${soft} p-4`}><b className="block font-semibold text-white">A wallet on Base</b>Coinbase Wallet, Rabby, MetaMask, or Farcaster's own inside the mini app.</li>
               {HOLDER_ONLY ? (
-                <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. This page does not sell it.</li>
+                <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. {BUY_ENABLED ? "Buying here is not offered in your region." : "This page does not sell it."}</li>
               ) : (
                 <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10 or $20 for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
               )}

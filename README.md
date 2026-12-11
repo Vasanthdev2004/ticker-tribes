@@ -16,7 +16,7 @@ Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
 - `TribeRegistry`: [`0x3d692261f454e68ed9cff83e0066b7da48a9aabd`](https://basescan.org/address/0x3d692261f454e68ed9cff83e0066b7da48a9aabd), deployed at block 61617353 with ten armies ([deployments.base.json](deployments.base.json))
 - Indexer and scoring API: https://indexer-production-96a5f2b0.up.railway.app (`/armies`, `/wars`, `/wars/current`, `/stats`)
 - Weekend Wars scored so far: 2026-11-27 and 2026-12-04 ([rules](docs/WEEKEND_WAR.md))
-- The submitted deployment is holder-only: a wallet that already holds $1 or more of a stock enlists; the app does not sell or swap anything. The buy-and-enlist code path is off unless a build sets `NEXT_PUBLIC_ENABLE_BUY=1`.
+- Joining: a wallet that already holds $1 or more of a stock enlists with one transaction. A visitor without it can buy $5, $10 or $20 on the join page (exact USDC approval, swap through the stock's Aerodrome pool into their own wallet, then enlist). Buying needs a build with `NEXT_PUBLIC_ENABLE_BUY=1` and is not shown to requests from the United States; without the setting the app is holder-only.
 - A Weekend War matchup link (`/war/match?a=NVDA&b=TSLA`) puts two armies side by side for sharing.
 - [Stockholder Cups](docs/CUPS.md) let two communities compete around one Base stock, with signed check-ins and a replayable result.
 
