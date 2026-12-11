@@ -140,6 +140,11 @@ export async function getCurrentWar(): Promise<CurrentWar> {
 export const getStats = () => get<Stats>("/stats");
 
 export const getWars = () => get<War[]>("/wars");
+/** One war by id. A 404 is an answer ("no such war yet"), kept apart from an indexer that cannot be read. */
+export async function getWar(id: number): Promise<{ war: (War & { armies: WarArmy[] }) | null; available: boolean }> {
+  const { data, status } = await read<War & { armies: WarArmy[] }>(`/wars/${id}`);
+  return { war: data && Array.isArray(data.armies) ? data : null, available: data !== null || status === 404 };
+}
 export const getActivity = (armyId?: number, limit = 12) =>
   get<Activity[]>(`/activity?limit=${limit}${armyId ? `&army=${armyId}` : ""}`);
 export const getMembers = (armyId: number, sort: "streak" | "value" | "recent", limit = 10) =>

@@ -10,7 +10,14 @@ Built for Base **Stocks Maxxing Season**, track **Meme and Community Economies**
 
 ## Status
 
-Day 1 (Nov 23, 2026): repository set up. Nothing is deployed yet.
+Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
+
+- App: https://ticker-tribes.vercel.app · technical proof page: https://ticker-tribes.vercel.app/proof
+- `TribeRegistry`: [`0x3d692261f454e68ed9cff83e0066b7da48a9aabd`](https://basescan.org/address/0x3d692261f454e68ed9cff83e0066b7da48a9aabd), deployed at block 61617353 with ten armies ([deployments.base.json](deployments.base.json))
+- Indexer and scoring API: https://indexer-production-96a5f2b0.up.railway.app (`/armies`, `/wars`, `/wars/current`, `/stats`)
+- Weekend Wars scored so far: 2026-11-27 and 2026-12-04 ([rules](docs/WEEKEND_WAR.md))
+- The submitted deployment is holder-only: a wallet that already holds $1 or more of a stock enlists; the app does not sell or swap anything. The buy-and-enlist code path is off unless a build sets `NEXT_PUBLIC_ENABLE_BUY=1`.
+- A Weekend War matchup link (`/war/match?a=NVDA&b=TSLA`) puts two armies side by side for sharing.
 
 ## Layout
 
@@ -24,7 +31,7 @@ Day 1 (Nov 23, 2026): repository set up. Nothing is deployed yet.
 
 ## What is reused
 
-Built during Stocks Maxxing Season (Nov 5 to Dec 5, 2026), on top of earlier work by the same team. Each import is its own commit that names the source repository and commit:
+Built during Stocks Maxxing Season (Nov 5 to Dec 12, 2026), on top of earlier work by the same team. Each import is its own commit that names the source repository and commit:
 
 - `apps/web` and `contracts` start from [WhoCasted](https://github.com/Vasanthdev2004/whocasted) (`36fcd33`): sign-in, Farcaster data, database, streaks, referrals, share cards, badges.
 - `apps/indexer` follows the structure of the indexer in our earlier launchpad project (`giwa-launchpad`, `47c6cf4`).

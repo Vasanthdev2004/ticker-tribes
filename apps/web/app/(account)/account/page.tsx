@@ -3,10 +3,13 @@ import { ReferralBanner } from "@/components/ReferralBanner";
 
 export const metadata = {
   title: "Join an army: Ticker Tribes",
-  description: "Buy $5 of a Coinbase tokenized stock on Base and enlist in its army, or enlist with the stock you already hold.",
+  description: "Enlist in a stock army on Base with the Coinbase tokenized stock your wallet already holds: $1 or more.",
 };
 
-/** /account?army=NVDA: the buy-and-enlist flow. Every "Join <TICKER> Army" button on the site lands here. */
-export default function Account({ searchParams }: { searchParams: { army?: string } }) {
-  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} />;
+/** Only a link back into this site's own matchup page is accepted (lib/site/match.ts builds it). */
+const safeBack = (v: string | undefined) => (typeof v === "string" && /^\/war\/match\?[A-Za-z0-9=&]{1,80}$/.test(v) ? v : undefined);
+
+/** /account?army=NVDA: the enlist flow for a wallet that holds the stock. Every "Join <TICKER> Army" button lands here. */
+export default function Account({ searchParams }: { searchParams: { army?: string; back?: string } }) {
+  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} back={safeBack(searchParams.back)} />;
 }

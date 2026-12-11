@@ -74,8 +74,8 @@ function hero(d: Home2Data): Raw {
   <div class="v2-wrap v2-hero__words">
     <span class="v2-hero__mark">${RING}</span>
     <h1 id="hero-h">Army leaderboards<br>for Base stocks.</h1>
-    <p class="v2-lead">Hold $1 of a tokenized stock in your own wallet, join its army and fight the Weekend War.</p>
-    <div class="v2-actions"><a class="v2-btn v2-btn--primary" href="#armies">Choose an army</a><a class="v2-btn v2-btn--quiet" href="/war">Open the War Room ${ARROW}</a></div>
+    <p class="v2-lead">Holders of a tokenized stock on Base join its army and fight the Weekend War.</p>
+    <div class="v2-actions"><a class="v2-btn v2-btn--primary" href="#armies">Choose an army</a><a class="v2-btn v2-btn--quiet" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival ${ARROW}</a></div>
   </div>
   <div class="v2-band">
     <div class="v2-band__in">${board(d)}</div>
@@ -192,7 +192,7 @@ function features(d: Home2Data): Raw {
               : html`<div class="v2-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="is-on">Fri</span><span class="is-on">Sat</span><span class="is-on">Sun</span><i></i></div>`
           }
         </div>
-        <p class="v2-cap"><b>Scored every hour.</b> Armies are ranked by score, then by holders gained. <a href="/war">Open the War Room</a></p>
+        <p class="v2-cap"><b>Scored every hour.</b> Armies are ranked by score, then by holders gained. <a href="/war">Open the War Room</a> · <a href="/war/match?a=NVDA&amp;b=TSLA">NVDA vs TSLA</a></p>
       </article>
       <article class="v2-cell">
         <div class="v2-tile v2-tile--pad">
