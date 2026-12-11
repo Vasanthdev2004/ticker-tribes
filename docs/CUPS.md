@@ -26,6 +26,8 @@ Two communities compete around one Base stock. A supporter signs an opt-in check
 4. Open `/cups/first-nvda-cup` to publish and check the rules. The first successful status request pins the rules hash in Postgres. Keep past event configs available so links keep working. Give any changed event a new ID. Use `?team=blue` and `?team=amber` for the two invite links and their preview cards.
 5. Run a real check-in with each participant's consent. Only report a real pilot once the participants have actually completed it. After closing, visit the match page to finish scoring when the closing block is finalized. Pending errors are retried on refresh. Save the final link and publicly replay it from the page.
 
+Production database (set up Dec 11, 2026): a Neon Postgres resource named `ticker-tribes-cups`, created through the Vercel Marketplace and connected to the `ticker-tribes` project's Production environment only (it sets `DATABASE_URL`). `cups.sql` has been applied to it. Previews have no database, as step 1 asks.
+
 ### Choosing the block heights
 
 Base produced one block every 0.2 seconds when this was measured (Dec 11, 2026, over 5,000 blocks), so:
