@@ -1,0 +1,58 @@
+# Drops
+
+A host commits one release. It opens only when two stockholder groups each bring their own minimum number of wallets that held $1 or more of their stock at one fixed, finalized Base block. Holders join with a signed message; nothing is sent onchain and nothing is bought or sold. The host's own page re-checks the public proof against Base before it serves the release.
+
+Drops reuse the Cups parts: the registry's `holdingOf` read at a pinned block, the stock and price-feed check, signed entries in Postgres, and a public replay.
+
+## What a Drop does and does not show
+
+- Each counted wallet signed for its group and held the minimum of that group's stock at the snapshot block. Anyone can re-check this from the proof and a Base node.
+- The snapshot is fixed before any entry is accepted, so buying or moving tokens after the announcement cannot create another eligible wallet.
+- Two wallets can belong to one person. Report results as wallets, not people.
+- The app collects the roster and could leave an entry out; the host delivers the release and could withhold it. Neither is enforced onchain.
+
+## Run one
+
+1. **Agree it with a real host first.** One release the host can actually deliver, on a page the host controls; two groups willing to share their links; at least the target number of wallets per group that already held the stock. Do not announce a Drop the host cannot fulfil.
+2. **Pick the snapshot.** Choose a finalized Base block (a recent one from a block explorer) and copy its number and hash. Check with the pilot wallets that their holdings read as $1 or more at that block.
+3. **Apply `apps/web/lib/db/drops.sql`** once to the web app's Postgres database (the Cups database).
+4. **Set `TICKER_DROPS`** to a JSON array. The values below are an **example**:
+
+```json
+[
+  {
+    "id": "gpu-lab-drop",
+    "title": "The GPU lab Drop",
+    "a": { "name": "AI hardware", "ticker": "NVDA", "target": 2 },
+    "b": { "name": "Cloud builders", "ticker": "MSFT", "target": 2 },
+    "snapshotBlock": 68990000,
+    "snapshotHash": "0x…the block's hash…",
+    "expiresAtBlock": 69422000,
+    "hostName": "Lab Host",
+    "hostUrl": "https://release.host.example/",
+    "release": "GPU profiling workshop and lab repo",
+    "releaseDigest": "0x…sha256 of the committed item or its written terms…"
+  }
+]
+```
+
+   Optional: `hostWallet` and `hostSignature`, the host's signature over the manifest message (`dropManifestMessage` in `apps/web/lib/drops/rules.ts`). The page then says the host signed the commitment. Block heights decide; Base made a block every 0.2 seconds when measured (18,000 an hour, 432,000 a day).
+5. **Open `/drops/<id>`.** The first status request pins the rules fingerprint in Postgres. Rules never change: a changed Drop gets a new id. Invite links are `?group=a` and `?group=b`.
+6. **Give the host its page.** `examples/drop-host` is a standalone Node server with no Ticker Tribes code in it:
+
+```sh
+cd examples/drop-host
+DROP_PROOF_URL=https://ticker-tribes.vercel.app/api/drops/<id> \
+DROP_RULES_HASH=<the rulesHash shown in the proof JSON, pinned by the host> \
+RELEASE_FILE=./release.md BASE_RPC_URL=<the host's Base RPC> node server.mjs
+```
+
+   It fetches the proof, re-derives the fingerprint and refuses any rules but the pinned ones, re-reads the snapshot hash, both stocks and every holding through its own RPC, re-checks every signature, and serves `RELEASE_FILE` only when both groups meet their targets. Until then it shows "Locked" with its own counts.
+
+## Proof
+
+`GET /api/drops/<id>` returns the rules, their fingerprint, the host signature if any, the counts and every accepted entry (wallet, group, signature, acceptance time and block, holding at the snapshot). The ordered fields behind the fingerprint are in `dropRulesFields`. The match page's "Replay on Base" runs the same checks in the browser against a public node.
+
+Entry rules, enforced by the server before saving: a valid signature for that wallet and group; the Base head below `expiresAtBlock`; the snapshot block's hash equal to the rules'; a fresh price for the group's stock at the snapshot; the wallet's holding at the snapshot at or above the minimum; one group per wallet; at most 64 wallets. A failed chain read saves nothing.
+
+Tests (`apps/web/lib/drops/drops.test.ts`) run the app's verifier and the host example's verifier on the same proofs: an overflowing first group does not open the release, the last qualifying entry does, and an empty holding, a signature for the other group, a duplicate wallet, a wrong snapshot hash, an unfinalized block and unpinned rules are all refused.

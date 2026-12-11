@@ -9,9 +9,11 @@ export function cupClient(url: string) {
   return createPublicClient({ chain: base, transport: http(url, { timeout: 8000, retryCount: 0 }) });
 }
 
-type CupClient = ReturnType<typeof cupClient>;
+export type CupClient = ReturnType<typeof cupClient>;
+/** The part of a Cup's rules that names one stock in the registry; Drops (lib/drops) reuse these reads per group. */
+export type StockRef = Pick<CupRules, "registry" | "tribeId" | "token" | "feed" | "ticker">;
 
-export async function checkStockAt(client: CupClient, rules: CupRules, blockNumber: bigint, timestamp: bigint) {
+export async function checkStockAt(client: CupClient, rules: StockRef, blockNumber: bigint, timestamp: bigint) {
   const [tribe, maxAge, round] = await Promise.all([
     client.readContract({ address: rules.registry, abi: tribeRegistryAbi, functionName: "tribe", args: [rules.tribeId], blockNumber }),
     client.readContract({ address: rules.registry, abi: tribeRegistryAbi, functionName: "maxPriceAge", blockNumber }),
@@ -27,7 +29,7 @@ export async function checkStockAt(client: CupClient, rules: CupRules, blockNumb
   }
 }
 
-export function holdingAt(client: CupClient, rules: CupRules, wallet: Address, blockNumber: bigint) {
+export function holdingAt(client: CupClient, rules: StockRef, wallet: Address, blockNumber: bigint) {
   return client.readContract({
     address: rules.registry, abi: tribeRegistryAbi, functionName: "holdingOf",
     args: [wallet, rules.tribeId], blockNumber,

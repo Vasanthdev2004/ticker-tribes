@@ -1,0 +1,16 @@
+{
+  "name": "drop-host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A host's own release page for a Ticker Tribes Drop: verifies the public proof against Base and serves the release.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "viem": "2.56.9"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

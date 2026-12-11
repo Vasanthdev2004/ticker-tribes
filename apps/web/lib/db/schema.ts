@@ -1,4 +1,5 @@
 import type { CupEntry, CupResult } from "../cups/rules";
+import type { DropEntry } from "../drops/rules";
 import {
   pgTable,
   varchar,
@@ -55,4 +56,11 @@ export const tickerCups = pgTable("ticker_cups", {
   entries: jsonb("entries").$type<CupEntry[]>().default([]).notNull(),
   sealed: boolean("sealed").default(false).notNull(),
   result: jsonb("result").$type<CupResult>(),
+});
+
+/** One row per Drop: the pinned rules fingerprint and the accepted, signed entries (lib/drops). */
+export const tickerDrops = pgTable("ticker_drops", {
+  id: varchar("id", { length: 48 }).primaryKey(),
+  rulesHash: varchar("rules_hash", { length: 66 }).notNull(),
+  entries: jsonb("entries").$type<DropEntry[]>().default([]).notNull(),
 });

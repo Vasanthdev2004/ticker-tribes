@@ -26,7 +26,7 @@ let rate: { readAt: number; seconds: number } | undefined;
  * Seconds per Base block, measured over the last 5,000 blocks and kept for ten minutes. Only for the time
  * estimates the page shows next to a block height; the Cup itself runs on block heights. Undefined if unread.
  */
-async function secondsPerBlock(rpc: ReturnType<typeof client>, head: { number: bigint; timestamp: bigint }) {
+export async function secondsPerBlock(rpc: ReturnType<typeof client>, head: { number: bigint; timestamp: bigint }) {
   if (rate && Date.now() - rate.readAt < 600_000) return rate.seconds;
   if (head.number <= RATE_SPAN) return undefined;
   try {

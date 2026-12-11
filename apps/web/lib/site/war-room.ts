@@ -256,7 +256,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     crumb: "Weekend War · Friday 21:00 to Monday 00:00 UTC",
     title: html`<span data-war-part="title">${parts.title}</span>`,
     lead: html`<span data-war-part="intro">${parts.intro}</span>`,
-    actions: html`<a class="btn btn--primary" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Stockholder Cups</a>` : ""}`,
+    actions: html`<a class="btn btn--primary" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Stockholder Cups</a>` : ""}${process.env.TICKER_DROPS ? html`<a class="btn btn--secondary" href="/drops">Drops</a>` : ""}`,
     side: html`<div class="tt-clock">
       <div data-war-part="phase">${parts.phase}</div>
       <p class="tt-clock__label" data-war-part="clock-label">${parts["clock-label"]}</p>

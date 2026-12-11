@@ -2,6 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tools/*"
+  - "examples/*"
 
 # Install scripts stay off. These are native speed-ups or CLI downloaders with pure-JS or prebuilt fallbacks.
 allowBuilds:
