@@ -29,6 +29,10 @@ export const config = createConfig({
     [base.id]: http(),
     [baseSepolia.id]: http(),
   },
+  // The pages are rendered on the server, which never knows the visitor's wallet. With ssr the remembered
+  // connection is restored after the first client render, so that render matches the server's HTML (otherwise a
+  // returning visitor gets a hydration error: the header's "My army" link exists only in the browser).
+  ssr: true,
 });
 
 declare module "wagmi" {

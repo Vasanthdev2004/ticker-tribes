@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 
 import { ConnectButton } from "./ConnectButton";
@@ -20,6 +21,10 @@ const LINKS = [
  */
 export function Header() {
   const { address } = useAccount();
+  // The server never knows the wallet, so the "My army" link waits for the first client render; drawing it from a
+  // remembered connection straight away makes the client's first HTML differ from the server's (hydration error).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   return (
     <header className="sticky top-0 z-40 bg-base-dark">
       <div className="mx-auto grid h-[68px] w-full max-w-[1264px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
@@ -35,7 +40,7 @@ export function Header() {
               {label}
             </a>
           ))}
-          {address && (
+          {mounted && address && (
             <a href={`/soldier/${address.toLowerCase()}`} className="text-gray-400 transition-colors hover:text-white">
               My army
             </a>
