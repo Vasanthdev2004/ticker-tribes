@@ -35,16 +35,16 @@ export default function CupPage({ params, searchParams }: Props) {
   const logo = stockLogo(cup.ticker);
   return (
     <div className="cup-wrap">
-      <div className="cup-topline"><a href="/cups">← All Cups</a><a href={"/army/" + cup.ticker}>{cup.ticker} army ↗</a></div>
+      <div className="cup-topline"><a href="/cups">← All Cups</a><a href={"/army/" + cup.ticker}>{cup.ticker} Army ↗</a></div>
       <section className="cup-hero">
         <p className="cup-kicker">
           <span className="cup-stock">
             {/* Company marks are small existing local SVGs and are decorative next to the ticker. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo.src && <img src={logo.src} alt="" width="18" height="18" />}
+            {logo.src && <img src={logo.src} alt="" width="22" height="22" />}
             {cup.symbol}
           </span>
-          <span>Base Mainnet</span>
+          <span>on Base</span>
         </p>
         <h1>{cup.title}</h1>
         <p>{invited ? "You’ve been invited to back " + cup.teams[invited] + "." : "Two communities rally around the same stock."} Each wallet that qualifies at the closing block earns one point for its team.</p>

@@ -63,6 +63,7 @@ export default function RootLayout({
                 <span className="flex flex-wrap gap-4">
                   <a className="text-white hover:underline" href="/">Home</a>
                   <a className="text-white hover:underline" href="/war">War Room</a>
+                  {process.env.TICKER_CUPS ? <a className="text-white hover:underline" href="/cups">Cups</a> : null}
                   <a className="text-white hover:underline" href="/ranks">Ranks</a>
                   <a className="text-white hover:underline" href="/stats">Stats</a>
                   <a className="text-white hover:underline" href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a>

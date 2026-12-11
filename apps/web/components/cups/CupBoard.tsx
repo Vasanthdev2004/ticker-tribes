@@ -9,6 +9,26 @@ import {
 } from "@/lib/cups/rules";
 
 const format = (height: number) => height.toLocaleString("en-US");
+
+/** "2 h 10 min", "45 min", "3 d 4 h": a rough span, never to the second (the block rate drifts). */
+function span(seconds: number) {
+  const m = Math.max(1, Math.round(Math.abs(seconds) / 60));
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+  return Math.floor(h / 24) + " d" + (h % 24 ? " " + (h % 24) + " h" : "");
+}
+
+/** When a block height falls, estimated from the last seen head and the measured block rate; null if unknown. */
+function estimate(state: CupState | null, height: number) {
+  if (!state || state.head === undefined || !state.headAt || !state.secondsPerBlock) return null;
+  const seconds = (height - state.head) * state.secondsPerBlock;
+  const at = new Date((state.headAt + seconds) * 1000);
+  const when = at.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return { seconds, text: seconds >= 0 ? "in about " + span(seconds) : "about " + span(seconds) + " ago", when };
+}
+
+const receiptKey = (id: string, wallet: string) => "tickertribes:cup:" + id + ":" + wallet.toLowerCase();
 const addressLink = (address: string) => CUP_EXPLORER + "/address/" + address;
 
 function CopyLink({ url, label }: { url: string; label: string }) {
@@ -42,6 +62,17 @@ export function CupBoard({ rules, invited }: { rules: CupRules; invited?: CupSid
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
   const api = "/api" + cupPath(rules.id);
+
+  // a check-in made earlier in this browser is remembered, so a returning supporter sees it, not the form again
+  useEffect(() => {
+    if (!address) return;
+    try {
+      const saved = localStorage.getItem(receiptKey(rules.id, address));
+      if (saved === "blue" || saved === "amber") setReceipt({ wallet: address.toLowerCase(), side: saved });
+    } catch {
+      // private mode: the receipt then lasts for this visit only
+    }
+  }, [address, rules.id]);
 
   const final = state?.phase === "final";
   useEffect(() => {
@@ -79,6 +110,19 @@ export function CupBoard({ rules, invited }: { rules: CupRules; invited?: CupSid
     : "Final result";
   const title = result ? cupHeadline(rules, result.counts) : "Cup scoreboard";
   const blockText = "Base block #" + format(rules.closesAtBlock);
+  const phase = unavailable || !state ? "unknown" : state.phase;
+  const opens = estimate(state, rules.opensAtBlock);
+  const closes = estimate(state, rules.closesAtBlock);
+  const deadline = result
+    ? "Scored " + new Date(result.blockTimestamp * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC"
+    : state?.phase === "scheduled" ? "Opens " + (opens?.text ?? "at block #" + format(rules.opensAtBlock))
+    : state?.phase === "settling" ? "Closed. Waiting for the result"
+    : "Closes " + (closes?.text ?? "at the block below");
+  const total = (counts?.blue ?? 0) + (counts?.amber ?? 0);
+  const winner = result && result.counts.blue !== result.counts.amber ? (result.counts.blue > result.counts.amber ? "blue" : "amber") : undefined;
+  const windowDone = state?.phase === "open" && state.head !== undefined
+    ? Math.min(100, Math.max(0, ((state.head - rules.opensAtBlock) / (rules.closesAtBlock - rules.opensAtBlock)) * 100))
+    : null;
 
   async function submit() {
     if (!open || !address || !side || !consent || pending || joined) return;
@@ -100,6 +144,7 @@ export function CupBoard({ rules, invited }: { rules: CupRules; invited?: CupSid
         return;
       }
       setReceipt({ wallet: address.toLowerCase(), side });
+      try { localStorage.setItem(receiptKey(rules.id, address), side); } catch { /* remembered for this visit only */ }
       setRefresh((value) => value + 1);
     } catch {
       setMessage(signed ? "Couldn't contact the Cup. Try checking in again." : "Wallet signature didn't complete. Try again on Base.");
@@ -113,36 +158,49 @@ export function CupBoard({ rules, invited }: { rules: CupRules; invited?: CupSid
       <section className="cup-arena" aria-labelledby="cup-score">
         <div className="cup-arena-head">
           <div>
-            <p className="cup-kicker cup-status" role="status">{status}</p>
+            <p className="cup-kicker cup-status" role="status" data-phase={phase}>{status}</p>
             <h2 id="cup-score">{title}</h2>
           </div>
-          <p className="cup-deadline">{result ? "Scored at" : "Closes at"} <span>{blockText}</span></p>
+          <p className="cup-deadline"><b>{deadline}</b><span>{blockText}</span></p>
         </div>
         <div className="cup-stands">
           {CUP_SIDES.map((team) => (
             <article key={team} className="cup-side" data-team={team} data-selected={side === team}>
+              {winner === team && <span className="cup-won">Winner</span>}
               <h3>{rules.teams[team]}</h3>
               <p className="cup-score">{counts?.[team] ?? "–"}</p>
               <p className="cup-kicker">{result ? "Qualifying wallets" : "Checked-in wallets"}</p>
-              {open && !joined && (
-                <button type="button" className="cup-action" aria-pressed={side === team} disabled={!!pending} onClick={() => {
-                  setSide(team);
-                  setConsent(false);
-                  setMessage("");
-                }}>{side === team ? "Team selected" : "Back " + rules.teams[team]}</button>
-              )}
-              <CopyLink url={rules.origin + cupPath(rules.id, team)} label={"Copy " + rules.teams[team] + " invite"} />
+              <div className="cup-side-actions">
+                {open && !joined && (
+                  <button type="button" className="cup-action" aria-pressed={side === team} disabled={!!pending} onClick={() => {
+                    setSide(team);
+                    setConsent(false);
+                    setMessage("");
+                  }}>{side === team ? "Team selected" : "Back " + rules.teams[team]}</button>
+                )}
+                {!result && <CopyLink url={rules.origin + cupPath(rules.id, team)} label="Copy invite link" />}
+              </div>
             </article>
           ))}
         </div>
+        {total > 0 && counts && (
+          <div className="cup-split" role="img" aria-label={rules.teams.blue + " " + counts.blue + ", " + rules.teams.amber + " " + counts.amber}>
+            <i style={{ width: (counts.blue / total) * 100 + "%" }} /><i style={{ width: (counts.amber / total) * 100 + "%" }} />
+          </div>
+        )}
       </section>
       {joined && <p className="cup-receipt" role="status">✓ Checked in for <strong>{rules.teams[joined]}</strong>. {result ? "Your wallet is in the public result." : "Your point is decided at the closing block."}</p>}
       {open && side && !joined && (
         <section className="cup-panel cup-check-in" aria-label="Wallet check-in">
           <div>
             <h2>Check in for {rules.teams[side]}</h2>
-            <p>Hold at least $1 of {rules.symbol} in your Base wallet. Signing authorizes your check-in. No transaction or fee.</p>
+            <p>A check-in is a signed message, not a transaction: it costs nothing and moves nothing.</p>
           </div>
+          <ol className="cup-need">
+            <li><b>Hold $1 or more of {rules.symbol}</b>In this wallet on Base, now and still at the closing block.</li>
+            <li><b>Sign one message</b>It names the Cup, your team and your wallet. No gas, no approval.</li>
+            <li><b>Score at the close</b>Your wallet, team and signature are published with the result, so anyone can check it.</li>
+          </ol>
           {address ? (
             <>
               <label className="cup-consent">
@@ -163,11 +221,13 @@ export function CupBoard({ rules, invited }: { rules: CupRules; invited?: CupSid
           <>
             <p>Each wallet can check in for one team. It earns one point if it holds at least $1 of {rules.symbol} at the closing block. Check-ins and final points are counted separately.</p>
             <dl>
-              <div><dt>Opens</dt><dd>#{format(rules.opensAtBlock)}</dd></div>
-              <div><dt>Closes</dt><dd>#{format(rules.closesAtBlock)}</dd></div>
-              {state?.head !== undefined && <div><dt>Last seen Base block</dt><dd>#{format(state.head)}</dd></div>}
-              <div><dt>Capacity</dt><dd>{rules.capacity} wallets</dd></div>
+              <div><dt>Opens</dt><dd>{opens ? opens.when : "Block #" + format(rules.opensAtBlock)}<small>{opens ? opens.text + " · " : ""}#{format(rules.opensAtBlock)}</small></dd></div>
+              <div><dt>Closes</dt><dd>{closes ? closes.when : "Block #" + format(rules.closesAtBlock)}<small>{closes ? closes.text + " · " : ""}#{format(rules.closesAtBlock)}</small></dd></div>
+              <div><dt>Stock</dt><dd>{rules.symbol}<small>$1 or more to score</small></dd></div>
+              <div><dt>Places</dt><dd>{state ? total + " of " + rules.capacity : rules.capacity}<small>wallets checked in</small></dd></div>
+              {state?.head !== undefined && <div><dt>Base is at</dt><dd>#{format(state.head)}<small>the block decides, times are estimates</small></dd></div>}
             </dl>
+            {windowDone !== null && <div className="cup-window" role="img" aria-label={"Check-in window " + Math.round(windowDone) + "% elapsed"}><i style={{ width: windowDone + "%" }} /></div>}
             {state?.phase === "settling" && <p>Check-ins are closed. The result appears when the closing block is final and every holding has been checked.</p>}
             {unavailable && <button type="button" className="cup-quiet" onClick={() => setRefresh((value) => value + 1)}>Check again</button>}
           </>
