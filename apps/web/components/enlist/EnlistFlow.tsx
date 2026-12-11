@@ -497,7 +497,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
       <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
         <div className={`${panel} space-y-6 self-start lg:col-span-7`}>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-2xl font-bold tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : "Enlist"}</h2>
+            <h2 className="text-2xl font-bold tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : !isConnected && !HOLDER_ONLY ? "Buy or enlist" : "Enlist"}</h2>
             <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
           </div>
 
@@ -508,7 +508,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
             </p>
           ) : !isConnected ? (
             <div className="space-y-4">
-              <p className="text-gray-300">{HOLDER_ONLY ? "Connect the wallet that holds the stock." : "Connect the wallet that holds, or will hold, the stock."}</p>
+              <p className="text-gray-300">{HOLDER_ONLY ? "Connect the wallet that holds the stock." : `Connect your wallet to buy ${token.symbol} with USDC, or to enlist with the ${token.symbol} it already holds.`}</p>
               <ConnectButton />
             </div>
           ) : complete ? (
@@ -639,7 +639,9 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                           const text = e.target.value.trim().replace(/^\$/, "");
                           setCustom(text);
                           const value = customAmount(text);
-                          if (value >= CUSTOM_MIN_USD && value <= CUSTOM_MAX_USD) setUsd(value);
+                          // an empty box goes back to the first preset (shown selected), never the last amount typed
+                          if (text === "") setUsd(BUY_AMOUNTS_USD[0]);
+                          else if (value >= CUSTOM_MIN_USD && value <= CUSTOM_MAX_USD) setUsd(value);
                         }}
                         className="h-full w-full bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-gray-500"
                       />

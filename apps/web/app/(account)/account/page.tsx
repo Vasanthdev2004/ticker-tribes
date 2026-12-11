@@ -16,11 +16,12 @@ const NO_BUY = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM"]);
 
 /**
  * /account?army=NVDA: the join flow. Every "Join <TICKER> Army" button lands here.
- * Coinbase tokenized stocks are not offered to US persons, so a request from the United States gets no buy option:
- * the page then only enlists a wallet that already holds the stock. Other visitors still confirm they are not a US
- * person before any step. Without a country header (local development) buying follows the build setting.
+ * Coinbase tokenized stocks are not offered to US persons, so buying is offered only to a request whose country is
+ * known and is not the United States or a US territory; an unknown country gets the holder-only flow, which only
+ * enlists a wallet that already holds the stock. Everyone still confirms they are not a US person before any step.
+ * Local development has no country header, so there buying follows the build setting.
  */
 export default function Account({ searchParams }: { searchParams: { army?: string; back?: string } }) {
   const country = headers().get("x-vercel-ip-country")?.toUpperCase();
-  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} back={safeBack(searchParams.back)} allowBuy={!country || !NO_BUY.has(country)} />;
+  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} back={safeBack(searchParams.back)} allowBuy={country ? !NO_BUY.has(country) : process.env.NODE_ENV === "development"} />;
 }
