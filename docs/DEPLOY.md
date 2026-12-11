@@ -94,7 +94,7 @@ The domain is permanent for the app: a new domain is a new mini app. Base's own 
 
 ## Telegram bot (hosting)
 
-Railway project `ticker-tribes-indexer` has a `bot` service (Dockerfile `apps/bot/Dockerfile`, volume `bot-volume` at `/data`, `INDEXER_URL`, `APP_URL` and `BOT_STATE_FILE` set). It starts once `BOT_TOKEN` is set in the service's Variables (from @BotFather; never in a file or a chat). Run one instance only.
+The bot is not hosted at the moment: the Railway `bot` service never had a token and was removed on 2026-12-11. To host it, follow section 6 below (a Railway service from `apps/bot/Dockerfile` with a volume at `/data`, `INDEXER_URL`, `APP_URL`, `BOT_STATE_FILE` and `BOT_TOKEN` from @BotFather in the service Variables; one instance only).
 
 ## 5. One real buy (you)
 
