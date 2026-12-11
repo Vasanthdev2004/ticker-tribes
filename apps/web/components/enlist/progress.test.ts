@@ -57,3 +57,19 @@ describe("wallet transaction recovery", () => {
     expect(parseProgress('{"transactions":{"swap":{"status":"confirmed","hash":"invalid"}}}')).toBeNull();
   });
 });
+
+describe("holder-only enlistment", () => {
+  const holderPlan: EnlistPlan = { ...plan, buy: undefined };
+
+  it("builds the enlistment alone when no buy is planned, whatever an earlier build saved", () => {
+    for (const saved of [null, progress, approved, bought]) {
+      expect(steps(remainingEnlistCalls(holderPlan, saved, 10_000_000n))).toEqual(["enlist"]);
+    }
+  });
+
+  it("sends nothing while an earlier approval or swap is still unconfirmed", () => {
+    const pendingSwap: EnlistProgress = { ...approved, transactions: { ...approved.transactions, swap: { hash: swapHash, status: "submitted" } } };
+    expect(remainingEnlistCalls(holderPlan, pendingSwap, 0n)).toEqual([]);
+    expect(remainingEnlistCalls(holderPlan, { ...progress, awaitingWallet: "swap" }, 0n)).toEqual([]);
+  });
+});

@@ -62,6 +62,12 @@ function Mark({ ticker, size }: { ticker: string; size: number }) {
 
 type Address = `0x${string}`;
 const REGISTRY = process.env.NEXT_PUBLIC_REGISTRY_ADDRESS as Address | undefined;
+/**
+ * Holder-only is the default: the page enlists a wallet that already holds the stock and never builds an approval
+ * or a swap. The buy path exists only in a build with NEXT_PUBLIC_ENABLE_BUY=1 (the competition excludes projects
+ * that enable trading for US users, so the submitted deployment leaves it off).
+ */
+const HOLDER_ONLY = process.env.NEXT_PUBLIC_ENABLE_BUY !== "1";
 const STEP_LABEL: Record<EnlistStep, string> = { approve: "Approve USDC", swap: "Buy the stock", enlist: "Enlist" };
 const STATUS_LABEL = { submitted: "Awaiting confirmation", confirmed: "Confirmed", reverted: "Did not complete" };
 const explorer = (hash: Address) => `https://basescan.org/tx/${hash}`;
@@ -81,7 +87,7 @@ function reason(e: unknown): string {
   return text.split("\n")[0]!.slice(0, 180);
 }
 
-export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; banner?: ReactNode }) {
+export function EnlistFlow({ initialTicker, banner, back }: { initialTicker?: string; banner?: ReactNode; back?: string }) {
   const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
   const [confirmedFor, setConfirmedFor] = useState<Address>();
@@ -187,7 +193,9 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
   const pending = hasUnconfirmedTransaction(progress);
   const awaitingWallet = progress?.awaitingWallet;
   const purchaseOnly = !!progress?.steps.includes("swap") && !progress.steps.includes("enlist");
-  const needsBuy = walletReady && heldValue < minimum && recovery !== "finish";
+  const needsBuy = !HOLDER_ONLY && walletReady && heldValue < minimum && recovery !== "finish";
+  /** Holder-only: the holding was read and is under the registry minimum, so this wallet cannot enlist (or is inactive). */
+  const belowMinimum = HOLDER_ONLY && walletReady && heldValue < minimum;
   const buyUsd = progress?.usdcIn ? Number(BigInt(progress.usdcIn)) / 1e6 : usd;
   const usdcIn = usdcUnits(buyUsd);
   const expected = slot0 && fee !== undefined ? quoteRawOut(usdcIn, slot0[0], fee, pool.stockIsToken1) : 0n;
@@ -334,10 +342,12 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
         account,
         tribeId,
         referrer,
-        buy: canBuy && tickSpacing !== undefined ? { token: token.address as Address, tickSpacing, usdcIn, minRawOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 600) } : undefined,
+        buy: !HOLDER_ONLY && canBuy && tickSpacing !== undefined ? { token: token.address as Address, tickSpacing, usdcIn, minRawOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 600) } : undefined,
         enlist: currentArmy !== tribeId,
       }, progress, latest?.[8]?.result as bigint | undefined);
       if (!remaining.length) return;
+      // Holder-only: nothing but the enlistment may ever be sent, whatever progress an earlier build saved.
+      if (HOLDER_ONLY && remaining.some((call) => call.step !== "enlist")) throw new Error("Buying is not available here. This page only enlists a wallet that already holds the stock.");
       const steps = remaining.map((call) => call.step);
       let next: EnlistProgress = progress ?? { steps, referrer, transactions: {} };
       next = { ...next, steps: [...new Set([...next.steps, ...steps])], usdcIn: canBuy ? usdcIn.toString() : next.usdcIn, batch: undefined };
@@ -481,15 +491,23 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
             </p>
           ) : !isConnected ? (
             <div className="space-y-4">
-              <p className="text-gray-300">Connect the wallet that holds, or will hold, the stock.</p>
+              <p className="text-gray-300">{HOLDER_ONLY ? "Connect the wallet that holds the stock." : "Connect the wallet that holds, or will hold, the stock."}</p>
               <ConnectButton />
             </div>
           ) : complete ? (
             <div className="space-y-4 rounded-xl border border-base-blue/40 bg-base-blue/15 p-5" role="status">
               <p className="text-xl font-medium">{purchaseOnly ? `Your ${token.symbol} purchase confirmed.` : `Enlistment in the ${ticker} Army confirmed.`}</p>
-              <p className="text-gray-200">{purchaseOnly ? "The stock is in your wallet." : "Your hold streak starts at the next daily snapshot, just after 00:00 UTC."}</p>
+              <p className="text-gray-200">{purchaseOnly ? "The stock is in your wallet." : "The Weekend War score updates at the next hourly scoring. Your hold streak starts at the next daily snapshot, just after 00:00 UTC."}</p>
+              {progress?.transactions.enlist?.hash && (
+                <p><a className="underline underline-offset-2" href={explorer(progress.transactions.enlist.hash)} target="_blank" rel="noreferrer">View the enlistment on Basescan</a></p>
+              )}
               <div className="flex flex-wrap gap-3 pt-1">
-                <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-5 font-semibold text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={`/army/${ticker}`}>
+                {back && (
+                  <a className="inline-flex h-11 items-center rounded-full bg-base-blue px-5 font-semibold text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]" href={back}>
+                    Back to the matchup
+                  </a>
+                )}
+                <a className={back ? ghostBtn : "inline-flex h-11 items-center rounded-full bg-base-blue px-5 font-semibold text-on-accent transition-transform hover:translate-x-0.5 active:scale-[0.97]"} href={`/army/${ticker}`}>
                   See the {ticker} Army
                 </a>
                 <a className={ghostBtn} href={`/soldier/${account?.toLowerCase()}`}>
@@ -508,10 +526,17 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   <dt className="text-sm text-gray-400">Your {token.symbol}</dt>
                   <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{holding ? fmtUsd(heldValue) : "—"}</dd>
                 </div>
-                <div className={`${soft} p-5`}>
-                  <dt className="text-sm text-gray-400">Your USDC</dt>
-                  <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "—"}</dd>
-                </div>
+                {HOLDER_ONLY ? (
+                  <div className={`${soft} p-5`}>
+                    <dt className="text-sm text-gray-400">Needed to enlist</dt>
+                    <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{fmtUsd(minimum)}</dd>
+                  </div>
+                ) : (
+                  <div className={`${soft} p-5`}>
+                    <dt className="text-sm text-gray-400">Your USDC</dt>
+                    <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{usdcBalance !== undefined ? fmtUsd(usdcBalance) : "—"}</dd>
+                  </div>
+                )}
               </dl>
 
               {inOtherArmy && (
@@ -519,7 +544,21 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   This wallet is in the {otherTicker} Army. Joining {ticker} is a public defection and your hold streak starts again.
                 </p>
               )}
-              {inThisArmy && !needsBuy && (
+              {belowMinimum && recovery !== "finish" && (
+                <div className={`${soft} space-y-3 p-5`} role="status">
+                  <p className="text-lg font-semibold">This wallet holds less than {fmtUsd(minimum)} of {token.symbol}.</p>
+                  <p className="text-gray-400">
+                    {inThisArmy
+                      ? `It is in the ${ticker} Army but counts as inactive until it holds ${fmtUsd(minimum)} or more at a snapshot.`
+                      : `An army is for holders: the wallet can enlist once it holds ${fmtUsd(minimum)} or more of ${token.symbol}. Ticker Tribes does not sell stock.`}
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <a className={ghostBtn} href={back ?? "/war"}>{back ? "Back to the matchup" : "Watch the Weekend War"}</a>
+                    <button type="button" className={ghostBtn} onClick={() => void refetch()}>Check again</button>
+                  </div>
+                </div>
+              )}
+              {inThisArmy && !needsBuy && !belowMinimum && (
                 <div className={`${soft} space-y-3 p-5`}>
                   <p className="text-lg font-semibold">This wallet is an active soldier of the {ticker} Army.</p>
                   <p className="text-gray-400">Your streak, rank, recruit link and the countdown to the next snapshot are on your page.</p>
@@ -541,7 +580,7 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
                   <p>{walletReady && !canEnlist
                     ? `Your purchase confirmed. This wallet must hold at least ${fmtUsd(minimum)} of ${token.symbol} to finish enlisting.`
                     : "Your purchase confirmed. Finish enlisting with the stock in your wallet."}</p>
-                  {walletReady && !canEnlist && !pending && !awaitingWallet && <button type="button" className={ghostBtn} disabled={!!busy} onClick={resetProgress}>Start a new purchase</button>}
+                  {walletReady && !canEnlist && !pending && !awaitingWallet && <button type="button" className={ghostBtn} disabled={!!busy} onClick={resetProgress}>{HOLDER_ONLY ? "Clear these saved steps" : "Start a new purchase"}</button>}
                 </div>
               )}
 
@@ -652,8 +691,12 @@ export function EnlistFlow({ initialTicker, banner }: { initialTicker?: string; 
             <h2 className="text-2xl font-bold tracking-[-0.03em]">What you need</h2>
             <ul className="space-y-2 text-gray-400">
               <li className={`${soft} p-4`}><b className="block font-semibold text-white">A wallet on Base</b>Coinbase Wallet, Rabby, MetaMask, or Farcaster's own inside the mini app.</li>
-              <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10 or $20 for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
-              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee, usually a few cents. Most wallets can swap or buy both inside the wallet.</li>
+              {HOLDER_ONLY ? (
+                <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. This page does not sell it.</li>
+              ) : (
+                <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10 or $20 for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
+              )}
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee of the enlistment, usually a few cents.</li>
             </ul>
           </div>
           <div className={`${panel} space-y-3`}>
