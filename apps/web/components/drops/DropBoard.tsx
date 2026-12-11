@@ -91,7 +91,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
   const headline = !state ? "Reading the Drop"
     : released ? "Both groups showed up. The release is open."
     : state.phase === "expired" ? "The Drop expired before both groups reached their targets."
-    : "Locked: " + waiting.map((key) => rules.lanes[key].name + " needs " + short_(key) + " more").join(", ") + ".";
+    : "Locked. Still needed: " + waiting.map((key) => short_(key) + " more from " + rules.lanes[key].name).join(", ") + ".";
 
   async function submit() {
     if (!open || !address || !lane || !consent || pending || joined) return;
