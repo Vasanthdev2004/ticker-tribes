@@ -42,7 +42,8 @@ h1{font-size:40px;line-height:1.05;letter-spacing:-.03em;margin:8px 0 16px}.k{fo
 a{color:#0000ff}</style></head><body><main>${body}</main></body></html>`;
 
 createServer(async (req, res) => {
-  const send = (status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
+  // /status.json is public and readable from any page, so the Drop page can show "Delivered" from the host's own word
+  const send = (status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store", "access-control-allow-origin": "*" }); res.end(body); };
   try {
     const { proof, verdict } = await check();
     const rules = proof.rules;

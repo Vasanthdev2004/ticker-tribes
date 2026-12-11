@@ -45,6 +45,9 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
   const [message, setMessage] = useState("");
   const [receipt, setReceipt] = useState<{ wallet: string; lane: DropLaneKey } | null>(null);
   const [replay, setReplay] = useState<"idle" | "loading" | "error" | DropVerdict>("idle");
+  /** What the host's own page says after its own check: serving the release, still locked, or not reachable. */
+  const [hostSays, setHostSays] = useState<"serving" | "locked" | "unreachable" | null>(null);
+  const [invited_, setInvited] = useState(false);
   const { address, chainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
@@ -70,6 +73,22 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
     return () => { controller.abort(); clearTimeout(next); };
   }, [api, refresh]);
 
+  // "Unlocked" is this app's reading of the proof; "Delivered" is the host's own server saying it now serves the
+  // release (examples/drop-host answers /status.json). The two are shown apart because they are different claims.
+  const phaseNow = state?.phase;
+  useEffect(() => {
+    if (!phaseNow) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    const timer = setTimeout(() => controller.abort(), 8000);
+    fetch(new URL("status.json", rules.host.url), { cache: "no-store", signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("status"))))
+      .then((data: { cleared?: unknown }) => { if (!cancelled) setHostSays(data.cleared === true ? "serving" : "locked"); })
+      .catch(() => { if (!cancelled) setHostSays("unreachable"); })
+      .finally(() => clearTimeout(timer));
+    return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
+  }, [phaseNow, rules.host.url, state?.entries.length]);
+
   // an entry is public once accepted, so the roster itself says whether this wallet is in; the stored note covers the gap
   useEffect(() => {
     if (!address) return;
@@ -86,6 +105,18 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
   const open = !!state && state.phase !== "expired" && !unavailable;
   const short_ = (key: DropLaneKey) => Math.max(0, rules.lanes[key].target - (counts?.[key] ?? 0));
   const waiting = DROP_LANES.filter((key) => short_(key) > 0);
+  // the one action that moves a locked Drop: bring a holder to the group that is furthest from its target
+  const needy = open && !released && waiting.length ? [...waiting].sort((x, y) => short_(y) - short_(x))[0] : undefined;
+  const inviteLabel = needy ? "Invite " + (short_(needy) === 1 ? "one " + rules.lanes[needy].symbol + " holder" : short_(needy) + " " + rules.lanes[needy].symbol + " holders") : "";
+  async function invite() {
+    if (!needy) return;
+    const url = rules.origin + dropPath(rules.id, needy);
+    const text = rules.lanes[needy].name + " needs " + short_(needy) + " more to open “" + rules.release.title + "”. If you hold " + rules.lanes[needy].symbol + ", sign in here (no gas):";
+    try {
+      if (navigator.share) await navigator.share({ title: rules.title, text, url });
+      else { await navigator.clipboard.writeText(text + " " + url); setInvited(true); }
+    } catch { /* the share sheet was closed */ }
+  }
   const left = state?.secondsPerBlock ? (rules.expiresAtBlock - state.head) * state.secondsPerBlock : null;
   const status = unavailable ? "Unavailable" : !state ? "Checking Base" : released ? "Released" : state.phase === "expired" ? "Expired" : "Open";
   const headline = !state ? "Reading the Drop"
@@ -147,7 +178,15 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
             <h3>{rules.release.title}</h3>
             <p>{released ? "Both targets are met. The host's own page checks this proof and serves the release." : "It stays locked until both groups reach their own target. One group overflowing does not open it."}</p>
           </div>
-          <a className="cup-action" href={rules.host.url} target="_blank" rel="noreferrer">{released ? "Open the release ↗" : "See the host's page ↗"}</a>
+          <div className="drop-release-actions">
+            {needy && <button className="cup-action" type="button" onClick={() => void invite()}>{invited_ ? "Invite copied" : inviteLabel}</button>}
+            <a className={needy ? "cup-quiet" : "cup-action"} href={rules.host.url} target="_blank" rel="noreferrer">{released ? "Open the release ↗" : "See the host's page ↗"}</a>
+          </div>
+          <ol className="drop-steps" aria-label="Release status">
+            <li data-done="true"><b>Committed</b>{rules.host.name} published the release and the rules.</li>
+            <li data-done={released}><b>Unlocked</b>{released ? "Both groups reached their targets in this proof." : "Waiting for both groups."}</li>
+            <li data-done={hostSays === "serving"}><b>Delivered</b>{hostSays === "serving" ? "The host's page checked the proof itself and is serving the release." : hostSays === "locked" ? "The host's page has checked and is still locked." : hostSays === "unreachable" ? "The host's page did not answer a status check." : "Asking the host's page."}</li>
+          </ol>
         </div>
 
         <div className="cup-stands">
