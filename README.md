@@ -18,6 +18,7 @@ Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
 - Weekend Wars scored so far: 2026-11-27 and 2026-12-04 ([rules](docs/WEEKEND_WAR.md))
 - The submitted deployment is holder-only: a wallet that already holds $1 or more of a stock enlists; the app does not sell or swap anything. The buy-and-enlist code path is off unless a build sets `NEXT_PUBLIC_ENABLE_BUY=1`.
 - A Weekend War matchup link (`/war/match?a=NVDA&b=TSLA`) puts two armies side by side for sharing.
+- [Stockholder Cups](docs/CUPS.md) let two communities compete around one Base stock, with signed check-ins and a replayable result.
 
 ## Layout
 

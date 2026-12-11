@@ -33,7 +33,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
     crumb: "For judges and reviewers",
     title: "Technical proof",
     lead: "Where the contract is, how a war is scored, what has been measured, and which code was reused. Every figure below is read from onchain events by the indexer.",
-    actions: html`<a class="btn btn--primary" href="/war">Open the War Room</a><a class="btn btn--secondary" href="/war/match?a=NVDA&amp;b=TSLA">See a matchup</a>`,
+    actions: html`<a class="btn btn--primary" href="/war">Open the War Room</a><a class="btn btn--secondary" href="/war/match?a=NVDA&amp;b=TSLA">See a matchup</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Verify a Cup</a>` : ""}`,
   })}
   <div class="wrap">
     ${panel(
