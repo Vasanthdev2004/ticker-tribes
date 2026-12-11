@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { configuredDrops } from "@/lib/drops/config";
-import { dropPath } from "@/lib/drops/rules";
+import { dropHosts, dropPath } from "@/lib/drops/rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -27,8 +27,8 @@ export default function DropsPage() {
           {drops.map(({ rules }) => (
             <li key={rules.id}>
               <a href={dropPath(rules.id)}>
-                <span className="cup-kicker">{rules.host.name} commits</span>
-                <strong>{rules.release.title}</strong>
+                <span className="cup-kicker">{dropHosts(rules).map((host) => host.name).join(" × ")} commit{rules.coHost ? "" : "s"}</span>
+                <strong>{dropHosts(rules).map((host) => host.release.title).join(" + ")}</strong>
                 <span className="cup-versus">{rules.lanes.a.target} {rules.lanes.a.symbol} <i>and</i> {rules.lanes.b.target} {rules.lanes.b.symbol} holders</span>
                 <span className="cup-kicker">{rules.title}</span>
               </a>

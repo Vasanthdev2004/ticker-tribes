@@ -217,3 +217,36 @@ describe("a Drop that counts Aave collateral", () => {
     expect((await verifyDrop(proof(entries), { client, pinnedRulesHash: dropRulesHash(aaveDrop) })).cleared).toBe(false);
   });
 });
+
+describe("a co-hosted Drop", () => {
+  const coHost = { name: "Cloud Lab", url: "https://cloud.example.org/lab", release: "Runnable benchmark lab", releaseDigest: "0x" + "ef".repeat(32) };
+  const co = parseDropRules({ ...config, id: "gpu-lab-co", coHost }, origin, registry).rules;
+
+  it("names both hosts and releases in the rules, with a fingerprint both verifiers share", () => {
+    expect(co.coHost).toMatchObject({ name: "Cloud Lab", release: { title: "Runnable benchmark lab" } });
+    expect(dropRulesHash(co)).not.toBe(dropRulesHash({ ...co, coHost: undefined }));
+    expect(dropRulesHash({ ...co, coHost: { ...co.coHost!, release: { ...co.coHost!.release, title: "Other" } } })).not.toBe(dropRulesHash(co));
+    expect(hostRulesHash(co)).toBe(dropRulesHash(co));
+  });
+
+  it("rejects a second host that is the first one again, or has no https page or digest", () => {
+    for (const patch of [{ url: config.hostUrl }, { name: config.hostName }, { url: "http://cloud.example.org" }, { releaseDigest: "0x12" }, { release: "" }]) {
+      expect(() => parseDropRules({ ...config, coHost: { ...coHost, ...patch } }, origin, registry)).toThrow();
+    }
+  });
+
+  it("opens for both hosts from the same entries, each checking for itself", async () => {
+    const sign = async (i: number, lane: DropLaneKey): Promise<DropEntry> => {
+      const wallet = accounts[i]!.address.toLowerCase() as Address;
+      return { wallet, lane, signature: await accounts[i]!.signMessage({ message: dropCheckInMessage(co, wallet, lane) }), acceptedAt: 1, acceptedAtBlock: 1500, rawBalance: "50000000", valueUsdMicros: "5000000" };
+    };
+    const entries = [await sign(0, "a"), await sign(1, "a"), await sign(2, "b"), await sign(3, "b")];
+    const proof: DropProof = { rules: co, rulesHash: dropRulesHash(co), hostSignature: null, entries };
+    const holdings = Object.fromEntries(entries.map((e) => [e.wallet + ":" + co.lanes[e.lane].tribeId, 5_000_000n]));
+    for (const host of ["first", "second"]) {
+      expect(await verifyDrop(proof, { client: chain(holdings), pinnedRulesHash: dropRulesHash(co) }), host).toMatchObject({ cleared: true, counts: { a: 2, b: 2 }, problems: [] });
+    }
+    // a host that pinned the single-host rules does not accept the co-hosted ones
+    expect((await verifyDrop(proof, { client: chain(holdings), pinnedRulesHash: dropRulesHash(rules) })).cleared).toBe(false);
+  });
+});

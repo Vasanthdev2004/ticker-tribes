@@ -55,6 +55,19 @@ export interface DropRules {
   host: { name: string; url: string; wallet: Address | null };
   /** What is released, and a digest (0x + 64 hex) of the committed item or its terms. */
   release: { title: string; digest: Hex };
+  /**
+   * A second host with a release of its own, opened by the same proof: one set of check-ins, two sites. Each host
+   * runs its own page and pins the same rules fingerprint.
+   */
+  coHost?: { name: string; url: string; release: { title: string; digest: Hex } };
+}
+
+/** The hosts of a Drop, first host first: who commits, where, and what. */
+export function dropHosts(rules: DropRules) {
+  return [
+    { name: rules.host.name, url: rules.host.url, release: rules.release },
+    ...(rules.coHost ? [{ name: rules.coHost.name, url: rules.coHost.url, release: rules.coHost.release }] : []),
+  ];
 }
 
 export interface DropEntry {
@@ -132,6 +145,18 @@ export function parseDropRules(input: unknown, origin: string, registry: string)
     (drop.countAave !== undefined && typeof drop.countAave !== "boolean")
   ) throw new Error("Invalid Drop configuration");
 
+  let coHost: DropRules["coHost"];
+  if (drop.coHost !== undefined) {
+    const second = (drop.coHost && typeof drop.coHost === "object" ? drop.coHost : {}) as Record<string, unknown>;
+    let url: URL | null = null;
+    try { url = typeof second.url === "string" ? new URL(second.url) : null; } catch { url = null; }
+    if (
+      !label(second.name, 40) || !url || (url.protocol !== "https:" && !(local && url.protocol === "http:")) || !label(second.release, 80) || !hash32(second.releaseDigest) ||
+      url.toString() === hostUrl.toString() || second.name === drop.hostName
+    ) throw new Error("Invalid Drop co-host");
+    coHost = { name: second.name, url: url.toString(), release: { title: second.release, digest: second.releaseDigest.toLowerCase() as Hex } };
+  }
+
   let aave: DropRules["aave"];
   if (drop.countAave === true) {
     const ra = AAVE_V4_BASE.reserveByToken[a.token.toLowerCase()];
@@ -148,6 +173,7 @@ export function parseDropRules(input: unknown, origin: string, registry: string)
       minUsdMicros: Number(MIN_ACTIVE_USD_MICROS), capacity: DROP_CAPACITY,
       host: { name: drop.hostName, url: hostUrl.toString(), wallet: hostWallet === null ? null : ((hostWallet as string).toLowerCase() as Address) },
       release: { title: drop.release, digest: drop.releaseDigest.toLowerCase() as Hex },
+      ...(coHost ? { coHost } : {}),
     },
     hostSignature: hostSignature === null ? null : ((hostSignature as string).toLowerCase() as Hex),
   };
@@ -163,6 +189,8 @@ export function dropRulesFields(rules: DropRules): unknown[] {
     rules.host.name, rules.host.url, rules.host.wallet, rules.release.title, rules.release.digest,
     // a Drop that counts Aave appends what it reads there; a wallet-only Drop keeps its original fingerprint
     ...(rules.aave ? [rules.aave.spoke, rules.aave.hub, rules.aave.reserves.a, rules.aave.reserves.b] : []),
+    // a co-hosted Drop appends the second host and its release, tagged so the two optional groups cannot be confused
+    ...(rules.coHost ? ["cohost", rules.coHost.name, rules.coHost.url, rules.coHost.release.title, rules.coHost.release.digest] : []),
   ];
 }
 

@@ -4,6 +4,7 @@
 //   DROP_RULES_HASH=0x...                                            the fingerprint the host agreed to (pin it)
 //   RELEASE_FILE=./release.md                                        what to serve once both groups show up
 //   BASE_RPC_URL=https://...                                         the host's own Base RPC (default: publicnode)
+//   HOST_ROLE=cohost                                                 only for the second host of a co-hosted Drop
 //   PORT=8787
 //
 // The release file never leaves this server until this server's own check of the proof clears.
@@ -47,15 +48,17 @@ createServer(async (req, res) => {
   try {
     const { proof, verdict } = await check();
     const rules = proof.rules;
+    // a co-hosted Drop has two hosts on one proof; this page shows the one it is run by
+    const me = process.env.HOST_ROLE === "cohost" && rules.coHost ? { name: rules.coHost.name, title: rules.coHost.release.title } : { name: rules.host.name, title: rules.release.title };
     if (new URL(req.url, "http://x").pathname === "/status.json") return send(200, "application/json", JSON.stringify({ cleared: verdict.cleared, counts: verdict.counts, targets: verdict.targets, problems: verdict.problems }));
     const lanes = ["a", "b"].map((k) => `<p class="n">${esc(rules.lanes[k].name)}: ${verdict.counts[k]} of ${verdict.targets[k]} <span class="k">${esc(rules.lanes[k].symbol)} holders, checked by this server</span></p>`).join("");
-    const head = `<p class="k">${esc(rules.host.name)} · release page</p><h1>${esc(rules.release.title)}</h1>`;
+    const head = `<p class="k">${esc(me.name)} · release page</p><h1>${esc(me.title)}</h1>`;
     const foot = `<p class="k">Checked against Base block #${rules.snapshotBlock} through this server's own RPC. <a href="${esc(rules.origin)}/drops/${esc(rules.id)}">The Drop</a></p>`;
     if (!verdict.cleared) {
-      return send(200, "text/html; charset=utf-8", page("Locked: " + rules.release.title, `${head}<div class="box"><p><b>Locked.</b> This opens when both groups reach their target.</p>${lanes}${verdict.problems.map((p) => `<p class="k">${esc(p)}</p>`).join("")}</div>${foot}`));
+      return send(200, "text/html; charset=utf-8", page("Locked: " + me.title, `${head}<div class="box"><p><b>Locked.</b> This opens when both groups reach their target.</p>${lanes}${verdict.problems.map((p) => `<p class="k">${esc(p)}</p>`).join("")}</div>${foot}`));
     }
     const release = await readFile(RELEASE_FILE, "utf8");
-    send(200, "text/html; charset=utf-8", page(rules.release.title, `${head}<div class="box open"><p><b>Released.</b> Both groups showed up.</p>${lanes}</div><pre>${esc(release)}</pre>${foot}`));
+    send(200, "text/html; charset=utf-8", page(me.title, `${head}<div class="box open"><p><b>Released.</b> Both groups showed up.</p>${lanes}</div><pre>${esc(release)}</pre>${foot}`));
   } catch (error) {
     send(503, "text/html; charset=utf-8", page("Unavailable", `<h1>The release check is unavailable</h1><p>${esc(error instanceof Error ? error.message : "Try again shortly.")}</p><p>The release stays locked until the check runs.</p>`));
   }

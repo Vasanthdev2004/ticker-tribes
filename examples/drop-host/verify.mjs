@@ -45,6 +45,7 @@ export function rulesHash(rules) {
     rules.snapshotBlock, rules.snapshotHash, rules.expiresAtBlock, rules.minUsdMicros, rules.capacity,
     rules.host.name, rules.host.url, rules.host.wallet, rules.release.title, rules.release.digest,
     ...(rules.aave ? [rules.aave.spoke, rules.aave.hub, rules.aave.reserves.a, rules.aave.reserves.b] : []),
+    ...(rules.coHost ? ["cohost", rules.coHost.name, rules.coHost.url, rules.coHost.release.title, rules.coHost.release.digest] : []),
   ])));
 }
 

@@ -144,3 +144,9 @@
 .drop-release[data-open="true"] .drop-steps b { color: #0a0b0d; }
 .drop-release[data-open="true"] .drop-steps li[data-done="true"] b::before { border-color: #0a0b0d; background: #0a0b0d; }
 @media (max-width: 720px) { .drop-steps { grid-template-columns: minmax(0, 1fr); } }
+
+/* a co-hosted Drop: one release tile per host, side by side */
+.drop-releases { display: grid; gap: 16px; }
+.drop-releases[data-hosts="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.drop-releases[data-hosts="2"] .drop-steps { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) { .drop-releases[data-hosts="2"] { grid-template-columns: minmax(0, 1fr); } }

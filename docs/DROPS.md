@@ -61,6 +61,16 @@ Aave V4 on Base takes seven Coinbase stocks as collateral (AAPLc, AMZNc, GOOGLc,
 
 It shows collateral supplied at the snapshot, not that it stays there, and it does not look at the wallet's debt or health.
 
+## Two hosts on one Drop
+
+Add a second host with a release of its own:
+
+```json
+"coHost": { "name": "Cloud community", "url": "https://lab.cloud.example/", "release": "Runnable benchmark lab", "releaseDigest": "0x…" }
+```
+
+The same check-ins open both releases. The second host and its release go into the rules fingerprint, so both hosts pin the same fingerprint, and each runs its own copy of `examples/drop-host` with its own release file (the second one with `HOST_ROLE=cohost`, so its page shows its own name and release). Each page checks the proof for itself; one host cannot open the other's release. The Drop page shows one tile per host, each with its own Committed, Unlocked and Delivered, where Delivered is that host's own page reporting that it serves the release.
+
 ## Proof
 
 `GET /api/drops/<id>` returns the rules, their fingerprint, the host signature if any, the counts and every accepted entry (wallet, group, signature, acceptance time and block, holding at the snapshot). The ordered fields behind the fingerprint are in `dropRulesFields`. The match page's "Replay on Base" runs the same checks in the browser against a public node.
