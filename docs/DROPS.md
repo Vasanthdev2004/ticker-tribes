@@ -56,3 +56,7 @@ RELEASE_FILE=./release.md BASE_RPC_URL=<the host's Base RPC> node server.mjs
 Entry rules, enforced by the server before saving: a valid signature for that wallet and group; the Base head below `expiresAtBlock`; the snapshot block's hash equal to the rules'; a fresh price for the group's stock at the snapshot; the wallet's holding at the snapshot at or above the minimum; one group per wallet; at most 64 wallets. A failed chain read saves nothing.
 
 Tests (`apps/web/lib/drops/drops.test.ts`) run the app's verifier and the host example's verifier on the same proofs: an overflowing first group does not open the release, the last qualifying entry does, and an empty holding, a signature for the other group, a duplicate wallet, a wrong snapshot hash, an unfinalized block and unpinned rules are all refused.
+
+## Rehearsal (Dec 11, 2026)
+
+A team-run rehearsal, not a real host's Drop: `rehearsal-drop-1` (1 NVDAc holder and 1 MSFTc holder, snapshot at Base block 68,998,244) on the production site, with `examples/drop-host` deployed as the `drop-host` service of the team's Railway project at https://drop-host-production.up.railway.app/, pinned to that Drop's rules fingerprint and serving `release.example.md`. The `ticker_drops` table is applied to the production database. Report it as a rehearsal; a real pilot needs an outside host and holders who consent.
