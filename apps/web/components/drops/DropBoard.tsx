@@ -160,7 +160,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
                 {met && <span className="cup-won">Target met</span>}
                 <h3>{l.name}</h3>
                 <p className="cup-score">{counts ? have : "–"}<small> of {l.target}</small></p>
-                <p className="cup-kicker">wallets that held {l.symbol} at the snapshot</p>
+                <p className="cup-kicker">wallets that held {l.symbol} at the snapshot{rules.aave ? ", Aave collateral included" : ""}</p>
                 <div className="drop-meter" aria-hidden="true"><i style={{ width: Math.min(100, (have / l.target) * 100) + "%" }} /></div>
                 <div className="cup-side-actions">
                   {open && !joined && (
@@ -186,7 +186,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
             <p>Joining is a signed message, not a transaction: it costs nothing and moves nothing.</p>
           </div>
           <ol className="cup-need">
-            <li><b>Held $1 or more of {rules.lanes[lane].symbol}</b>In this wallet at Base block #{format(rules.snapshotBlock)}, which has already passed. Buying now does not count.</li>
+            <li><b>Held $1 or more of {rules.lanes[lane].symbol}</b>{rules.aave ? "In this wallet, or supplied as collateral on Aave V4, or both together," : "In this wallet"} at Base block #{format(rules.snapshotBlock)}, which has already passed. Buying now does not count.</li>
             <li><b>Sign one message</b>It names the Drop, your group and your wallet. No gas, no approval.</li>
             <li><b>Published as proof</b>Your wallet, group and signature go into the public proof the host checks. One group per wallet.</li>
           </ol>
@@ -208,6 +208,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
         <p>The app collects the signed entries. Anyone, and the host's own server, can re-read every holding from Base and re-check every signature. It shows that these wallets held the stock and signed; two wallets can still be one person.</p>
         <dl>
           <div><dt>Holdings read at</dt><dd><a href={DROP_EXPLORER + "/block/" + rules.snapshotHash}>#{format(rules.snapshotBlock)} ↗</a><small>fixed before any entry</small></dd></div>
+          <div><dt>Counts</dt><dd>{rules.aave ? "Wallet + Aave V4" : "Wallet balance"}<small>{rules.aave ? "stock supplied as collateral counts" : "of each group's stock"}</small></dd></div>
           <div><dt>Entries</dt><dd>{state ? state.entries.length + " of " + rules.capacity : "…"}<small>wallets, one group each</small></dd></div>
           <div><dt>Host</dt><dd>{rules.host.name}<small>{state?.hostSigned === true ? "signed this manifest" : state?.hostSigned === false ? "signature does not verify" : "manifest not signed by a wallet"}</small></dd></div>
           <div><dt>Release digest</dt><dd title={rules.release.digest}>{rules.release.digest.slice(0, 10)}…<small>of the committed item</small></dd></div>
@@ -232,7 +233,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
                 <li key={entry.wallet}>
                   <a href={DROP_EXPLORER + "/address/" + entry.wallet} title={entry.wallet}>{short(entry.wallet)} ↗</a>
                   <span>{rules.lanes[entry.lane].name}</span>
-                  <span>${(Number(entry.valueUsdMicros) / 1e6).toFixed(2)} held</span>
+                  <span>${((Number(entry.valueUsdMicros) + Number(entry.aaveValueUsdMicros ?? 0)) / 1e6).toFixed(2)} held{Number(entry.aaveValueUsdMicros ?? 0) > 0 ? " (Aave $" + (Number(entry.aaveValueUsdMicros) / 1e6).toFixed(2) + ")" : ""}</span>
                 </li>
               ))}
             </ul>

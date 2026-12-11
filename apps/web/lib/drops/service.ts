@@ -1,6 +1,7 @@
 import { isAddress, type Address, type Hex } from "viem";
 import { checkStockAt, cupClient, CUP_PUBLIC_RPC, holdingAt } from "../cups/chain";
 import { secondsPerBlock } from "../cups/service";
+import { aaveHoldingAt, checkAaveReserveAt } from "./aave";
 import type { ConfiguredDrop } from "./config";
 import {
   countLanes, dropCheckInMessage, dropCleared, dropManifestMessage, dropRulesHash, isDropLane,
@@ -95,12 +96,18 @@ export async function checkInDrop(drop: ConfiguredDrop, input: ReturnType<typeof
   const snapshot = BigInt(rules.snapshotBlock);
   await checkStockAt(rpc, stock, snapshot, timestamp);
   const [raw, value] = await holdingAt(rpc, stock, wallet, snapshot);
-  if (value < BigInt(rules.minUsdMicros)) {
-    throw new DropError(422, "This wallet held less than $1 of " + rules.lanes[lane].symbol + " at the snapshot block, so it cannot join this group.");
+  let aave: readonly [bigint, bigint] = [0n, 0n];
+  if (rules.aave) {
+    await checkAaveReserveAt(rpc, rules, lane, snapshot);
+    aave = await aaveHoldingAt(rpc, rules, lane, wallet, snapshot);
+  }
+  if (value + aave[1] < BigInt(rules.minUsdMicros)) {
+    throw new DropError(422, "This wallet held less than $1 of " + rules.lanes[lane].symbol + (rules.aave ? ", in the wallet and on Aave together," : "") + " at the snapshot block, so it cannot join this group.");
   }
   const updated = await addDropEntry(rules, {
     wallet, lane, signature, acceptedAt: Math.floor(Date.now() / 1000), acceptedAtBlock: Number(head.number),
     rawBalance: raw.toString(), valueUsdMicros: value.toString(),
+    ...(rules.aave ? { aaveRaw: aave[0].toString(), aaveValueUsdMicros: aave[1].toString() } : {}),
   });
   const saved = updated?.entries.find((entry) => entry.wallet === wallet);
   if (saved?.lane === lane) return lane;

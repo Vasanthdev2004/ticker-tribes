@@ -6,6 +6,7 @@
  */
 import type { Address } from "viem";
 import { checkStockAt, holdingAt, type CupClient, type StockRef } from "../cups/chain";
+import { aaveHoldingAt, checkAaveReserveAt } from "./aave";
 import {
   DROP_LANES, countLanes, dropCheckInMessage, dropCleared, dropManifestMessage, dropRulesHash,
   type DropLaneKey, type DropProof, type DropRules, type LaneCounts,
@@ -39,6 +40,7 @@ export async function verifyDropProof(client: CupClient, proof: DropProof): Prom
   for (const lane of DROP_LANES) {
     try {
       await checkStockAt(client, laneStock(rules, lane), snapshot, block.timestamp);
+      await checkAaveReserveAt(client, rules, lane, snapshot);
     } catch (error) {
       problems.push(rules.lanes[lane].symbol + ": " + (error instanceof Error ? error.message : "the stock could not be checked"));
     }
@@ -51,13 +53,15 @@ export async function verifyDropProof(client: CupClient, proof: DropProof): Prom
       const wallet = entry.wallet.toLowerCase() as Address;
       if (seen.has(wallet)) return void problems.push(wallet + " appears twice.");
       seen.add(wallet);
-      const [signed, holding] = await Promise.all([
+      const [signed, holding, aave] = await Promise.all([
         client.verifyMessage({ address: wallet, message: dropCheckInMessage(rules, wallet, entry.lane), signature: entry.signature }),
         holdingAt(client, laneStock(rules, entry.lane), wallet, snapshot),
+        aaveHoldingAt(client, rules, entry.lane, wallet, snapshot),
       ]);
       if (!signed) return void problems.push(wallet + " has no valid signature for its group.");
-      if (holding[1] < BigInt(rules.minUsdMicros)) return void problems.push(wallet + " held less than the minimum at the snapshot.");
+      if (holding[1] + aave[1] < BigInt(rules.minUsdMicros)) return void problems.push(wallet + " held less than the minimum at the snapshot.");
       if (holding[0].toString() !== entry.rawBalance || holding[1].toString() !== entry.valueUsdMicros) return void problems.push(wallet + " has a different holding on Base than published.");
+      if (rules.aave && (aave[0].toString() !== entry.aaveRaw || aave[1].toString() !== entry.aaveValueUsdMicros)) return void problems.push(wallet + " has a different Aave position on Base than published.");
       valid.push({ lane: entry.lane });
     }));
   }

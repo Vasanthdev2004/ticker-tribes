@@ -145,3 +145,75 @@ describe("Drop proof, checked by the app and by the host", () => {
     expect(await verifyDropProof(chain({}), { ...proof, hostSignature: forged })).toMatchObject({ ok: false, hostSigned: false });
   });
 });
+
+describe("a Drop that counts Aave collateral", () => {
+  const aaveDrop = parseDropRules({ ...config, id: "gpu-lab-aave", countAave: true }, origin, registry).rules;
+  const hub = aaveDrop.aave!.hub;
+  const word = (address: string) => address.slice(2).toLowerCase().padStart(64, "0");
+
+  /** The same node, plus Aave: what each wallet supplied per reserve, and the hub's holding the registry values. */
+  function aaveChain(holdings: Record<string, bigint>, supplied: Record<string, bigint>, wrongReserve = false) {
+    const client = chain(holdings) as unknown as Record<string, unknown>;
+    const read = client.readContract as (arg: { functionName: string; address: string; args?: readonly unknown[] }) => Promise<unknown>;
+    client.readContract = async (arg: { functionName: string; address: string; args?: readonly unknown[] }) =>
+      arg.functionName === "getUserSuppliedAssets" ? (supplied[(arg.args![1] as string).toLowerCase() + ":" + arg.args![0]] ?? 0n) : read(arg);
+    client.call = async (arg: { data: string }) => {
+      const id = Number(BigInt("0x" + arg.data.slice(-64)));
+      const lane = id === aaveDrop.aave!.reserves.a ? aaveDrop.lanes.a : aaveDrop.lanes.b;
+      return { data: "0x" + word(wrongReserve ? aaveDrop.lanes.b.token : lane.token) + word(hub) + "0".repeat(64) };
+    };
+    return client as unknown as CupClient;
+  }
+
+  async function aaveEntry(i: number, lane: DropLaneKey, wallet$: bigint, aave$: bigint): Promise<DropEntry> {
+    const wallet = accounts[i]!.address.toLowerCase() as Address;
+    return {
+      wallet, lane, signature: await accounts[i]!.signMessage({ message: dropCheckInMessage(aaveDrop, wallet, lane) }), acceptedAt: 1, acceptedAtBlock: 1500,
+      rawBalance: (wallet$ * 10n).toString(), valueUsdMicros: wallet$.toString(), aaveRaw: (aave$ * 10n).toString(), aaveValueUsdMicros: aave$.toString(),
+    };
+  }
+  // the registry values 10 raw units at 1 micro-dollar in this fake, for wallets and for the hub alike
+  const state = (entries: DropEntry[]) => ({
+    holdings: {
+      ...Object.fromEntries(entries.map((e) => [e.wallet + ":" + aaveDrop.lanes[e.lane].tribeId, BigInt(e.valueUsdMicros)])),
+      [hub + ":" + aaveDrop.lanes.a.tribeId]: 900_000_000n, [hub + ":" + aaveDrop.lanes.b.tribeId]: 900_000_000n,
+    },
+    supplied: Object.fromEntries(entries.map((e) => [e.wallet + ":" + aaveDrop.aave!.reserves[e.lane], BigInt(e.aaveRaw!)])),
+  });
+  const proof = (entries: DropEntry[]): DropProof => ({ rules: aaveDrop, rulesHash: dropRulesHash(aaveDrop), hostSignature: null, entries });
+
+  it("has its own fingerprint, shared by the app and the host, and needs both stocks on Aave", () => {
+    expect(dropRulesHash(aaveDrop)).not.toBe(dropRulesHash({ ...aaveDrop, aave: undefined }));
+    expect(hostRulesHash(aaveDrop)).toBe(dropRulesHash(aaveDrop));
+    expect(aaveDrop.version).toBe(2);
+    expect(() => parseDropRules({ ...config, countAave: true, b: { ...config.b, ticker: "MSTR" } }, origin, registry)).toThrow();
+  });
+
+  it("counts a wallet whose stock is all on Aave, and one split between the wallet and Aave", async () => {
+    const entries = [await aaveEntry(0, "a", 0n, 5_000_000n), await aaveEntry(1, "a", 600_000n, 600_000n), await aaveEntry(2, "b", 0n, 2_000_000n), await aaveEntry(3, "b", 3_000_000n, 0n)];
+    const { holdings, supplied } = state(entries);
+    const client = aaveChain(holdings, supplied);
+    expect(await verifyDropProof(client, proof(entries))).toMatchObject({ ok: true, cleared: true, counts: { a: 2, b: 2 } });
+    expect(await verifyDrop(proof(entries), { client, pinnedRulesHash: dropRulesHash(aaveDrop) })).toMatchObject({ cleared: true, counts: { a: 2, b: 2 }, problems: [] });
+  });
+
+  it("does not count Aave collateral in a wallet-only Drop, or a claimed position Aave does not show", async () => {
+    const onAave = await aaveEntry(0, "a", 0n, 5_000_000n);
+    const { holdings, supplied } = state([onAave]);
+    // the same wallet in the wallet-only Drop: nothing in the wallet, so it is refused there
+    const plain = { ...(await entry(0, "a", 0n)) };
+    expect((await verifyDropProof(aaveChain(holdings, supplied), proofOf([plain]))).counts).toEqual({ a: 0, b: 0 });
+    // a published Aave amount that the Spoke does not confirm
+    const { app, host } = { app: await verifyDropProof(aaveChain(holdings, {}), proof([onAave])), host: await verifyDrop(proof([onAave]), { client: aaveChain(holdings, {}), pinnedRulesHash: dropRulesHash(aaveDrop) }) };
+    expect(app).toMatchObject({ ok: false, counts: { a: 0, b: 0 } });
+    expect(host).toMatchObject({ cleared: false, counts: { a: 0, b: 0 } });
+  });
+
+  it("refuses rules whose Aave reserve is not the group's stock", async () => {
+    const entries = [await aaveEntry(0, "a", 0n, 5_000_000n)];
+    const { holdings, supplied } = state(entries);
+    const client = aaveChain(holdings, supplied, true);
+    expect((await verifyDropProof(client, proof(entries))).ok).toBe(false);
+    expect((await verifyDrop(proof(entries), { client, pinnedRulesHash: dropRulesHash(aaveDrop) })).cleared).toBe(false);
+  });
+});

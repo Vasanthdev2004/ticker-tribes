@@ -9,8 +9,11 @@
  */
 import { BASE_CHAIN_ID, MIN_ACTIVE_USD_MICROS, STOCK_TOKENS, tokenByTicker } from "@ticker-tribes/shared";
 import { isAddress, keccak256, stringToHex, type Address, type Hex } from "viem";
+import { AAVE_V4_BASE } from "./aave";
 
+/** 1: wallet balance only. 2: wallet balance plus stock supplied as collateral on Aave V4 (rules.aave). */
 export const DROP_VERSION = 1;
+export const DROP_VERSION_AAVE = 2;
 export const DROP_CAPACITY = 64;
 export const DROP_ID = /^[a-z0-9-]{1,48}$/;
 export const DROP_EXPLORER = "https://basescan.org";
@@ -33,13 +36,15 @@ export interface DropLane {
 }
 
 export interface DropRules {
-  version: typeof DROP_VERSION;
+  version: typeof DROP_VERSION | typeof DROP_VERSION_AAVE;
   id: string;
   title: string;
   origin: string;
   chainId: typeof BASE_CHAIN_ID;
   registry: Address;
   lanes: Record<DropLaneKey, DropLane>;
+  /** Set when the Drop also counts stock supplied to Aave V4: the lending Spoke, its Hub and each group's reserve id. */
+  aave?: { spoke: Address; hub: Address; reserves: Record<DropLaneKey, number> };
   /** The finalized Base block every holding is read at, and its hash. */
   snapshotBlock: number;
   snapshotHash: Hex;
@@ -59,9 +64,12 @@ export interface DropEntry {
   /** When the app accepted the entry: unix seconds and the Base head it saw. */
   acceptedAt: number;
   acceptedAtBlock: number;
-  /** The holding read at the snapshot block. */
+  /** The wallet's own holding read at the snapshot block. */
   rawBalance: string;
   valueUsdMicros: string;
+  /** In a Drop that counts Aave: what the wallet had supplied there at the snapshot, and its value. */
+  aaveRaw?: string;
+  aaveValueUsdMicros?: string;
 }
 
 /** Everything a third party needs to check a Drop without trusting this app's verdict. */
@@ -120,13 +128,22 @@ export function parseDropRules(input: unknown, origin: string, registry: string)
     !label(drop.hostName, 40) || !hostUrl || (hostUrl.protocol !== "https:" && !(local && hostUrl.protocol === "http:")) ||
     !label(drop.release, 80) || !hash32(drop.releaseDigest) ||
     (hostWallet !== null && (typeof hostWallet !== "string" || !isAddress(hostWallet, { strict: false }))) ||
-    (hostSignature !== null && (typeof hostSignature !== "string" || !/^0x(?:[a-f0-9]{2}){1,4096}$/i.test(hostSignature) || hostWallet === null))
+    (hostSignature !== null && (typeof hostSignature !== "string" || !/^0x(?:[a-f0-9]{2}){1,4096}$/i.test(hostSignature) || hostWallet === null)) ||
+    (drop.countAave !== undefined && typeof drop.countAave !== "boolean")
   ) throw new Error("Invalid Drop configuration");
+
+  let aave: DropRules["aave"];
+  if (drop.countAave === true) {
+    const ra = AAVE_V4_BASE.reserveByToken[a.token.toLowerCase()];
+    const rb = AAVE_V4_BASE.reserveByToken[b.token.toLowerCase()];
+    if (ra === undefined || rb === undefined) throw new Error("countAave needs both stocks to be listed on Aave V4");
+    aave = { spoke: AAVE_V4_BASE.spoke, hub: AAVE_V4_BASE.hub, reserves: { a: ra, b: rb } };
+  }
 
   return {
     rules: {
-      version: DROP_VERSION, id: drop.id, title: drop.title, origin, chainId: BASE_CHAIN_ID,
-      registry: registry.toLowerCase() as Address, lanes: { a, b },
+      version: aave ? DROP_VERSION_AAVE : DROP_VERSION, id: drop.id, title: drop.title, origin, chainId: BASE_CHAIN_ID,
+      registry: registry.toLowerCase() as Address, lanes: { a, b }, ...(aave ? { aave } : {}),
       snapshotBlock: drop.snapshotBlock, snapshotHash: drop.snapshotHash.toLowerCase() as Hex, expiresAtBlock: drop.expiresAtBlock,
       minUsdMicros: Number(MIN_ACTIVE_USD_MICROS), capacity: DROP_CAPACITY,
       host: { name: drop.hostName, url: hostUrl.toString(), wallet: hostWallet === null ? null : ((hostWallet as string).toLowerCase() as Address) },
@@ -144,8 +161,13 @@ export function dropRulesFields(rules: DropRules): unknown[] {
     ...lane(rules.lanes.a), ...lane(rules.lanes.b),
     rules.snapshotBlock, rules.snapshotHash, rules.expiresAtBlock, rules.minUsdMicros, rules.capacity,
     rules.host.name, rules.host.url, rules.host.wallet, rules.release.title, rules.release.digest,
+    // a Drop that counts Aave appends what it reads there; a wallet-only Drop keeps its original fingerprint
+    ...(rules.aave ? [rules.aave.spoke, rules.aave.hub, rules.aave.reserves.a, rules.aave.reserves.b] : []),
   ];
 }
+
+/** An entry's dollar value toward the minimum: the wallet's holding plus, where counted, its Aave collateral. */
+export const entryValue = (entry: Pick<DropEntry, "valueUsdMicros" | "aaveValueUsdMicros">) => BigInt(entry.valueUsdMicros) + BigInt(entry.aaveValueUsdMicros ?? "0");
 
 export const dropRulesHash = (rules: DropRules): Hex => keccak256(stringToHex(JSON.stringify(dropRulesFields(rules))));
 

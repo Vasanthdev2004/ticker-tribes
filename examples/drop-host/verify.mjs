@@ -6,11 +6,12 @@
 //   - the snapshot block's hash on Base equals the one in the rules, and that block is finalized
 //   - each group's stock in the registry is the token and feed the rules name, with a fresh price at the snapshot
 //   - every counted wallet signed the check-in message for its group, appears once, and held >= the minimum of
-//     its group's stock at the snapshot block
+//     its group's stock at the snapshot block (in a Drop whose rules say so, stock the wallet had supplied as
+//     collateral on Aave V4 at that block counts too, read from Aave's Spoke by this server)
 //   - both groups reach their own target (one overflowing group never clears the other)
 //
 // It shows that these wallets held the stock and signed. It cannot show that two wallets are two people.
-import { createPublicClient, hexToString, http, keccak256, stringToHex } from "viem";
+import { createPublicClient, encodeFunctionData, hexToString, http, keccak256, stringToHex } from "viem";
 import { base } from "viem/chains";
 
 const registryAbi = [
@@ -27,6 +28,12 @@ const feedAbi = [
   ] },
 ];
 
+// Aave V4 on Base: the amount a wallet has supplied to a reserve, and the reserve's own record (underlying token, hub).
+const spokeAbi = [
+  { type: "function", name: "getUserSuppliedAssets", stateMutability: "view", inputs: [{ name: "reserveId", type: "uint256" }, { name: "user", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "getReserve", stateMutability: "view", inputs: [{ name: "reserveId", type: "uint256" }], outputs: [{ type: "bytes32" }] },
+];
+
 const LANES = ["a", "b"];
 
 /** The ordered fields behind the rules fingerprint (the app documents the same list in lib/drops/rules.ts). */
@@ -37,6 +44,7 @@ export function rulesHash(rules) {
     ...lane(rules.lanes.a), ...lane(rules.lanes.b),
     rules.snapshotBlock, rules.snapshotHash, rules.expiresAtBlock, rules.minUsdMicros, rules.capacity,
     rules.host.name, rules.host.url, rules.host.wallet, rules.release.title, rules.release.digest,
+    ...(rules.aave ? [rules.aave.spoke, rules.aave.hub, rules.aave.reserves.a, rules.aave.reserves.b] : []),
   ])));
 }
 
@@ -95,6 +103,13 @@ export async function verifyDrop(proof, { client, pinnedRulesHash }) {
     if (price <= 0n || updatedAt === 0n || updatedAt > block.timestamp || block.timestamp - updatedAt > maxAge || answeredInRound < roundId) {
       return done([l.symbol + " had no fresh price at the snapshot."]);
     }
+    if (rules.aave) {
+      // the Aave reserve must be this very token on the hub the rules name
+      const { data } = await client.call({ to: rules.aave.spoke, data: encodeFunctionData({ abi: spokeAbi, functionName: "getReserve", args: [BigInt(rules.aave.reserves[key])] }), blockNumber: snapshot });
+      const underlying = data && data.length >= 130 ? "0x" + data.slice(26, 66) : "";
+      const hub = data && data.length >= 130 ? "0x" + data.slice(90, 130) : "";
+      if (underlying.toLowerCase() !== l.token.toLowerCase() || hub.toLowerCase() !== rules.aave.hub.toLowerCase()) return done([l.symbol + ": the Aave reserve in the rules is not this stock on that hub."]);
+    }
   }
 
   const seen = new Set();
@@ -107,7 +122,17 @@ export async function verifyDrop(proof, { client, pinnedRulesHash }) {
       client.readContract({ address: rules.registry, abi: registryAbi, functionName: "holdingOf", args: [wallet, rules.lanes[entry.lane].tribeId], blockNumber: snapshot }),
     ]);
     if (!signed) { problems.push(wallet + " skipped: no valid signature for its group."); continue; }
-    if (holding[1] < BigInt(rules.minUsdMicros)) { problems.push(wallet + " skipped: under the minimum at the snapshot."); continue; }
+    let value = holding[1];
+    if (rules.aave) {
+      // stock supplied to Aave sits in the hub, not the wallet: price it at the registry's rate for the hub's holding
+      const supplied = await client.readContract({ address: rules.aave.spoke, abi: spokeAbi, functionName: "getUserSuppliedAssets", args: [BigInt(rules.aave.reserves[entry.lane]), wallet], blockNumber: snapshot });
+      if (supplied > 0n) {
+        const [hubRaw, hubValue] = await client.readContract({ address: rules.registry, abi: registryAbi, functionName: "holdingOf", args: [rules.aave.hub, rules.lanes[entry.lane].tribeId], blockNumber: snapshot });
+        if (hubRaw === 0n || supplied > hubRaw) { problems.push(wallet + " skipped: the Aave hub does not hold what it claims."); continue; }
+        value += (supplied * hubValue) / hubRaw;
+      }
+    }
+    if (value < BigInt(rules.minUsdMicros)) { problems.push(wallet + " skipped: under the minimum at the snapshot."); continue; }
     counts[entry.lane]++;
   }
   return { cleared: counts.a >= targets.a && counts.b >= targets.b, counts, targets, problems };

@@ -49,6 +49,18 @@ RELEASE_FILE=./release.md BASE_RPC_URL=<the host's Base RPC> node server.mjs
 
    It fetches the proof, re-derives the fingerprint and refuses any rules but the pinned ones, re-reads the snapshot hash, both stocks and every holding through its own RPC, re-checks every signature, and serves `RELEASE_FILE` only when both groups meet their targets. Until then it shows "Locked" with its own counts.
 
+## Counting Aave collateral
+
+Aave V4 on Base takes seven Coinbase stocks as collateral (AAPLc, AMZNc, GOOGLc, METAc, MSFTc, NVDAc, TSLAc; non-US only). Supplied tokens leave the wallet for Aave's Hub, so a wallet-only read would refuse a holder who put their stock to work. Add `"countAave": true` to a Drop and, at the same snapshot block, each wallet counts with its own balance **plus** what it has supplied to Aave's equities lending Spoke (`getUserSuppliedAssets`). No loan is needed.
+
+- The supplied amount is valued at the registry's own rate for that block: the registry's valuation of the Hub's holding of the same token, per raw unit, rounded down. Stocks cannot be borrowed out of the Hub, so it holds every supplied token.
+- The rules then name the Spoke, the Hub and each group's reserve id, and these go into the fingerprint (rules version 2). A Drop without `countAave` keeps its version 1 fingerprint.
+- Every verifier checks at the snapshot that each reserve's underlying token and hub are the ones named, and re-reads every wallet's position. The proof lists each wallet's two amounts separately (`rawBalance`/`valueUsdMicros` and `aaveRaw`/`aaveValueUsdMicros`).
+- Both stocks must be listed on Aave; MSTR, SNDK and SPCX are not. Addresses in `apps/web/lib/drops/aave.ts` were read from Base on Dec 11, 2026 (Hub `0xa4d5…864e`, Spoke `0x1790…7b8d`).
+- Checked against Base on Dec 11, 2026: a wallet with $0.00 of NVDAc in the wallet and $4,416.76 supplied on Aave reads as eligible; a wallet with neither reads as zero. This is a read; no entry from an Aave supplier has been accepted yet.
+
+It shows collateral supplied at the snapshot, not that it stays there, and it does not look at the wallet's debt or health.
+
 ## Proof
 
 `GET /api/drops/<id>` returns the rules, their fingerprint, the host signature if any, the counts and every accepted entry (wallet, group, signature, acceptance time and block, holding at the snapshot). The ordered fields behind the fingerprint are in `dropRulesFields`. The match page's "Replay on Base" runs the same checks in the browser against a public node.
