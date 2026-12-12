@@ -1,4 +1,11 @@
+import { explore } from "./scout.js";
+import { bakeShade, planCircuit, updateBatches, exposure } from "./districts.js";
+import { createDebrief } from "./debrief.js";
+import { loadModel } from "./models.js";
+import { meshVS, meshFS, skyFS } from "./shaders.js";
 import { HZ, tracks, buildTrack, read, roadW, step, padLane, newCar, drive, mask, finishTime } from "./engine.js";
+import { inDraft, soloGrid, stepSolo } from "./cpu.js";
+import { botPreference } from "./difficulty.js";
 import { createOnline } from "./online.js";
 const $ = (id) => document.getElementById(id);
 const game = $("game"),
@@ -769,7 +776,7 @@ function details(a, b, i) {
   if (!menuScene && Math.abs(a.z - roadEnd) < 0.5) gantry(a);
 }
 function classicScene() {
-  menuScene = stage === "home" || stage === "help" || stage === "ghosts";
+  menuScene = ["home", "help", "ghosts", "setup"].includes(stage);
   const z = menuScene ? 0 : vehicle.z,
     x = menuScene ? 0 : vehicle.x;
   roadColor = THEMES[trackNo];
@@ -1053,20 +1060,14 @@ function tell(msg, duration = 0.85) {
   $("notice").textContent = msg;
   messageUntil = runningTime + duration;
 }
+const difficulty = botPreference(load, save);
+const lap = createDebrief();
+let traffic = [];
 function atStart() {
   vehicle = newCar();
-  const paints = colors.map((_, i) => i).filter((i) => i !== paintNo);
-  rivals = online.active ? online.rivals : trial
-    ? []
-    : Array.from({ length: 5 }, (_, i) => ({
-        x: [-3.65, 3.65, -2, 2.45, -0.7][i],
-        z: [12, 15, 25, 29, 40][i],
-        speed: 0,
-        paint: paints[i],
-        seed: i,
-        passed: false,
-        brake: false,
-      }));
+  lap.reset(course, gates);
+  rivals = online.active ? online.rivals : trial ? [] : soloGrid(paintNo, difficulty.level);
+  traffic = online.active || trial ? [] : [...rivals, vehicle];
   runningTime = 0;
   shake = 0;
   replay = null;
@@ -1082,31 +1083,14 @@ function physics(dt) {
     oldZ = v.z;
   const bits = mask(controls);
   if (online.active) online.input(bits);
-  const drafting = !online.active && rivals.some((r) =>
-    r.z - v.z > 4.5 && r.z - v.z < 31 && Math.abs(r.x - v.x) < 1.9);
+  const drafting = !online.active && rivals.some((r) => inDraft(v, r));
   drive(vehicle, circuit, bits, drafting, feedback);
+  lap.sample(v, runningTime + dt);
   followCar(v, dt);
-  if (!online.active) for (let r of rivals) {
-    const prev = r.z,
-      ahead = read(curves, r.z + 37),
-      i = r.seed;
-    let lane = clamp(
-      [-3.62, 3.65, -2, 2.45, -0.7][i] + sin(r.z / 124 + i * 4) * 1.2 + ahead * 415,
-      -5,
-      5,
-    );
-    let target = course.pace + (i - 2) * 1.34 + sin(r.z / 141 + i * 2) * 1.7 - Math.abs(ahead) * 1590;
-    for (let o of rivals)
-      if (o !== r && o.z - r.z > 0 && o.z - r.z < 14 && Math.abs(o.x - r.x) < 2.55) {
-        lane = clamp(lane + (r.x >= o.x ? 2.8 : -2.8), -5, 5);
-        target = Math.min(target, o.speed - 2);
-      }
-    if (Math.abs(r.z - v.z) < 5 && Math.abs(r.x - v.x) < 2.46)
-      lane = clamp(lane + (r.x > v.x ? 2.8 : -2.8), -5, 5);
-    r.x += clamp(lane - r.x, -1.8, 1.8) * dt;
-    r.brake = r.speed > target + 1.2;
-    r.speed += clamp(target - r.speed, -8, 9.4 + i * 0.36) * dt;
-    r.z += r.speed * dt;
+  if (!online.active) for (const r of rivals) {
+    const prev = r.z;
+    stepSolo(r, circuit, traffic);
+    if (r.z >= roadEnd) continue;
     const side = Math.abs(r.x - v.x),
       dz = r.z - v.z;
     if (Math.abs(dz) < 4.15 && side < 1.96 && v.bump <= 0) {
@@ -1207,15 +1191,19 @@ function showHud() {
   }
 }
 
+let stopTour;
 function bindScreen(name) {
+  stopTour?.();
+  stopTour = undefined;
   stage = name;
+  $("scout").hidden = name !== "scout";
   $("home").hidden = name !== "home";
   $("hud").hidden = !["count", "racing", "finish"].includes(name);
-  $("overlay").hidden = !["help", "paused", "results", "ghosts", "online"].includes(name);
+  $("overlay").hidden = !["help", "paused", "results", "ghosts", "online", "setup"].includes(name);
   if (!$("overlay").hidden) {
     $("sheet").scrollTop = 0;
     $("sheet").setAttribute("aria-label", {
-      help: "How to play", paused: "Race paused", results: "Race results", ghosts: "Rival ghosts", online: "Multiplayer",
+      setup: "Grid difficulty", help: "How to play", paused: "Race paused", results: "Race results", ghosts: "Rival ghosts", online: "Multiplayer",
     }[name]);
   }
   motor();
@@ -1270,6 +1258,26 @@ function howTo() {
     '<div class="actions"><button class="primary" id="close">Got it</button></div>';
   $("close").onclick = backHome;
   $("close").focus({ preventScroll: true });
+}
+function prepareRace() {
+  if (trial) return startRace();
+  bindScreen("setup");
+  $("sheet").innerHTML = `
+    <div class="micro highlight">${course.name} / ${course.stock}c / Grid race</div>
+    <h2 id="setupHeading">Bot difficulty</h2>
+    <fieldset class="bot-settings" aria-labelledby="setupHeading">
+      <div class="bot-options"></div>
+      <p class="bot-hint" aria-live="polite"></p>
+    </fieldset>
+    <div class="actions">
+      <button id="confirmRace" class="primary">Start race ${$("start").querySelector("svg").outerHTML}</button>
+      <button id="setupBack" class="secondary">Garage</button>
+    </div>`;
+  difficulty.mount($("sheet").querySelector(".bot-settings"));
+  $("setupBack").onclick = backHome;
+  $("confirmRace").onclick = startRace;
+  $("sheet").querySelector("input:checked").focus({ preventScroll: true });
+  scene();
 }
 function startRace() {
   cancelAnimationFrame(frameId);
@@ -1355,7 +1363,10 @@ function crossLine() {
   [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.45, 0.21, "triangle", i * 0.11));
 }
 function results() {
-  if (online.active) return online.results();
+  if (online.active) {
+    online.results();
+    return lap.mount($("sheet"));
+  }
   bindScreen("results");
   const { best, rank, time, previous } = raceResult;
   const title = trial
@@ -1374,15 +1385,10 @@ function results() {
     " / " +
     course.name +
     " / " +
-    (trial ? "Time trial" : "Grid race") +
+    (trial ? "Time trial" : "Grid race / " + difficulty.level) +
     "</div><h2>" +
     title +
     "</h2>" +
-    '<div class="row"><span>Green candles / Maxxing</span><b class="mono highlight">' +
-    vehicle.caught +
-    " collected · " +
-    vehicle.maxxes +
-    " surges</b></div>" +
     '<div class="row"><span>Finish time</span><b class="mono">' +
     stamp(time) +
     "</b></div>" +
@@ -1413,7 +1419,7 @@ function results() {
       : '<button class="secondary" id="nextTrack">Next track</button>') +
     '<button class="secondary" id="homeBtn">Garage</button></div>' +
     `<p><a href="/army/${course.stock}">Explore ${course.stock} Army</a> &nbsp; · &nbsp; <a href="/war">War Room</a></p>`;
-  $("retry").onclick = startRace;
+  $("retry").onclick = prepareRace;
   $("homeBtn").onclick = backHome;
   if ($("saveGhost")) $("saveGhost").onclick = downloadGhost;
   if ($("nextTrack"))
@@ -1421,6 +1427,7 @@ function results() {
       backHome();
       setTrack(trackNo + 1);
     };
+  lap.mount($("sheet"));
   $("retry").focus({ preventScroll: true });
 }
 function frame(t) {
@@ -1502,13 +1509,27 @@ function switchMode() {
   menuText();
   save("settings", [trackNo, paintNo, trial]);
 }
+$("explore").onclick = () => {
+  bindScreen("scout");
+  rivals = [];
+  stopTour = explore({
+    trackNo, course, circuit, centerLine, start: prepareRace,
+    garage() { backHome(); $("explore").focus({ preventScroll: true }); },
+    render(z) {
+      vehicle.z = z;
+      vehicle.runningGate = gates.filter(g => g.z < z).length;
+      now = performance.now() * .001;
+      scene();
+    },
+  });
+};
 $("help").onclick = howTo;
 $("sound").onclick = toggleAudio;
 $("prev").onclick = () => setTrack(trackNo - 1);
 $("next").onclick = () => setTrack(trackNo + 1);
 $("gridMode").onclick = () => { if (trial) switchMode(); };
 $("trialMode").onclick = () => { if (!trial) switchMode(); };
-$("start").onclick = startRace;
+$("start").onclick = prepareRace;
 $("pause").onclick = pauseGame;
 $("garage").onclick = (e) => {
   const p = e.target.dataset.paint;
@@ -1546,11 +1567,18 @@ for (let k of Object.keys(controls)) {
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   const code = e.code;
-  if (e.target.tagName === "INPUT" && code !== "Escape") return;
+  if (e.target.tagName === "INPUT" && code !== "Escape") {
+    if (stage === "setup" && code === "Enter" && !e.repeat) {
+      e.preventDefault();
+      startRace();
+    }
+    return;
+  }
   if (code === "Escape" || code === "KeyP") {
     if (e.repeat) return;
     if (stage === "online") online.exit();
-    else if (stage === "help" || stage === "ghosts" || stage === "results") backHome();
+    else if (stage === "scout") $("scoutBack").click();
+    else if (["help", "ghosts", "results", "setup"].includes(stage)) backHome();
     else if (stage === "paused") resumeGame();
     else pauseGame();
     return;
@@ -1561,7 +1589,7 @@ window.addEventListener("keydown", (e) => {
       setTrack(trackNo + (code === "ArrowLeft" ? -1 : 1));
     } else if (code === "Enter" && !e.target.closest("button, a")) {
       e.preventDefault();
-      startRace();
+      prepareRace();
     }
     return;
   }
@@ -1679,13 +1707,9 @@ const cross = (a, b) => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  unit = (a) => vmul(a, 1 / (Math.hypot(...a) || 1));
+const unit = (a) => vmul(a, 1 / (Math.hypot(...a) || 1));
 const ID = [1, 0, 0, 0, 1, 0, 0, 0, 1],
-  O = [0, 0, 0],
-  Y = [0, 1, 0],
-  Z = [0, 0, 1],
-  X = [1, 0, 0];
+  O = [0, 0, 0];
 const hexCache = new Map();
 function rgb(h) {
   if (Array.isArray(h)) return h;
@@ -1694,7 +1718,6 @@ function rgb(h) {
   hexCache.set(h, a);
   return a;
 }
-const norm3 = (a, b, d) => unit(cross(sub(b, a), sub(d, a)));
 const transform = (m, a) => [
   m[0] * a[0] + m[3] * a[1] + m[6] * a[2],
   m[1] * a[0] + m[4] * a[1] + m[7] * a[2],
@@ -1715,11 +1738,6 @@ function centerLine(z) {
   if (z < 0) return [0, 0, z];
   return [read(centres, z), read(heights, z), read(pathZ, z)];
 }
-function trackAt(z, x = 0, y = 0) {
-  const a = read(headings, z),
-    p = centerLine(z);
-  return [p[0] + x * cos(a), p[1] + y, p[2] - x * sin(a)];
-}
 function gridColor() {
   return ["#76ffbb", "#ffba46", "#62cfff"][trackNo];
 }
@@ -1728,15 +1746,9 @@ let gl,
   skyProgram,
   trackAtlas,
   skyVa,
-  body3,
-  lowCar,
-  shadow3,
-  candles3,
-  roadBlocks = [],
   screen3,
   renderer = false,
   buildError;
-let scratch = new Float32Array(370000);
 function compile(vs, fs) {
   const pr = gl.createProgram();
   for (const [kind, src] of [
@@ -1758,115 +1770,6 @@ function compile(vs, fs) {
     u[n] = gl.getUniformLocation(pr, n);
   }
   return { pr, u };
-}
-class Mesh {
-  constructor() {
-    this.n = 0;
-    this.count = 0;
-  }
-  vert(p, n, c, tag, u = 0, v = 0) {
-    let i = this.n;
-    if (i + 12 > scratch.length) {
-      let more = new Float32Array(scratch.length * 2);
-      more.set(scratch);
-      scratch = more;
-    }
-    scratch[i++] = p[0];
-    scratch[i++] = p[1];
-    scratch[i++] = p[2];
-    scratch[i++] = n[0];
-    scratch[i++] = n[1];
-    scratch[i++] = n[2];
-    scratch[i++] = c[0];
-    scratch[i++] = c[1];
-    scratch[i++] = c[2];
-    scratch[i++] = tag;
-    scratch[i++] = u;
-    scratch[i++] = v;
-    this.n = i;
-  }
-  tri(a, b, d, h, t = 0) {
-    let n = norm3(a, b, d),
-      color = rgb(h);
-    this.vert(a, n, color, t);
-    this.vert(b, n, color, t);
-    this.vert(d, n, color, t);
-  }
-  quad(a, b, c, d, h, t = 0, uv) {
-    let n = norm3(a, b, d),
-      k = rgb(h);
-    const [u, v, s, q] = uv || [0, 0, 1, 1];
-    this.vert(a, n, k, t, u, v);
-    this.vert(b, n, k, t, s, v);
-    this.vert(c, n, k, t, s, q);
-    this.vert(a, n, k, t, u, v);
-    this.vert(c, n, k, t, s, q);
-    this.vert(d, n, k, t, u, q);
-  }
-  cube(mid, r, u, f, color, t = 0) {
-    let a = vadd(mid, f),
-      b = sub(mid, f);
-    let p = [
-      sub(sub(a, r), u),
-      sub(vadd(a, r), u),
-      vadd(vadd(a, r), u),
-      vadd(sub(a, r), u),
-      sub(sub(b, r), u),
-      sub(vadd(b, r), u),
-      vadd(vadd(b, r), u),
-      vadd(sub(b, r), u),
-    ];
-    this.quad(p[0], p[1], p[2], p[3], color, t);
-    this.quad(p[7], p[6], p[5], p[4], color, t);
-    for (let i = 0; i < 4; i++) {
-      let j = (i + 1) & 3;
-      this.quad(p[i], p[j], p[j + 4], p[i + 4], color, t);
-    }
-  }
-  box(x, y, z, w, h, l, color, t = 0) {
-    this.cube([x, y, z], [w / 2, 0, 0], [0, h / 2, 0], [0, 0, l / 2], color, t);
-  }
-  beam(a, b, w, h, c, t = 0) {
-    const f = vmul(sub(b, a), 0.5),
-      mid = vmul(vadd(b, a), 0.5);
-    const r = unit(cross(Math.abs(unit(f)[1]) > 0.98 ? Z : Y, f));
-    this.cube(mid, vmul(r, w * 0.5), vmul(unit(cross(f, r)), h * 0.5), f, c, t);
-  }
-  upload() {
-    this.count = this.n / 12;
-    this.buf = gl.createBuffer();
-    this.va = gl.createVertexArray();
-    gl.bindVertexArray(this.va);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    gl.bufferData(gl.ARRAY_BUFFER, scratch.subarray(0, this.n), gl.STATIC_DRAW);
-    for (let i = 0; i < 4; i++) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 48, i * 12);
-    }
-    return this;
-  }
-  destroy() {
-    gl.deleteVertexArray(this.va);
-    gl.deleteBuffer(this.buf);
-  }
-  draw(m = ID, p = O) {
-    let u = program.u;
-    gl.uniformMatrix3fv(u.model, false, m);
-    gl.uniform3fv(u.offset, p);
-    gl.bindVertexArray(this.va);
-    gl.drawArrays(gl.TRIANGLES, 0, this.count);
-  }
-}
-
-const meshVS =
-    "#version 300 es\nprecision highp float;\nlayout(location=0) in vec3 pt;\nlayout(location=1) in vec3 normal;\nlayout(location=2) in vec3 albedo;\nlayout(location=3) in vec3 style;\nuniform mat3 view,model;\nuniform vec3 eye,offset;\nuniform vec4 lens;\nuniform float spin;\nout vec3 world, n, col;\nout vec2 uv;\nflat out int tag;\nout vec3 local;\nvoid main(){\n  vec3 p=pt;vec3 m=normal;\n  tag=int(style.x+0.5); uv=style.yz; local=pt;\n  if(tag==7||tag==9){\n    float z=p.z<0.?-1.42:1.40;\n    mat2 rot=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));\n    p.yz=rot*(p.yz-vec2(.349,z))+vec2(.349,z);m.yz=rot*m.yz;\n  }\n  world=model*p+offset;\n  n=model*m;col=albedo;\n  vec3 d=view*(world-eye);\n  gl_Position=vec4(d.x*lens.x+d.z*lens.z,d.y*lens.y+d.z*lens.w,d.z*1.00064-.3201,d.z);\n}",
-  meshFS =
-    "#version 300 es\nprecision highp float;\nin vec3 world,n,col,local;\nin vec2 uv;\nflat in int tag;\nuniform sampler2D sheet;\nuniform vec3 eye,paint,sun,mist,upSky;\nuniform float night,clockT,gas,brake,ghost;\nuniform int mapId;\nout vec4 color;\nfloat hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}\nfloat spec(float v,float p){return pow(max(v,0.),p);}\nvoid main(){\n  vec3 N=normalize(n),V=normalize(eye-world);\n  if(dot(N,V)<0.)N=-N;\n  vec3 R=reflect(-V,N);\n  float D=length(world-eye),nd=clamp(dot(N,V),0.,1.);\n  float fres=pow(1.-nd,3.);\n  float occl=.56+.26*max(N.y,0.)+.22*max(dot(N,sun),0.)+.08*N.x;\n  vec3 light=mix(vec3(1.,.967,.95),vec3(.77,.82,1.),night);\n  vec3 c=col*occl*light;\n  float a=1.;\n  if(tag==1||tag==2||tag==7){\n    vec3 env=mix(mist,upSky,smoothstep(-.02,.65,R.y));\n    float band=1.-smoothstep(.0,.12,abs(R.y-.07));\n    vec3 base=tag==1?paint*col:col;\n    float sheen=spec(dot(R,sun),42.);\n    vec3 refl=mix(vec3(.065,.078,.12),env,smoothstep(-.14,.1,R.y));\n    refl+=vec3(1.,.86,.58)*sheen*(1.-night*.6);\n    refl+=vec3(.7,.93,1.)*band*.45;\n    float rim=spec(dot(R,normalize(vec3(-.65,.35,-.5))),55.);\n    if(tag==2){\n      c=mix(vec3(.019,.047,.09),refl,.24+.72*fres)+rim*.42;\n      c*=.82+.18*smoothstep(.55,1.21,local.y);\n    }else{\n      c=base*(.67+.29*max(N.y,0.)+.39*max(dot(N,sun),0.)+.045*N.x);\n      c+=refl*(.07+.42*fres+.17*band)+vec3(.85,.97,1.)*rim*.85;\n      c+=vec3(1.,.83,.57)*spec(dot(R,sun),150.)*1.5;\n      c+=vec3(.13,.19,.28)*pow(abs(dot(R,normalize(vec3(.3,1.,.45)))),6.);\n      c*=.76+.24*smoothstep(.1,.63,local.y);\n      if(tag==1){\n       c+=vec3(.2,.25,.35)*smoothstep(.63,.92,local.y)*(.25+.75*fres);\n       c+=vec3(.21,.24,.31)*spec(dot(R,normalize(vec3(-.61,.34,.68))),26.);\n      }\n    }\n    if(tag==7)c+=refl*.33;\n  }else if(tag==3)c=col;\n  else if(tag==4){\n    float u=abs(N.x)>.5?world.z:world.x;\n    vec2 grid=vec2(u*.64,world.y*.55);\n    vec2 f=fract(grid);\n    float r=hash(floor(grid));\n    float mask=step(.19,f.x)*step(.17,f.y)*step(f.y,.81);\n    vec3 window=mix(vec3(1.,.6,.23),vec3(.35,.85,1.),step(.45,hash(vec2(floor(world.x/15.),25.))));\n    c=mix(col*occl,mix(mist,upSky,clamp(world.y*.013,0.,1.)),.09+.14*fres);\n    c+=mask*(step(.66-night*.19,r)*(.21+.54*night)*window+.045);\n  }else if(tag==5){\n    float road=abs(uv.x);\n    float speckle=hash(floor(uv*43.))-.5;\n    float rubber=(1.-smoothstep(.22,.42,abs(mod(road+2.2,4.4)-1.26)));\n    c=col*(.95-rubber*.11)+speckle*.04*(1.-smoothstep(2.,80.,D));\n    float sky=spec(dot(R,sun),20.);\n    c+=mist*(.12*fres+.16*sky);\n    c+=vec3(.95,.69,.33)*.08*sky;\n    c+=vec3(.02,.44,.42)*(.18+.23*night)*exp(-abs(road-6.6)*1.7);\n    c+=.015*sin(uv.y*1.4+speckle*2.);\n  }else if(tag==6){\n    vec4 v=texture(sheet,uv,-.6);\n    if(v.a<.4)discard;\n    c=v.rgb;\n  }else if(tag==8)c=col*(1.+brake*.9);\n  else if(tag==9)c=col*occl;\n  else if(tag==10)c=col*(1.+.16*sin(clockT*4.+world.y*2.));\n  else if(tag==11){\n    float window=1.-smoothstep(.72,1.,max(abs(local.x)*.68,abs(local.z)*.345));\n    c=vec3(.003,.006,.015);a=.84*window;\n  }else if(tag==12){\n    float r=length(uv);\n    a=pow(max(0.,1.-r),2.)*.95;\n    c=col;\n  }else if(tag==13){\n    float t=sin(world.z*.5+world.x+clockT*.42)+.3*sin(world.z*3.-world.x*2.5-clockT);\n    c=mix(col,mist,.36*fres)+vec3(.6,.3,.09)*spec(dot(sun,R),19.)*(.58+.36*t);\n    c+=t*.013;\n  }else if(tag==14){\n    c=col*(.89+.11*cos(uv.y*120.));\n  }else if(tag==15){\n    c=col*(.12+gas*1.55);\n  }\n  float fog=1.-exp(-.0041*max(0.,D-9.));\n  fog=mix(fog,1.,smoothstep(218.,383.,D));\n  if(tag==12||tag==11)a*=1.-fog;\n  else c=mix(c,mist,fog);\n  if(ghost>.5){if(mod(gl_FragCoord.x+gl_FragCoord.y,3.)<1.)discard;c=mix(c,vec3(.36,.96,1.),.52);a=.58;}\n  color=vec4(c,a);\n}",
-  skyFS =
-    "#version 300 es\nprecision highp float;\nin vec2 xy;\nout vec4 color;\nuniform mat3 view;\nuniform vec4 lens;\nuniform vec3 sun,mist,upSky;\nuniform float night,clockT;\nuniform int mapId;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(77.1,331.7)))*31771.435);}\nfloat noise(vec2 q){\n vec2 p=floor(q),f=fract(q);f=f*f*(3.-2.*f);\n return mix(mix(hash(p),hash(p+vec2(1,0)),f.x),mix(hash(p+vec2(0,1)),hash(p+vec2(1,1)),f.x),f.y);\n}\nvoid main(){\n vec3 r=normalize(transpose(view)*vec3((xy-lens.zw)/lens.xy,1.));\n float u=atan(r.x,r.z),h=r.y;\n vec3 horizon=mix(mist,vec3(1.,.61,.35),.58*(1.-night)*float(mapId!=1));\n vec3 c=mix(horizon,upSky,smoothstep(.04,.48,h));\n c+=vec3(.05,.01,.04)*exp(-abs(h-.23)*16.);\n float rad=distance(r,sun);\n vec3 sunlight=mix(vec3(1.,.54,.18),vec3(.4,.72,1.),night);\n c+=sunlight*(.42*exp(-rad*5.)+.27*exp(-rad*14.));\n vec2 p=vec2(u*3.+clockT*.003,h*36.);\n float wisps=noise(p)+.48*noise(p*2.8)+.16*noise(p*6.2);\n c+=mix(vec3(1.,.82,.65),vec3(.53,.42,.96),night)*.26*smoothstep(1.,1.46,wisps);\n float s=mix(.078,.043,night);\n c=mix(c,mix(vec3(1.,.99,.75),vec3(.88,.98,1.),night),1.-smoothstep(s-.002,s,rad));\n if(night>.1)c+=vec3(.65)*step(.9985,hash(floor(vec2(u,h)*430.)))*smoothstep(.1,.5,h);\n for(int i=0;i<3;i++){\n   float k=float(i);\n   float m=.02+.11*noise(vec2(u*3.,k*23.))+.031*noise(vec2(u*21.,k*5.))-.024*k;\n   if(h<m)c=mix(mist,upSky,.32+k*.16)*(.88-.09*k);\n }\n c+=.014*(hash(gl_FragCoord.xy)-.5);\n color=vec4(c,1.);\n}";
-function rectUV(i, flip = false) {
-  let l = i === 4 ? 0.41 : i === 3 ? 0.26 : 0.003;
-  return [flip ? 1 - l : l, (i * 128 + 2) / 1024, flip ? l : 1 - l, (i * 128 + 126) / 1024];
 }
 function makeAtlas() {
   const canvas = buffer(1024, 1024),
@@ -1901,7 +1804,7 @@ function makeAtlas() {
     ][i];
     c.font = "italic 1000 " + [92, 94, 88, 133, 124, 104, 107, 82][i] + "px Arial";
     if (i === 3 || i === 4) {
-      c.fillText(label, 512, 66, i === 4 ? 153 : 456);
+      c.fillText(label, 512, 66, i === 4 ? 153 : 414);
     } else c.fillText(label, i === 6 ? 250 : 512, 68, i === 6 ? 441 : 870);
     if (i === 6) {
       let a = course.a,
@@ -1942,525 +1845,117 @@ function makeAtlas() {
       Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
     );
 }
-function palm3(m, p, h, R) {
-  const trunk = "#332434",
-    x = p[0],
-    y = p[1],
-    z = p[2],
-    bend = R() * 1.2 - 0.6;
-  let t = vadd(p, [bend, h, 0]);
-  m.beam(p, vadd(p, [0, h * 0.48, 0]), 0.31, 0.31, trunk);
-  m.beam(vadd(p, [0, h * 0.47, 0]), t, 0.23, 0.235, trunk);
-  for (let i = 0; i < 12; i++) {
-    let angle = i * 2.4,
-      rad = h * (0.23 + R() * 0.19),
-      raise = (i % 3) * 0.66 + 0.74;
-    const side = [cos(angle), 0, -sin(angle)],
-      walk = [sin(angle), 0, cos(angle)];
-    const at = (f) => vadd(t, vadd(vmul(walk, f * rad), [0, raise * sin(f * 2.48) - f * f * 1.86, 0]));
-    let leaf = i % 2 ? "#103334" : "#1a4642";
-    for (let j = 0; j < 5; j++) {
-      let k = j * 0.2,
-        a = at(k),
-        b = at(k + 0.235),
-        w = Math.sin((k + 0.1) * Math.PI) * rad * 0.14;
-      for (let s of [-1, 1])
-        m.tri(a, b, vadd(at(k + 0.227), vadd(vmul(side, w * s), [0, -0.17 - R() * 0.129, 0])), leaf);
-    }
-  }
+const models = new Map(),
+  requests = new Set();
+let batches,
+  shadeTexture,
+  routeTexture,
+  lastChunk,
+  ready3 = false;
+const courseKits = ["coast", "canyon", "port"];
+function needsModel(id) {
+  return id === "road" || id === "velocity" || id === courseKits[trackNo] || (id === "city" && trackNo !== 1);
 }
-function tower(m, p, w, h, d, r) {
-  const [x, y, z] = p;
-  const col = trackNo === 2 ? ["#161b36", "#15223c", "#252244"] : ["#43506a", "#544766", "#34425d"];
-  const t = col[Math.floor(r() * 3)];
-  m.box(x, y + h / 2, z, w, h, d, t, 4);
-  if (h > 37) {
-    m.box(x, y + h + 0.82, z, w * 0.67, 1.64, d * 0.8, t);
-    m.box(x, y + h + 3, z, 0.15, 6, 0.15, "#39425d");
-    m.box(x, y + h + 6, z, 0.32, 0.31, 0.32, "#ff445a", 3);
+function refreshReady() {
+  ready3 =
+    models.has("velocity") &&
+    models.has("asphalt") &&
+    models.has(course.stock.toLowerCase()) &&
+    (trackNo === 1 || models.has("water"));
+  if (ready3) {
+    screen3.hidden = false;
+    $("world").style.background = "";
+  } else {
+    screen3.hidden = true;
+    $("world").style.background = "center / cover url(/race/" + course.stock.toLowerCase() + ".webp)";
   }
-  let c = trackNo === 2 ? ["#11eff6", "#f72e83", "#7593ff"] : ["#ffbd6b", "#fac775", "#4ffaf7"];
-  if (r() < 0.6)
-    m.box(x - w * 0.443, y + h * 0.54, z - d * 0.502, 0.17, h * 0.92, 0.2, c[Math.floor(r() * 3)], 3);
-}
-function mesa(m, p, w, h, R) {
-  const t = R() * 4,
-    x = p[0],
-    y = p[1],
-    z = p[2];
-  for (let i = 0; i < 7; i++) {
-    let a = t + (TAU * i) / 7,
-      b = t + (TAU * (i + 1)) / 7;
-    const q = (an, d, v) => [x + cos(an) * d * w, y + v * h, z + sin(an) * d * w];
-    const c = ["#ee9060", "#db6d40", "#fc9560", "#9f453c", "#e97848"][i % 5];
-    m.quad(q(a, 1, 0), q(b, 1, 0), q(b, 0.65, 0.47), q(a, 0.65, 0.47), c);
-    m.quad(q(a, 0.65, 0.47), q(b, 0.65, 0.47), q(b, 0.48, 0.93), q(a, 0.48, 0.93), c);
-    m.quad(q(a, 0.48, 0.93), q(b, 0.48, 0.93), q(b, 0.45, 1), q(a, 0.45, 1), "#efad71");
-    m.tri(q(a, 0.45, 1), q(b, 0.45, 1), [x, y + h, z], "#d67145");
-  }
-}
-function gateway(m, z, i) {
-  const at = (x, y, d = 0) => trackAt(z + d, x, y);
-  for (let s of [-1, 1]) {
-    m.beam(at(s * 7.18, 0.1), at(s * 7.18, 7.22), 0.41, 0.54, "#182534");
-    m.beam(at(s * 7, 1, -0.32), at(s * 7, 5.75, -0.32), 0.065, 0.065, gridColor(), 3);
-    m.beam(at(s * 7, 4.62), at(s * 5.43, 6.32), 0.2, 0.2, "#1e2c3e");
-  }
-  m.beam(at(-7.65, 6.62), at(7.65, 6.62), 0.62, 2.05, "#101525");
-  m.quad(
-    at(-7.5, 7.57, -0.357),
-    at(7.5, 7.57, -0.357),
-    at(7.5, 5.69, -0.357),
-    at(-7.5, 5.69, -0.357),
-    "#ffffff",
-    6,
-    rectUV(i),
-  );
-  m.beam(at(-7.46, 5.66, -0.369), at(7.46, 5.66, -0.369), 0.06, 0.052, gridColor(), 3);
 }
 
-// GT body sections run back to front. The wheel openings follow the tyre arc.
-function grandTourer(detail) {
-  const m = new Mesh(),
-    black = "#0d1320",
-    carbon = "#252836",
-    edge = "#586070",
-    light = "#effff4",
-    hi = "#ffffff",
-    dim = "#c9babc",
-    ruby = "#ff2538";
-  const face = (c, t, ...p) => m.quad(...p, c, t),
-    beam = (a, b, r, c, t = 0) => m.beam(a, b, r, r, c, t);
-  const axle = [-1.42, 1.4];
-  const row = [
-    [-2.32, 1.025, 0.79, 0.88],
-    [-2.15, 1.105, 0.83, 0.914],
-    [-1.88, 1.15, 0.84, 0.947],
-    [-1.73, 1.17, 0.86, 0.964],
-    [-1.57, 1.18, 0.871, 0.97],
-    [-1.42, 1.18, 0.88, 0.967],
-    [-1.27, 1.17, 0.89, 0.954],
-    [-1.11, 1.14, 0.88, 0.94],
-    [-0.96, 1.1, 0.865, 0.933],
-    [-0.61, 1.022, 0.824, 0.94],
-    [0.72, 0.998, 0.79, 0.92],
-    [0.94, 1.071, 0.806, 0.88],
-    [1.1, 1.115, 0.83, 0.85],
-    [1.25, 1.126, 0.856, 0.83],
-    [1.4, 1.128, 0.868, 0.817],
-    [1.55, 1.12, 0.86, 0.79],
-    [1.72, 1.11, 0.83, 0.75],
-    [1.86, 1.09, 0.79, 0.695],
-    [2.12, 1.05, 0.65, 0.56],
-    [2.34, 0.9, 0.48, 0.53],
-  ];
-  function section([z, w, y, deck], s) {
-    const h = Math.min(...axle.map((v) => Math.abs(v - z)));
-    let arch = h < 0.454 ? 0.348 + Math.sqrt(Math.max(0, 0.415 * 0.415 - h * h)) : 0.18;
-    return [
-      [s * 0.61, 0.15, z],
-      [s * (w - 0.054), arch, z],
-      [s * w, Math.max(arch + 0.022, y - 0.135), z],
-      [s * (w - 0.032), y, z],
-      [s * (w - 0.176), y + 0.045, z],
-      [s * 0.67, deck, z],
-      [0, deck + 0.025, z],
-    ];
-  }
-  for (const s of [-1, 1]) {
-    for (let i = 1; i < row.length; i++) {
-      let a = section(row[i - 1], s),
-        b = section(row[i], s);
-      for (let j = 0; j < 6; j++)
-        face([black, dim, hi, hi, "#e1e0eb", hi][j], j ? 1 : 0, a[j], b[j], b[j + 1], a[j + 1]);
-      if (i === 1 || i === row.length - 1) {
-        const h = i === 1 ? a : b;
-        for (let j = 1; j < 6; j++)
-          face(dim, 1, h[j], h[j + 1], [h[j + 1][0], 0.16, h[j][2]], [h[j][0], 0.16, h[j][2]]);
+// Loading is per course. Never stream, parse or rebuild geometry on a physics tick.
+function requestModel(id, kit = true) {
+  if (requests.has(id)) return;
+  requests.add(id);
+  loadModel(gl, "/race/" + id + ".bin", kit)
+    .then((data) => {
+      if (!renderer) return;
+      if (kit) for (const [name, draw] of data) models.set(name, draw);
+      else models.set(id, data);
+      if (!ready3) {
+        refreshReady();
+        if (ready3) scene();
       }
-    }
-    face(
-      black,
-      2,
-      [s * 0.966, 0.915, -1.03],
-      [s * 0.72, 1.347, -0.5],
-      [s * 0.696, 1.342, 0.39],
-      [s * 0.887, 0.917, 1.05],
-    );
-    beam([s * 0.966, 0.909, -1.03], [s * 0.72, 1.347, -0.5], 0.073, hi, 1);
-    beam([s * 0.705, 1.345, 0.39], [s * 0.906, 0.915, 1.068], 0.051, hi, 1);
-    beam([s * 0.71, 1.352, -0.51], [s * 0.699, 1.346, 0.412], 0.043, hi, 1);
-    beam([s * 0.928, 0.92, -0.46], [s * 0.72, 1.342, -0.35], 0.044, black);
-    face(
-      "#1b2232",
-      2,
-      [s * 0.965, 0.916, -1.05],
-      [s * 0.716, 1.35, -0.53],
-      [s * 0.668, 0.945, -1.6],
-      [s * 0.94, 0.926, -1.45],
-    );
-    face(
-      hi,
-      1,
-      [s * 0.729, 1.362, -0.49],
-      [s * 0.97, 0.92, -1.083],
-      [s * 0.957, 0.901, -1.58],
-      [s * 0.68, 1.36, -0.6],
-    );
-    face(
-      black,
-      0,
-      [s * 1.02, 0.287, -0.615],
-      [s * 1.069, 0.768, -0.845],
-      [s * 1.037, 0.709, -0.17],
-      [s * 1.024, 0.54, 0.1],
-    );
-    face(
-      "#222637",
-      0,
-      [s * 1.048, 0.267, -0.628],
-      [s * 1.038, 0.565, -0.11],
-      [s * 1.007, 0.39, 0.64],
-      [s * 1.012, 0.265, 0.8],
-    );
-    m.box(s * 1.016, 0.16, 0.005, 0.152, 0.108, 1.91, black);
-    m.box(s * 1.082, 0.204, -0.02, 0.032, 0.035, 1.8, hi, 1);
-    beam([s * 0.947, 0.951, 0.72], [s * 1.166, 1.012, 0.6], 0.038, black);
-    m.box(s * 1.168, 1.04, 0.589, 0.225, 0.076, 0.143, hi, 1);
-    m.box(s * 1.174, 1.032, 0.512, 0.17, 0.05, 0.012, black, 2);
-    // Side number, racing stripe and front running lights.
-    const u = s * 1.037;
-    m.quad(
-      [u, 0.798, 0.59],
-      [u, 0.798, 0.16],
-      [u, 0.479, 0.16],
-      [u, 0.479, 0.59],
-      hi,
-      6,
-      rectUV(4, s > 0),
-    );
-    for (let j = 0; j < 3; j++) {
-      let z = -0.66 + j * 0.125;
-      face(
-        j === 2 ? "#ceffdf" : "#111b2a",
-        3,
-        [s * 1.054, 0.785, z + 0.19],
-        [s * 1.057, 0.785, z + 0.11],
-        [s * 1.076, 0.29, z - 0.077],
-        [s * 1.076, 0.29, z],
-      );
-    }
-    face(
-      black,
-      0,
-      [s * 0.586, 0.74, 1.97],
-      [s * 1.03, 0.736, 1.94],
-      [s * 0.98, 0.602, 2.19],
-      [s * 0.48, 0.615, 2.19],
-    );
-    beam([s * 0.55, 0.645, 2.16], [s * 0.99, 0.696, 2.06], 0.037, light, 3);
-    for (let z of axle) {
-      const seg = detail ? 32 : 12;
-      const p = (i, r, x) => [x * s, 0.349 + sin((i * TAU) / seg) * r, z + cos((i * TAU) / seg) * r];
-      const rings = [
-        [0.36, 0.783, "#101321"],
-        [0.364, 1.055, "#151622"],
-        [0.335, 1.098, "#20212c"],
-        [0.283, 1.101, "#151723"],
-        [0.267, 1.102, "#afbdc8"],
-        [0.247, 1.104, "#596273"],
-        [0.236, 1.067, "#171a26"],
-        [0.185, 1.039, "#3e4854"],
-        [0.02, 1.039, "#464b50"],
-      ];
-      for (let i = 0; i < seg; i++) {
-        for (let j = 0; j < rings.length - 1; j++) {
-          const [r, x, c] = rings[j],
-            [q, y] = rings[j + 1];
-          face(c, j === 3 || j === 4 ? 7 : 9, p(i, r, x), p(i + 1, r, x), p(i + 1, q, y), p(i, q, y));
-        }
-        if (detail && i % 2 === 0)
-          face(
-            "#a0a8af",
-            7,
-            p(i, 0.054, 1.116),
-            p(i + 0.82, 0.048, 1.116),
-            p(i + 1.46, 0.252, 1.106),
-            p(i + 0.87, 0.252, 1.106),
-          );
-        m.tri(p(i, 0.062, 1.119), p(i + 1, 0.062, 1.119), p(i, 0, 1.124), "#c8d0d4", 7);
-      }
-      if (detail) m.box(s * 1.052, 0.357, z + 0.15, 0.035, 0.239, 0.096, "#ff5023", 3);
-    }
-  }
-
-  face(
-    "#dde1e7",
-    1,
-    [-0.716, 1.365, -0.58],
-    [0.716, 1.365, -0.58],
-    [0.704, 1.352, 0.416],
-    [-0.704, 1.352, 0.416],
-  );
-  face(
-    "#202a3a",
-    2,
-    [-0.7, 1.354, 0.42],
-    [0.7, 1.354, 0.42],
-    [0.89, 0.907, 1.095],
-    [-0.89, 0.907, 1.095],
-  );
-  face(
-    "#151d25",
-    2,
-    [-0.715, 1.351, -0.588],
-    [0.715, 1.351, -0.588],
-    [0.745, 0.982, -1.62],
-    [-0.745, 0.982, -1.62],
-  );
-  for (let i = 0; i < 7; i++) {
-    const y = 1.31 - i * 0.053,
-      z = -0.76 - i * 0.143;
-    m.box(0, y, z, 1.46, 0.033, 0.116, black);
-    m.box(0, y + 0.014, z - 0.062, 1.398, 0.012, 0.008, edge);
-  }
-  // Rear wing, rear fascia, light blades, centre spine and split diffuser.
-  for (let s of [-1, 1]) {
-    m.beam([s * 0.713, 0.868, -1.915], [s * 0.704, 1.201, -2.104], 0.064, 0.104, carbon);
-    face(
-      black,
-      0,
-      [s * 1.21, 1.095, -2.29],
-      [s * 1.21, 1.258, -2.305],
-      [s * 1.21, 1.236, -1.91],
-      [s * 1.21, 1.122, -1.947],
-    );
-    beam([s * 1.21, 1.253, -2.306], [s * 1.21, 1.24, -1.936], 0.018, hi, 1);
-  }
-  m.box(0, 1.181, -2.117, 2.403, 0.053, 0.313, black);
-  m.box(0, 1.207, -2.251, 2.39, 0.036, 0.04, hi, 1);
-  m.box(0, 0.61, -2.326, 2.024, 0.315, 0.029, "#141723");
-  m.box(0, 0.835, -2.328, 1.92, 0.02, 0.018, hi, 1);
-  m.box(0, 0.737, -2.354, 1.95, 0.023, 0.011, ruby, 8);
-  m.box(0, 0.566, -2.337, 0.645, 0.174, 0.04, "#030611");
-  for (let i = 0; i < 5; i++) m.box(0, 0.496 + i * 0.032, -2.364, 0.607, 0.01, 0.017, edge);
-  for (let s of [-1, 1]) {
-    const lamp = (v, w, h, c, t) => m.box(s * v, h, -2.36, w, 0.07, 0.028, c, t);
-    lamp(0.679, 0.621, 0.662, ruby, 8);
-    lamp(0.68, 0.599, 0.664, "#ff9076", 8);
-    for (let j = 0; j < 4; j++)
-      m.box(s * (0.458 + 0.14 * j), 0.559, -2.358, 0.102, 0.051, 0.014, "#f51430", 8);
-    m.box(s * 0.82, 0.366, -2.337, 0.28, 0.025, 0.033, ruby, 3);
-    m.box(s * 0.985, 0.295, -2.33, 0.086, 0.23, 0.095, carbon);
-    m.box(s * 0.74, 0.222, -2.367, 0.52, 0.136, 0.117, black);
-    for (let v of [0.624, 0.838]) {
-      m.box(s * v, 0.236, -2.427, 0.17, 0.088, 0.086, "#777d89", 0);
-      m.box(s * v, 0.24, -2.478, 0.135, 0.055, 0.018, "#080d17");
-      m.box(s * v, 0.236, -2.49, 0.11, 0.04, 0.017, "#5bddff", 15);
-    }
-  }
-  m.box(0, 0.229, -2.36, 2.077, 0.118, 0.126, black);
-  for (let i = -3; i <= 3; i++) m.box(i * 0.14, 0.166, -2.393, 0.026, 0.138, 0.179, carbon);
-  m.box(0, 0.378, -2.347, 0.577, 0.209, 0.036, black);
-  m.quad(
-    [-0.266, 0.459, -2.37],
-    [0.266, 0.459, -2.37],
-    [0.266, 0.3, -2.37],
-    [-0.266, 0.3, -2.37],
-    light,
-    6,
-    rectUV(3),
-  );
-  return m.upload();
+    })
+    .catch((err) => {
+      requests.delete(id);
+      if (renderer && needsModel(id)) useClassic(err.message);
+      else console.warn("Scenery unavailable", err.message);
+    });
 }
 
 function courseMesh() {
-  for (let m of roadBlocks) m.destroy();
-  roadBlocks = [];
+  requestModel("road");
+  requestModel("velocity", false);
+  requestModel(courseKits[trackNo]);
+  refreshReady();
+  if (trackNo !== 1) requestModel("city");
+  if (!params.has("relay")) requestModel("velocity-lod", false);
   makeAtlas();
   let wayX = 0,
     wayZ = 0;
   pathZ = [];
+  const route = new Float32Array(headings.length * 4);
   for (let i = 0; i < headings.length; i++) {
     centres[i] = wayX;
     pathZ.push(wayZ);
+    route.set([wayX, heights[i], wayZ, headings[i]], i * 4);
     const a = headings[i] + curves[i] * step * 0.5;
     wayX += sin(a) * step;
     wayZ += cos(a) * step;
   }
-  streamBlocks(0);
+  // One centre, elevation and heading every four metres. The shader samples
+  // this same line for both sides of each tile seam.
+  if (!routeTexture) routeTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, routeTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, headings.length, 1, 0, gl.RGBA, gl.FLOAT, route);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0);
+  batches = planCircuit(trackNo, course, circuit);
+  if (!shadeTexture) shadeTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, shadeTexture);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.R8,
+    160,
+    2048,
+    0,
+    gl.RED,
+    gl.UNSIGNED_BYTE,
+    bakeShade(batches, headings),
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  lastChunk = null;
 }
-function streamBlocks(z) {
-  const first = Math.floor((z - 34) / 128) * 32;
-  const next = first + 128;
-  for (let b of roadBlocks) if (b.z < first * 4 || b.z > next * 4) b.destroy();
-  roadBlocks = roadBlocks.filter((b) => b.z >= first * 4 && b.z <= next * 4);
-  for (let start = first; start <= next; start += 32) {
-    if (roadBlocks.some((m) => m.z === start * 4)) continue;
-    const R = rng(978 + trackNo + start * 317),
-      edge = gridColor(),
-      night = trackNo === 2,
-      desert = trackNo === 1;
-    const clay = desert ? "#d58550" : night ? "#15182b" : "#b58769";
-    let m = new Mesh();
-    m.z = start * 4;
-    for (let n = start; n < start + 32; n++) {
-      const z = n * step,
-        P = (x, y = 0, d = 0) => trackAt(z + d, x, y);
-      const strip = (a, b, y, h, tag = 0) =>
-        m.quad(P(a, y), P(b, y), P(b, y, 4), P(a, y, 4), h, tag, [a, z, b, z + 4]);
-      strip(-7.32, 7.32, 0, night ? "#22273c" : desert ? "#514649" : "#363b49", 5);
-      for (let s of [-1, 1]) {
-        const side = (x, y, d = 0) => P(x * s, y, d);
-        if (n % 2 === 0) strip(s * 2.14, s * 2.23, 0.009, night ? "#99bdd4" : "#e2dcd2", 3);
-        strip(s * 6.22, s * 6.38, 0.014, "#dddcdc", 3);
-        strip(s * 6.38, s * 7.31, 0.008, n % 2 === 0 ? "#142036" : edge, 14);
-        if (!trackNo) {
-          strip(s * 7.29, s * 12.4, -0.12, "#36394a");
-          strip(s * 12.3, s * 230, -1.45, "#136579", 13);
-          m.quad(
-            side(12.32, -0.12),
-            side(12.32, -1.6),
-            side(12.32, -1.6, 4),
-            side(12.32, -0.12, 4),
-            "#343044",
-          );
-        } else strip(s * 7.29, s * 220, -0.2, clay);
-        const fence = (x, a, b, c, t) =>
-          m.quad(side(x, a), side(x, b), side(x, b, 4), side(x, a, 4), c, t);
-        fence(7.22, -0.16, 0.7, "#253349", 0);
-        fence(7.21, 0.48, 0.54, n % 4 === 0 ? "#fe6951" : edge, 3);
-        fence(7.21, 0.65, 0.76, "#bec5cd", 0);
-        strip(7.2 * s, 7.46 * s, 0.76, "#b0bdc9");
-        const k = n + (s === -1 ? 4 : 0);
-        if (k % 3 === 0) {
-          m.beam(side(7.34, 0.67), side(7.34, 1.18), 0.1, 0.08, "#292737");
-          m.beam(side(7.34, 1.18), side(7.34, 1.26), 0.13, 0.095, "#ff6642", 3);
-        }
-        if (k % 8 === 0) {
-          let post = side(7.92, 7.4);
-          m.beam(side(7.92, 0), post, 0.14, 0.14, "#1b2533");
-          m.beam(post, side(5.9, 8), 0.14, 0.13, "#1b2533");
-          m.beam(side(5.9, 8), side(4.8, 8), 0.27, 0.12, "#eefbff", 3);
-        }
-        if (k % 16 === 0 && n > 8) {
-          let ix = Math.abs(Math.floor(k / 16) + s) % 4;
-          const panelId = [6, 1, 2, 0][ix];
-          const a = side(7.49, 2.62, 0),
-            b = side(8.96, 2.62, 11.2);
-          m.quad(
-            a,
-            b,
-            vadd(b, [0, -1.68, 0]),
-            vadd(a, [0, -1.68, 0]),
-            "#ffffff",
-            6,
-            rectUV(panelId, s > 0),
-          );
-          m.beam(a, b, 0.064, 0.075, edge, 3);
-        }
-        if (n % 3 === 0 && curves[n] * s < -0.00165) {
-          const point = side(7.34, 1.94);
-          m.box(...point, 1.31, 1.17, 0.15, "#151725");
-          for (let f of [-1, 1])
-            m.beam(
-              side(7.01, 1.94, -0.15),
-              side(7.57, 1.94 + f * 0.42, -0.15),
-              0.17,
-              0.19,
-              "#ffeb62",
-              3,
-            );
-        }
-        if (trackNo === 0 && k % 6 === 0) palm3(m, side(9.6 + R() * 2.4, -0.22), 6 + R() * 6, R);
-        if (desert) {
-          if (k % 5 === 0) mesa(m, side(23 + R() * 22, -5), 10 + R() * 7, 7 + R() * 21, R);
-          if (k % 7 === 0) {
-            let h = 2 + R() * 3;
-            m.beam(side(10, 0), side(10, h), 0.45, 0.44, "#16634d");
-            m.beam(side(10, h * 0.51), side(10.84, h * 0.6), 0.32, 0.3, "#265549");
-            m.beam(side(10.84, h * 0.6), side(10.84, h * 0.86), 0.3, 0.3, "#265549");
-          }
-        }
-        if (k % 6 === 0 && !desert && (z > 94 || s < 0)) {
-          let x = night ? 24 : 55;
-          if (night || s > 0)
-            tower(
-              m,
-              side(x + R() * 33, -5),
-              9 + R() * 12,
-              (night ? 23 : 9) + R() * (night ? 76 : 31),
-              11 + R() * 10,
-              R,
-            );
-        }
-        if (k % 11 === 0 && n > 0) {
-          // Actual army-score bars form a lit candlestick sculpture beside the road.
-          for (let i = 0; i < 8; i++) {
-            let j = clamp(Math.round(z / course.step) + i, 1, 51),
-              gain = course.a[j] - course.a[j - 1];
-            let y = 4 + Math.min(5, Math.abs(gain) * 0.27) + sin(j * 0.89) * 1.35;
-            let tint = gain >= 0 ? "#27f3b2" : "#ff365d",
-              h = 1.1 + Math.min(5, Math.abs(gain) * 0.35);
-            let a = side(12, y - h * 0.5, i * 1.47),
-              b = side(12, y + h * 0.5, i * 1.47);
-            m.beam(a, b, 0.58, 0.64, tint, 10);
-            m.beam(vadd(a, [0, -0.92, 0]), vadd(b, [0, 1.02, 0]), 0.092, 0.09, tint, 3);
-          }
-        }
-      }
-      if (n === 12) gateway(m, z, 0);
-      else if (n > 18 && n % 83 === 0 && z < roadEnd - 126)
-        gateway(m, z, [1, 7, 2, 6][Math.floor(n / 83) % 4]);
-      if (z === roadEnd) gateway(m, z, 5);
-      if (z === roadEnd || z === 8) {
-        for (let i = 0; i < 24; i++)
-          for (let j = 0; j < 3; j++) {
-            let a = (i - 12) * 0.52,
-              b = a + 0.52;
-            m.quad(
-              P(a, 0.021, j * 0.48),
-              P(b, 0.021, j * 0.48),
-              P(b, 0.021, (j + 1) * 0.48),
-              P(a, 0.021, (j + 1) * 0.48),
-              (i + j) % 2 ? "#fafcf7" : "#0c131f",
-              3,
-            );
-          }
-      }
-      if (n % 48 === 26 && z < roadEnd - 65) {
-        let x = padLane(n) * roadW;
-        for (let j = 0; j < 3; j++)
-          for (let s of [-1, 1]) {
-            let o = j * 1.2;
-            m.quad(
-              P(x + s * 1.49, 0.032, o),
-              P(x, 0.032, 0.65 + o),
-              P(x, 0.032, 1.12 + o),
-              P(x + s * 1.49, 0.032, 0.47 + o),
-              "#62ffbb",
-              3,
-            );
-          }
-      }
-    }
-    if (start === 0 && !desert) {
-      // A distant pier plots the whole weekend as a physical candlestick chart.
-      for (let i = 1; i < course.a.length; i++) {
-        const a = course.a,
-          lo = Math.min(...a),
-          hi = Math.max(...a),
-          x = 48;
-        let y = 4 + ((a[i] - lo) / (hi - lo)) * 8,
-          prev = 4 + ((a[i - 1] - lo) / (hi - lo)) * 8;
-        const color = y >= prev ? "#2cffba" : "#ff3355",
-          z = 87 - i * 1.47;
-        m.box(x, (y + prev) / 2, z, 0.77, Math.max(0.44, Math.abs(y - prev)), 0.93, color, 10);
-        m.box(x, (y + prev) / 2, z, 0.18, 1.84 + Math.abs(y - prev), 0.15, color, 10);
-      }
-    }
-    roadBlocks.push(m.upload());
+
+function drawCircuit(z, u) {
+  const chunk = Math.floor(z / 32);
+  const update = chunk !== lastChunk;
+  if (update) updateBatches(batches, chunk * 32);
+  lastChunk = chunk;
+  gl.uniform1i(u.route, 1);
+  gl.uniform1i(u.roadShade, 2);
+  gl.uniform3fv(u.accent, rgb(gridColor()));
+  for (const [id, batch] of batches) {
+    if (batch.length) models.get(id)?.batch(u, batch, update);
   }
+  gl.uniform1i(u.arrangement, 0);
+  gl.uniform1f(u.packedScale, 0);
 }
 
 let yawOffset = 0,
@@ -2474,8 +1969,7 @@ let yawOffset = 0,
   resFactor = 1;
 let ui3 = { lastTime: 0, rotation: 0, drag: null },
   gates = [],
-  runFX = [],
-  lights = [];
+  runFX = [];
 function graphicsInit() {
   screen3 = document.createElement("canvas");
   screen3.id = "paddock";
@@ -2498,31 +1992,6 @@ function graphicsInit() {
     );
     program = compile(meshVS, meshFS);
     skyVa = gl.createVertexArray();
-    body3 = grandTourer(true);
-    lowCar = grandTourer(false);
-    shadow3 = new Mesh();
-    shadow3.quad(
-      [-1.58, 0.02, -3.1],
-      [1.58, 0.02, -3.1],
-      [1.58, 0.02, 3.1],
-      [-1.58, 0.02, 3.1],
-      "#000000",
-      11,
-    );
-    shadow3.upload();
-    candles3 = [false, true].map((green) => {
-      let m = new Mesh(),
-        t = green ? "#32ffae" : "#ff3458",
-        h = green ? "#ceffbd" : "#fff4d8";
-      m.box(0, 0, 0, 0.89, 1.23, 0.46, t, 10);
-      m.box(0, 0, 0, 0.128, 2.21, 0.13, t, 3);
-      m.box(0, 0, -0.243, 0.55, 0.139, 0.025, "#071934", 3);
-      if (green) m.box(0, 0, -0.243, 0.139, 0.55, 0.027, "#071934", 3);
-      for (let s of [-1, 1]) {
-        m.beam([s * 0.465, -0.61, -0.241], [s * 0.465, 0.61, -0.241], 0.03, 0.03, h, 3);
-      }
-      return m.upload();
-    });
     renderer = true;
     screenCanvas.hidden = true;
     screen3.addEventListener("webglcontextlost", (e) => {
@@ -2536,7 +2005,9 @@ function graphicsInit() {
 }
 function useClassic(why) {
   renderer = false;
-  $("rotate").hidden = $("camera").hidden = true;
+  $("world").style.background = "";
+  $("rotate").hidden = $("camera").hidden = $("explore").hidden = true;
+  $("selectLabel").hidden = false;
   screenCanvas.hidden = false;
   screen3.hidden = true;
   buildError = why;
@@ -2544,7 +2015,10 @@ function useClassic(why) {
   if (course) {
     loadTrack();
     art();
-    if (vehicle) classicScene();
+    if (vehicle) {
+      if (stage === "scout") backHome();
+      else classicScene();
+    }
   }
 }
 function worldFocus(z, x, rise) {
@@ -2553,16 +2027,14 @@ function worldFocus(z, x, rise) {
 }
 function setupView(t) {
   const ar = W / H;
-  let x = 0,
-    y = 0,
-    d = 0,
+  let d = 0,
     theta = 0,
     pitch = 0,
     roll = 0,
     hShift = 0,
     vShift = 0,
     q;
-  let yaw, back;
+  let yaw;
   if (menuScene) {
     yaw = 0.695 + yawOffset + 0.023 * sin(t * 0.53);
     const stacked = ar < 1.12 && H > 510;
@@ -2573,7 +2045,18 @@ function setupView(t) {
     // Compose the car beside the title on wide displays and above the controls on phones.
     hShift = stacked ? -0.075 : 0.26;
     vShift = stacked ? 0.106 : H <= 510 ? 0.32 : 0.244;
+    if (stacked && stage === "setup") vShift = H < 730 ? 0.55 : 0.39;
     q = stacked ? Math.min(ar * 2.24, 1.92) : Math.min(2.82, ar * 1.5);
+  } else if (stage === "scout") {
+    // Keep the finish banner in view when the scrubber reaches the line.
+    const z = Math.min(vehicle.z, roadEnd - 32);
+    const near = exposure(trackNo, z);
+    const height = 4.5 - 1.6 * near;
+    eye3 = worldFocus(z, 1.6 * sin(z * 0.013), height);
+    theta = read(headings, z + 13) - 0.04 * sin(z * 0.013);
+    pitch = Math.atan2(read(heights, z + 24) - read(heights, z), 24) - 0.16 + near * 0.065;
+    q = portrait ? Math.max(0.86, ar * 1.96) : 1.48;
+    vShift = 0.05;
   } else {
     const v = vehicle,
       z = v.z;
@@ -2587,10 +2070,7 @@ function setupView(t) {
     // the car's centreline when it drifts or reaches an outside barrier.
     const narrow = portrait && cameraMode !== 2;
     const side = narrow ? v.x * 0.96 - follow * 0.05 : v.x * 0.82 - follow * 0.19;
-    eye3 = vadd(
-      centerLine(z),
-      transform(b, [side, height + shake * 0.06 * sin(t * 110), -d]),
-    );
+    eye3 = vadd(centerLine(z), transform(b, [side, height + shake * 0.06 * sin(t * 110), -d]));
     const lookAhead = clamp(read(curves, z + 12) * 10, -0.064, 0.064) + follow * 0.009;
     theta = angle + lookAhead * (narrow ? 0.45 : 1);
     pitch = slope - (cameraMode === 2 ? 0.055 : 0.115);
@@ -2646,19 +2126,37 @@ function frame3(t) {
   viewUniforms(program);
   const u = program.u;
   gl.uniform1f(u.ghost, 0);
+  gl.uniform1f(u.garage, +menuScene);
+  gl.uniform1f(u.cover, menuScene ? 0 : exposure(trackNo, vehicle.z));
+  gl.uniform3fv(u.driver, [vehicle.x, vehicle.z, +vehicle.brake]);
   gl.uniform1f(u.gas, 0);
   gl.uniform1f(u.brake, 0);
   gl.uniform1f(u.spin, 0);
   const z = menuScene ? 0 : vehicle.z;
-  streamBlocks(z);
-  for (let b of roadBlocks) if (b.z < z + 390 && b.z + 128 > z - 30) b.draw();
+  drawCircuit(z, u);
+  if (menuScene) {
+    // Draw an opaque base first so no painted lane can bleed into the reflection.
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    models.get("deck")?.(u, ID, O);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(u.steer, 0);
+    gl.uniform3fv(u.paint, rgb(colors[paintNo][2]));
+    const mirror = [1, 0, 0, 0, -1, 0, 0, 0, 1];
+    const gt = models.get("velocity");
+    gt?.(u, mirror, O);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    models.get("deck")?.(u, ID, O);
+    gl.disable(gl.BLEND);
+  }
   const list = menuScene ? [] : rivals.filter((a) => a.z - z > -4 && a.z - z < 260);
   if (!menuScene && replay && replay.z > z - 4 && replay.z - z < 245) list.push(replay);
-  if (menuScene || cameraMode !== 2) list.push(menuScene ? { z: 0, x: 0, paint: paintNo } : vehicle);
+  if (stage !== "scout" && (menuScene || cameraMode !== 2))
+    list.push(menuScene ? { z: 0, x: 0, paint: paintNo } : vehicle);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
-  for (let a of list) if (!a.ghost) shadow3.draw(frenet(a.z), worldFocus(a.z, a.x, 0.032));
+  for (let a of list) if (!a.ghost) models.get("shadow")?.(u, frenet(a.z), worldFocus(a.z, a.x, 0.032));
   gl.depthMask(true);
   gl.disable(gl.BLEND);
   if (!menuScene)
@@ -2667,25 +2165,28 @@ function frame3(t) {
       if (dz < 1 || dz > 226) continue;
       const p = worldFocus(point.z, point.x, 1.35 + 0.135 * sin(t * 3.4 + point.z));
       const mat = basis(read(headings, point.z) + 0.25 * sin(t * 2.6 + point.z));
-      candles3[+point.green].draw(mat, p);
+      models.get(point.green ? "bull" : "bear")?.(u, mat, p);
     }
   list.sort((a, b) => Number(!!a.ghost) - Number(!!b.ghost));
   for (const a of list) {
-    let player = a === vehicle;
+    const player = a === vehicle;
+    const driving = player || a.cpu;
     const mat = basis(
-      read(headings, a.z) + (player ? Math.atan2(a.vx, Math.max(38, a.speed)) * 0.91 : 0),
-      Math.atan((read(heights, a.z + 2) - read(heights, a.z - 2)) / 4) +
-        (player && a.brake ? -0.016 : 0),
-      player ? -a.steer * 0.025 : 0,
+      read(headings, a.z) + (driving ? Math.atan2(a.vx, Math.max(38, a.speed)) * 0.91 : 0),
+      Math.atan((read(heights, a.z + 2) - read(heights, a.z - 2)) / 4) + (driving && a.brake ? -0.016 : 0),
+      driving ? -a.steer * 0.025 : 0,
     );
     const origin = worldFocus(a.z, a.x, 0.011);
     gl.uniform3fv(u.paint, rgb(colors[player ? paintNo : a.paint][2]));
-    gl.uniform1f(u.spin, a.z / 0.353);
+    gl.uniform1f(u.spin, a.z / 0.349);
     gl.uniform1f(u.brake, a.brake ? 1 : 0);
-    gl.uniform1f(u.gas, (player || a.cpu) && a.boosting ? 1 : 0);
+    gl.uniform1f(u.gas, driving && a.boosting ? 1 : 0);
     gl.uniform1f(u.ghost, a.ghost ? 1 : 0);
     if (a.ghost) gl.enable(gl.BLEND);
-    (a.z - z < 32 ? body3 : lowCar).draw(mat, origin);
+    const detail = menuScene || player || (a.z - z < 13 && resFactor > 0.85);
+    const gt = models.get(detail ? "velocity" : "velocity-lod") || models.get("velocity");
+    gl.uniform1f(u.steer, driving ? a.steer * 0.29 : 0);
+    gt?.(u, mat, origin);
     if (a.ghost) gl.disable(gl.BLEND);
     if (player || menuScene) playerPose = { mat, origin };
   }
@@ -2693,12 +2194,13 @@ function frame3(t) {
 }
 let playerPose;
 function scene() {
-  menuScene = ["home", "help", "ghosts"].includes(stage);
+  menuScene = ["home", "help", "ghosts", "setup"].includes(stage);
   if (!renderer) {
     classicScene();
     classicLights();
     return;
   }
+  if (!ready3) return;
   try {
     frame3(menuScene ? performance.now() * 0.001 : now);
   } catch (e) {
@@ -2706,7 +2208,7 @@ function scene() {
   }
 }
 
-let activeClock = 0, hour = -1;
+let hour = -1;
 function followCar(v, dt) {
   follow = mix(follow, v.vx, 1 - Math.exp(-dt * 6));
   fly = mix(fly, v.boosting ? (v.maxx ? 1.42 : 1) : 0, 1 - Math.exp(-dt * 6.5));
@@ -2718,6 +2220,7 @@ function resetMarket() {
   runFX = [];
 }
 function feedback(event) {
+  lap.effect(event);
   switch (event) {
     case "boost": tone(130, 750, 0.38, 0.13, "triangle"); break;
     case "bump":
@@ -2804,20 +2307,24 @@ function fxPass(t) {
     flash(fc, 0, 0, k, col, intensity);
     fc.restore();
   };
-  if (playerPose && (menuScene || cameraMode !== 2)) {
+  if (stage !== "scout" && playerPose && (menuScene || cameraMode !== 2)) {
     const { origin, mat } = playerPose;
     const at = (x, y, z) => vadd(origin, transform(mat, [x, y, z]));
     for (let s of [-1, 1]) {
-      flare(at(s * 0.64, 0.65, -2.39), "255,25,4", 0.255, vehicle.brake ? 0.97 : 0.56, 1.8);
-      flare(at(s * 0.705, 0.71, -2.39), "255,60,12", 0.059, 0.77, 5);
+      if (menuScene && eye3[2] > -1.75) {
+        if (eye3[2] > 1.75) flare(at(s * .76, .51, 2.16), "150,210,255", .22, .55, 1.6);
+        continue;
+      }
+      flare(at(s * 0.64, 0.59, -2.39), "255,25,4", 0.255, vehicle.brake ? 0.97 : 0.56, 1.8);
+      flare(at(s * 0.705, 0.61, -2.39), "255,60,12", 0.059, 0.77, 5);
       if (!menuScene && vehicle.boosting) {
         const plumes = vehicle.maxx > 0 ? "60,255,105" : "24,153,255";
         flare(at(s * 0.716, 0.24, -2.6), plumes, 0.45, 0.86);
-        for (const e of [0.624, 0.838]) {
-          const a = ndc(at(s * e, 0.23, -2.48)),
+        for (const e of [0.72]) {
+          const a = ndc(at(s * e, 0.28, -2.48)),
             b = ndc(at(s * e, 0.22, -3.18 - 0.37 * seedPulse(t, s * e)));
           if (!a || !b) continue;
-          let w = (H * lens3[1] * 0.043) / a[2];
+          let w = (H * lens3[1] * 0.061) / a[2];
           let g = fc.createLinearGradient(a[0], a[1], b[0], b[1]);
           g.addColorStop(0, "#ffffff");
           g.addColorStop(0.38, "rgba(" + plumes + ",.88)");
@@ -2857,7 +2364,37 @@ function fxPass(t) {
     }
   }
   fc.restore();
+  if (stage === "racing" && runningTime > .6) guideCandle(gates[vehicle.runningGate]);
   raceEffects(fc);
+}
+
+// Show the game effect separately from the historical score chart.
+function guideCandle(gate) {
+  if (!gate) return;
+  const ahead = gate.z - vehicle.z;
+  if (ahead < 14 || ahead > 157) return;
+  const projected = ndc(worldFocus(gate.z, gate.x, 2.45));
+  if (!projected) return;
+  const [x,y] = projected;
+  if (x < 0 || x > W || y < 0 || y > H * .8) return;
+  const size = clamp(Math.min(W / 72, H / 51), 11, 19);
+  const tint = gate.green ? "#72ffcb" : "#ff9d9e";
+  const label = gate.green ? (vehicle.combo === 2 ? "TAKE  SURGE" : "TAKE  +32 BOOST") : "AVOID  −22 BOOST";
+  fc.save();
+  fc.font = "500 " + size + "px 'DM Mono', monospace";
+  fc.textAlign = "center";
+  fc.textBaseline = "middle";
+  const w = fc.measureText(label).width * .5 + 10;
+  const h = size * 1.95;
+  const px = clamp(x,w+6,W-w-6), py = y - h - 17;
+  fc.globalAlpha = Math.min(1,(ahead-14)/9,(157-ahead)/18);
+  fc.fillStyle = "#050915ee";
+  fc.fillRect(px-w,py,w*2,h);
+  fc.fillStyle = tint;
+  fc.fillRect(px-w,py+h,w*2,2);
+  fc.fillText(label,px,py+h*.5);
+  poly(fc,tint,x-4,y-10,x+4,y-10,x,y-5);
+  fc.restore();
 }
 function seedPulse(t, f) {
   return 0.55 + 0.45 * sin(t * 48 + f * 237);
@@ -2903,7 +2440,8 @@ function swapCam() {
 function introDraw() {
   const val = load("camera");
   if ([0, 1, 2].includes(val)) cameraMode = val;
-  $("rotate").hidden = $("camera").hidden = !renderer;
+  $("rotate").hidden = $("camera").hidden = $("explore").hidden = !renderer;
+  $("selectLabel").hidden = renderer;
   $("camera").innerHTML = icon('<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>');
   $("camera").onclick = swapCam;
   window.addEventListener("keydown", (e) => {
@@ -2958,7 +2496,7 @@ const online = createOnline({
   course: () => course.stock,
   road: () => circuit,
   paint: () => paintNo,
-  save, load, initAudio, colors,
+  save, load, initAudio, colors, difficulty,
   panel() {
     cancelAnimationFrame(frameId);
     clearInputs();

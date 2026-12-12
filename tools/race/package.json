@@ -1,0 +1,13 @@
+{
+  "name": "race-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pack-assets": "node pack.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0"
+  }
+}

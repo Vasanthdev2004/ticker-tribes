@@ -37,6 +37,8 @@ export function GET(req: Request) {
   <link rel="stylesheet" href="/assets/system.css">
   <link rel="stylesheet" href="/assets/motion/motion.css">
   <link rel="stylesheet" href="/race/game.css">
+  <link rel="stylesheet" href="/race/debrief.css">
+  <link rel="stylesheet" href="/race/scout.css">
   <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   <script type="module" src="/assets/system.js"></script>
   <script type="module" src="/assets/motion/motion.js"></script>
@@ -98,7 +100,10 @@ export function GET(req: Request) {
       <div id="grid">
         <div id="selection">
           <div class="row section-label">
-            <span class="micro">Select circuit</span>
+            <button id="explore" aria-label="Explore map" class="micro" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
+              Explore map
+            </button><span id="selectLabel" class="micro">Select circuit</span>
             <div id="stepTrack">
               <button class="arr" id="prev" aria-label="Previous track"></button>
               <span id="trackCount" class="mono"></span>
@@ -124,6 +129,32 @@ export function GET(req: Request) {
         </div>
       </div>
       <input id="rivalFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="scout" class="layer" role="group" aria-label="Explore circuit" hidden>
+      <div class="scout-head">
+        <button id="scoutBack" class="secondary">Garage</button>
+        <div class="scout-map">
+          <svg viewBox="-8 -8 236 136" aria-label="Route and current position" role="img">
+            <path id="scoutPath"></path><path id="scoutTravel"></path>
+            <circle id="scoutPin" r="5"></circle>
+          </svg>
+        </div>
+      </div>
+      <div class="scout-dock">
+        <div class="scout-course"><div class="micro" id="scoutTrack"></div><h2 id="scoutArea"></h2></div>
+        <div class="scout-info"><b id="scoutGate"></b><span id="scoutAdvice"></span></div>
+        <div class="scout-strip">
+          <div class="scout-head mono"><b id="scoutScore"></b><span id="scoutDistance"></span></div>
+          <div class="scout-chart">
+            <svg viewBox="0 0 510 54" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input type="range" id="scoutPosition" min="0" step="2" value="0" aria-label="Distance along the circuit">
+          </div>
+        </div>
+        <div class="scout-actions">
+          <button id="tour" class="secondary">Fly over</button>
+          <button id="scoutLaunch" class="primary">Start race</button>
+        </div>
+      </div>
     </div>
     <div id="hud" class="layer" role="group" aria-label="Race instruments" hidden>
       <div id="liveGap" class="micro" hidden></div>

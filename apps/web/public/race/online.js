@@ -82,6 +82,10 @@ export function createOnline(ui) {
     panel(course + "c / " + track(course).name, "Multiplayer", `
       <label class="micro" for="driver">Public driver name</label>
       <input id="driver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <fieldset class="bot-settings">
+        <legend class="micro">Bot difficulty</legend>
+        <div class="bot-options"></div>
+      </fieldset>
       <button class="quick-match primary" id="find">
         <svg viewBox="0 0 32 24" aria-hidden="true" fill="currentColor"><path d="M4 2h8l-2 6H2zm16 0h8l-2 6h-8zM10 8h8l-2 6H8zm16 0h6l-2 6h-6zM2 14h6l-2 6H0zm14 0h8l-2 6h-8z"/></svg>
         <span>Find a race</span>
@@ -99,6 +103,7 @@ export function createOnline(ui) {
         <button class="net-small" id="join">Join room</button>
       </div>
       <button id="showBoard" class="highlight">Global leaderboard →</button>`);
+    ui.difficulty.mount(sheet.querySelector(".bot-settings"));
     $("driver").value = name();
     $("code").value = invite;
     if (invite) {
@@ -275,7 +280,7 @@ export function createOnline(ui) {
       clearInterval(s.clock);
       s.active = true;
       s.rivals = room.cpuRace
-        ? cpuGrid(me.paint)
+        ? cpuGrid(me.paint, ui.difficulty.level)
         : others.map((p) => ({ x: 0, z: 0, speed: 0, ghost: true, paint: p.paint }));
       sheet.classList.remove("net-panel");
       pause.innerHTML = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg>';
@@ -283,7 +288,7 @@ export function createOnline(ui) {
       ui.start(room.course, me.paint);
       if (room.cpuRace) {
         gap.hidden = false;
-        gap.textContent = "3 CPU rivals · " + track(room.course).name;
+        gap.textContent = "3 CPU rivals · " + ui.difficulty.level + " · " + track(room.course).name;
       }
     }
     others.forEach((p, i) => {
@@ -430,7 +435,7 @@ export function createOnline(ui) {
     results() {
       const s = session;
       s.results = true;
-      panel(s.room.course + "c / " + track(s.room.course).name, s.room.cpuRace ? "CPU race results" : "Race results", `
+      panel(s.room.course + "c / " + track(s.room.course).name + (s.room.cpuRace ? " / " + ui.difficulty.level : ""), s.room.cpuRace ? "CPU race results" : "Race results", `
         <div id="finishList"></div><p class="highlight" id="worldPlace"></p>
         ${s.room.cpuRace ? "<p>CPU times are simulated. Only your time can enter the leaderboard.</p>" : ""}
         <div class="actions"><button class="primary" id="finishBoard">Leaderboard</button>

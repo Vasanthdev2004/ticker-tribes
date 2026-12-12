@@ -100,3 +100,6 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `apps/web/` motorsport landing page and local NVDAc Pass the Wheel pilot | codex | local pilot |
 | `apps/web/` shared navigation and cross-page design review | codex | implemented locally |
 | Stock directory, new army registrations, registry-aware pages and upcoming votes | codex | implemented |
+| Blender race assets, rendering and track telemetry in `apps/web/public/race/` | codex | implemented locally |
+| Race opponent behaviour in `apps/web/public/race/` and CPU tests | codex | implemented locally |
+| Race difficulty selection and production game release | codex | implemented |
