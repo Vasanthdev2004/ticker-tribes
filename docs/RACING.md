@@ -2,7 +2,9 @@
 
 Select a circuit in the [garage](https://ticker-tribes.vercel.app/race) by its picture or use the left and right arrow keys. Drag the car to look around it in 3D. Choose a paint colour, then select Grid race or Time trial and press Start race. The garage saves your choices and best times on this device. Local play works even when the online service is unavailable.
 
-**Grid race** lets you choose Easy, Medium or Hard before the countdown. Medium is the default. The setting changes how early the bots react, how fast they take corners and when they use boost. Choose **Rematch** to change it for the next run. Time trials and relays skip this choice.
+**Grid race** lets you set a public driver name and choose Easy, Medium or Hard before the countdown. The garage remembers your name for future Grid and multiplayer races. Medium is the default. The setting changes how early the bots react, how fast they take corners and when they use boost. Choose **Rematch** to change it for the next run. Time trials and relays skip this choice.
+
+Cross the line in a Grid race to submit your run automatically. The finish screen shows your place against the bots and your **Global** rank against players on the same track and difficulty. Select **Leaderboard** to see their best times. A slower run preserves your previous verified best. Your device best includes all difficulties, even when offline. If the finish request fails, use **Retry** before leaving the results. Races without a server entry, runs over five minutes and old local records stay on this device.
 
 Use **Explore map** to preview the route, inspect the army scores and plan your approach to each gate. After a race, **Review lap** shows the lane, speed and outcome for each gate you reached.
 
@@ -31,7 +33,7 @@ Choose Multiplayer and enter a public name. Each player needs a separate browser
 
 Live races are non-contact. Steering, braking, boost, barriers and candles all affect your run. The room clock continues when a tab loses focus. Use the exit button twice to leave. A connection gap over 25 seconds ends an unfinished run. A race lasts up to five minutes. The lobby passes to the next driver when its host leaves.
 
-Open `/race?board=1&army=NVDA` for the global top 20 and your personal place. TSLA and SNDK have separate boards because their courses differ in length. The fastest finish per driver and track counts. Equal times share a rank. Online names, short tags and times are public. An HTTP-only cookie identifies each browser. Clearing it creates a new identity and does not remove an existing score. There is no wallet link, prize, reward or effect on a Weekend War.
+Open the [NVDA leaderboard](https://ticker-tribes.vercel.app/race?board=1&army=NVDA&difficulty=medium) for the global top 20 and your personal place. Switch between NVDA, TSLA and SNDK and choose Easy, Medium, Hard or Online. Online keeps the existing multiplayer and ranked solo results. Each board counts one best time per browser identity. Equal times share a rank. Online names, short tags and times are public. An HTTP-only cookie identifies each browser. Clearing it creates a new identity and does not remove an existing score. There is no wallet link, prize, reward or effect on a Weekend War.
 
 ## Running the service
 
@@ -39,7 +41,9 @@ Apply [race.sql](../apps/web/lib/db/race.sql) to the web app's Postgres database
 
 While searching, clients send regular check-ins. The server releases a waiting slot after six seconds without a check-in. The reserved `_queue` row in `ticker_race_rooms` holds the open grid. A revision check protects simultaneous arrivals and cancellations. Starting the race moves the row to its permanent room code, freeing the queue for the next group. Invite joins and host start requests cannot change a public grid.
 
-`/api/race` receives incremental batches of input masks. The server simulates the same fixed 120 Hz physics as the browser using [engine.js](../apps/web/public/race/engine.js), checks elapsed server time, ignores duplicate ticks and calculates the crossing time. It never accepts a client-supplied finishing time or position. The database commits a driver's last update and any faster time in one statement. Remote cars use smoothed estimates between server updates.
+Grid races send `gridStart` at countdown and `gridFinish` at the line to `/api/race`. Each start binds the circuit, difficulty, name and paint to a short-lived ticket owned by the browser. The shared [Grid simulation](../apps/web/public/race/grid.js) replays one hex control mask per tick, including drafting, collisions and passes. Only a complete input log ending at the first crossing is accepted. The ticket stores a digest for retries. Grid boards use the existing course column with suffixes `:E`, `:M` and `:H`. A GET request with `course=NVDA&difficulty=hard` reads the Hard board. Omitting difficulty reads the original Online board.
+
+For online play, `/api/race` receives incremental batches of input masks. The server simulates the same fixed 120 Hz physics as the browser using [engine.js](../apps/web/public/race/engine.js), checks elapsed server time, ignores duplicate ticks and calculates the crossing time. It never accepts a client-supplied finishing time or position. The database commits a driver's last update and any faster time in one statement. Remote cars use smoothed estimates between server updates.
 
 The bot difficulty selector in Multiplayer shares your Grid race preference. It only affects the three fallback drivers. CPU rivals run locally with the same driving physics. Their simulated times appear only in that race's results. They use no server slots and never enter the leaderboard. Your own time still goes through server verification.
 

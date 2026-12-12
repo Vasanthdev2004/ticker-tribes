@@ -10,6 +10,10 @@ const levels = [
 // The selected value stays on this device. A human-only room never uses it.
 export function botPreference(load, save) {
   let current = difficultyLevel(load("difficulty"));
+  function select(level) {
+    current = difficultyLevel(level);
+    save("difficulty", current);
+  }
   function mount(group) {
     const hint = group.querySelector(".bot-hint");
     const options = group.querySelector(".bot-options");
@@ -26,14 +30,13 @@ export function botPreference(load, save) {
       if (hint) hint.textContent = levels.find(([value]) => value === current)[2];
     };
     options.onchange = (event) => {
-      current = difficultyLevel(event.target.value);
-      save("difficulty", current);
+      select(event.target.value);
       describe();
     };
     describe();
   }
   return {
-    mount,
+    mount, select,
     get level() {
       return current;
     },

@@ -3,9 +3,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { RaceError } from "../../../lib/race/rules";
-import { leaderboard, openRace, updateRace } from "../../../lib/race/store";
+import { finishGrid, leaderboard, openGrid, openRace, updateRace } from "../../../lib/race/store";
 
 export const dynamic = "force-dynamic";
+// Five minutes of hex control masks at 120 Hz, plus a small JSON envelope.
+const maxFinishBytes = 36_256;
 const cookie = "tt-racer";
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
 const json = (value: unknown, status = 200) =>
@@ -18,7 +20,8 @@ function failure(error: unknown) {
 
 export async function GET(req: NextRequest) {
   try {
-    return json(await leaderboard(req.nextUrl.searchParams.get("course") ?? "", hash(req.cookies.get(cookie)?.value ?? "")));
+    const params = req.nextUrl.searchParams;
+    return json(await leaderboard(params.get("course") ?? "", hash(req.cookies.get(cookie)?.value ?? ""), params.get("difficulty")));
   } catch (e) {
     return failure(e);
   }
@@ -29,19 +32,22 @@ export async function POST(req: NextRequest) {
     const origin = req.headers.get("origin");
     if (origin && origin !== req.nextUrl.origin) throw new RaceError("Open the game on this site.", 403);
     if (req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
-        Number(req.headers.get("content-length")) > 4096) throw new RaceError("Invalid request.");
+        Number(req.headers.get("content-length")) > maxFinishBytes) throw new RaceError("Invalid request.");
     const text = await req.text();
-    if (text.length > 4096) throw new RaceError("Race update too large.");
+    if (text.length > maxFinishBytes) throw new RaceError("Race update too large.");
     let cmd;
     try { cmd = JSON.parse(text); } catch { throw new RaceError("Invalid race update."); }
-    if (!["find", "create", "ranked", "join", "leave", "start", "sync"].includes(cmd?.action))
+    if (text.length > 4096 && cmd?.action !== "gridFinish") throw new RaceError("Race update too large.");
+    if (!["gridStart", "gridFinish", "find", "create", "ranked", "join", "leave", "start", "sync"].includes(cmd?.action))
       throw new RaceError("Unknown race action.");
     const oldKey = req.cookies.get(cookie)?.value;
     const key = oldKey && /^[0-9a-f]{48}$/.test(oldKey) ? oldKey : randomBytes(24).toString("hex");
     const id = hash(key);
-    const result = cmd.action === "create" || cmd.action === "ranked"
-      ? await openRace(cmd.course, id, cmd)
-      : await updateRace(typeof cmd.code === "string" ? cmd.code : "", id, cmd);
+    let result;
+    if (cmd.action === "gridStart") result = await openGrid(cmd.course, cmd.difficulty, id, cmd);
+    else if (cmd.action === "gridFinish") result = await finishGrid(cmd.code, id, cmd.inputs);
+    else if (cmd.action === "create" || cmd.action === "ranked") result = await openRace(cmd.course, id, cmd);
+    else result = await updateRace(typeof cmd.code === "string" ? cmd.code : "", id, cmd);
     const response = json(result);
     if (key !== oldKey) response.cookies.set(cookie, key, {
       httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:", path: "/api/race", maxAge: 31536000,

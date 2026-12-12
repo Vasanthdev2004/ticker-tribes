@@ -4,9 +4,9 @@ import { createDebrief } from "./debrief.js";
 import { loadModel } from "./models.js";
 import { meshVS, meshFS, skyFS } from "./shaders.js";
 import { HZ, tracks, buildTrack, read, roadW, step, padLane, newCar, drive, mask, finishTime } from "./engine.js";
-import { inDraft, soloGrid, stepSolo } from "./cpu.js";
+import { createGrid, stepGrid } from "./grid.js";
 import { botPreference } from "./difficulty.js";
-import { createOnline } from "./online.js";
+import { createOnline, time as boardTime } from "./online.js";
 const $ = (id) => document.getElementById(id);
 const game = $("game"),
   screenCanvas = $("screen"),
@@ -1062,12 +1062,13 @@ function tell(msg, duration = 0.85) {
 }
 const difficulty = botPreference(load, save);
 const lap = createDebrief();
-let traffic = [];
+let grid, entry;
 function atStart() {
-  vehicle = newCar();
+  entry = null;
+  grid = online.active || trial ? null : createGrid(paintNo, difficulty.level);
+  vehicle = grid?.player ?? newCar();
   lap.reset(course, gates);
-  rivals = online.active ? online.rivals : trial ? [] : soloGrid(paintNo, difficulty.level);
-  traffic = online.active || trial ? [] : [...rivals, vehicle];
+  rivals = online.active ? online.rivals : grid?.rivals ?? [];
   runningTime = 0;
   shake = 0;
   replay = null;
@@ -1079,44 +1080,17 @@ function atStart() {
   clearInputs();
 }
 function physics(dt) {
-  const v = vehicle,
-    oldZ = v.z;
+  const v = vehicle;
   const bits = mask(controls);
-  if (online.active) online.input(bits);
-  const drafting = !online.active && rivals.some((r) => inDraft(v, r));
-  drive(vehicle, circuit, bits, drafting, feedback);
+  if (grid) {
+    entry.input(bits);
+    stepGrid(grid, circuit, bits, feedback);
+  } else {
+    if (online.active) online.input(bits);
+    drive(vehicle, circuit, bits, false, feedback);
+  }
   lap.sample(v, runningTime + dt);
   followCar(v, dt);
-  if (!online.active) for (const r of rivals) {
-    const prev = r.z;
-    stepSolo(r, circuit, traffic);
-    if (r.z >= roadEnd) continue;
-    const side = Math.abs(r.x - v.x),
-      dz = r.z - v.z;
-    if (Math.abs(dz) < 4.15 && side < 1.96 && v.bump <= 0) {
-      const dir = Math.sign(v.x - r.x) || 1;
-      if (dz >= 1.45 && v.speed > r.speed) {
-        v.speed = Math.max(6, r.speed * 0.81);
-        v.lock = 0.52;
-        v.vx = dir * 5.3;
-      } else {
-        v.vx += dir * 3.5;
-        v.speed *= 0.95;
-      }
-      r.x = clamp(r.x - dir * 0.68, -5.55, 5.55);
-      shake = 0.64;
-      v.bump = 0.54;
-      tone(102, 29, 0.17, 0.2, "triangle");
-      tell("Contact", 0.45);
-    }
-    if (prev >= oldZ && r.z < v.z && !r.passed) {
-      r.passed = true;
-      const clean = side < 3.12 && v.bump <= 0;
-      v.energy = Math.min(100, v.energy + (clean ? 28 : 12));
-      tone(501, 853, 0.18, 0.15);
-      tell(clean ? "Close pass  +28" : "Pass  +12");
-    }
-  }
   shake = Math.max(0, shake - 2.1 * dt);
   runningTime += dt;
   if (trial && !online.active) {
@@ -1203,7 +1177,7 @@ function bindScreen(name) {
   if (!$("overlay").hidden) {
     $("sheet").scrollTop = 0;
     $("sheet").setAttribute("aria-label", {
-      setup: "Grid difficulty", help: "How to play", paused: "Race paused", results: "Race results", ghosts: "Rival ghosts", online: "Multiplayer",
+      setup: "Grid race setup", help: "How to play", paused: "Race paused", results: "Race results", ghosts: "Rival ghosts", online: "Multiplayer",
     }[name]);
   }
   motor();
@@ -1263,9 +1237,15 @@ function prepareRace() {
   if (trial) return startRace();
   bindScreen("setup");
   $("sheet").innerHTML = `
-    <div class="micro highlight">${course.name} / ${course.stock}c / Grid race</div>
-    <h2 id="setupHeading">Bot difficulty</h2>
-    <fieldset class="bot-settings" aria-labelledby="setupHeading">
+    <div class="micro highlight">${course.name} / ${course.stock}c</div>
+    <h2 id="setupHeading">Grid race</h2>
+    <label class="micro" for="gridDriver">Public driver name</label>
+    <input id="gridDriver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false"
+      aria-describedby="gridHelp gridError" enterkeyhint="go">
+    <p id="gridHelp">Your best time posts automatically to this difficulty’s leaderboard.</p>
+    <p id="gridError" class="net-status" role="alert"></p>
+    <fieldset class="bot-settings">
+      <legend class="micro">Bot difficulty</legend>
       <div class="bot-options"></div>
       <p class="bot-hint" aria-live="polite"></p>
     </fieldset>
@@ -1274,8 +1254,24 @@ function prepareRace() {
       <button id="setupBack" class="secondary">Garage</button>
     </div>`;
   difficulty.mount($("sheet").querySelector(".bot-settings"));
+  const input = $("gridDriver");
+  input.value = online.name();
+  input.oninput = () => {
+    input.removeAttribute("aria-invalid");
+    $("gridError").textContent = "";
+  };
   $("setupBack").onclick = backHome;
-  $("confirmRace").onclick = startRace;
+  $("confirmRace").onclick = () => {
+    const name = input.value.trim();
+    if (!/^[a-z0-9][a-z0-9_-]{1,13}$/i.test(name)) {
+      $("gridError").textContent = "Use 2–14 characters. Start with a letter or number. Dashes and underscores are OK.";
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    save("driver", name);
+    startRace();
+  };
   $("sheet").querySelector("input:checked").focus({ preventScroll: true });
   scene();
 }
@@ -1283,6 +1279,7 @@ function startRace() {
   cancelAnimationFrame(frameId);
   initAudio();
   atStart();
+  if (grid) entry = online.record(load("driver"));
   $("tag").textContent = online.active
     ? rivals[0]?.cpu ? "vs CPU" : rivals.length ? "Live" : "Ranked"
     : trial ? "Course" : "Position";
@@ -1348,6 +1345,7 @@ function crossLine() {
   runningTime = finishTime(Math.round(runningTime * HZ), vehicle, roadEnd);
   const best = !record || runningTime < record.time;
   raceResult = { best, previous: record?.time, rank: place(), time: runningTime };
+  entry?.finish();
   if (online.active) online.finish();
   else if (best && (!trial || runningTime < 720)) {
     record = { time: runningTime, path: trial ? ghostLog : [] };
@@ -1361,6 +1359,29 @@ function crossLine() {
   $("callout").textContent = "FINISH";
   $("notice").textContent = "";
   [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.45, 0.21, "triangle", i * 0.11));
+}
+async function showGridRank(run, retry = false) {
+  const status = $("gridRank");
+  const again = $("retryRank");
+  const board = $("gridBoard");
+  again.hidden = true;
+  board.disabled = true;
+  status.textContent = "Verifying finish…";
+  const { result, message, retry: canRetry } = await (retry ? run.retry() : run.finish());
+  if (run !== entry || !status.isConnected) return;
+  board.disabled = false;
+  if (result) {
+    status.textContent = "Global #" + result.place;
+    $("rankDetail").textContent = result.ms > result.bestMs
+      ? "Best " + boardTime(result.bestMs) + " · Rank unchanged by this run"
+      : "Verified best · " + boardTime(result.bestMs);
+  } else {
+    status.textContent = message;
+    if (canRetry) {
+      again.hidden = false;
+      again.onclick = () => showGridRank(run, true);
+    }
+  }
 }
 function results() {
   if (online.active) {
@@ -1390,16 +1411,16 @@ function results() {
     title +
     "</h2>" +
     '<div class="row"><span>Finish time</span><b class="mono">' +
-    stamp(time) +
+    (trial ? stamp(time) : boardTime(Math.round(1000 * time))) +
     "</b></div>" +
-    '<div class="row"><span>Personal best</span><b class="mono highlight">' +
-    stamp(record.time) +
+    '<div class="row"><span>' + (trial ? "Personal best" : "Device best (all levels)") + '</span><b class="mono highlight">' +
+    (trial ? stamp(record.time) : boardTime(Math.round(1000 * record.time))) +
     "</b></div>" +
-    '<div class="row"><span>' +
-    (previous ? "Previous best" : "Session") +
-    "</span><b>" +
-    change +
-    "</b></div>" +
+    (trial ? '<div class="row"><span>' + (previous ? "Previous best" : "Session") + "</span><b>" + change + "</b></div>"
+      : `<div class="grid-standing">
+          <div role="status"><strong class="highlight" id="gridRank"></strong><span id="rankDetail"></span></div>
+          <button id="retryRank" class="highlight" hidden>Retry</button>
+        </div>`) +
     "<p>" +
     (trial
       ? challenger
@@ -1414,11 +1435,16 @@ function results() {
         : "Draft behind a rival, then use boost as you pull out to pass.") +
     "</p>" +
     '<div class="actions"><button class="primary" id="retry">Rematch</button>' +
+    (trial ? "" : '<button class="secondary" id="gridBoard">Leaderboard</button>') +
     (trial && validGhost(record, course)
       ? '<button class="secondary" id="saveGhost">Save best</button>'
       : '<button class="secondary" id="nextTrack">Next track</button>') +
     '<button class="secondary" id="homeBtn">Garage</button></div>' +
     `<p><a href="/army/${course.stock}">Explore ${course.stock} Army</a> &nbsp; · &nbsp; <a href="/war">War Room</a></p>`;
+  if (entry) {
+    $("gridBoard").onclick = () => online.board(course.stock, difficulty.level);
+    showGridRank(entry);
+  }
   $("retry").onclick = prepareRace;
   $("homeBtn").onclick = backHome;
   if ($("saveGhost")) $("saveGhost").onclick = downloadGhost;
@@ -1570,7 +1596,7 @@ window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" && code !== "Escape") {
     if (stage === "setup" && code === "Enter" && !e.repeat) {
       e.preventDefault();
-      startRace();
+      $("confirmRace").click();
     }
     return;
   }
@@ -2222,6 +2248,16 @@ function resetMarket() {
 function feedback(event) {
   lap.effect(event);
   switch (event) {
+    case "contact":
+      shake = 0.64;
+      tone(102, 29, 0.17, 0.2, "triangle");
+      tell("Contact", 0.45);
+      break;
+    case "pass":
+    case "close-pass":
+      tone(501, 853, 0.18, 0.15);
+      tell(event === "close-pass" ? "Close pass  +28" : "Pass  +12");
+      break;
     case "boost": tone(130, 750, 0.38, 0.13, "triangle"); break;
     case "bump":
       shake = 0.78;
@@ -2501,6 +2537,11 @@ const online = createOnline({
     cancelAnimationFrame(frameId);
     clearInputs();
     bindScreen("online");
+  },
+  grid(stock) {
+    trial = false;
+    setTrack(tracks.findIndex((t) => t.stock === stock));
+    prepareRace();
   },
   start(stock, paint) {
     localPaint = paintNo;

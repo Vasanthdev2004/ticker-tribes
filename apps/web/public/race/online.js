@@ -1,19 +1,24 @@
 import { HZ, tracks } from "./engine.js";
 import { advanceGrid, cpuGrid, cpuResults } from "./cpu.js";
+import { recordGrid } from "./grid-entry.js";
 
 const $ = (id) => document.getElementById(id);
-const time = (ms) => Math.floor(ms / 60000) + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
+export const time = (ms) => Math.floor(ms / 60000) + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
 const esc = (text) => String(text).replace(/[^a-zA-Z0-9_-]/g, "");
 const mine = (room) => room.drivers.find((p) => p.you);
 const track = (code) => tracks.find((t) => t.stock === code);
 const pad = (n) => String(n).padStart(2, "0");
 
-async function request(data, course) {
-  const response = await fetch(course ? "/api/race?course=" + course : "/api/race", {
+const boards = ["easy", "medium", "hard", "online"];
+const label = (value) => value[0].toUpperCase() + value.slice(1);
+
+async function request(data, course, board = "online") {
+  const filter = board === "online" ? "" : "&difficulty=" + board;
+  const response = await fetch(course ? "/api/race?course=" + course + filter : "/api/race", {
     method: course ? "GET" : "POST",
     headers: { "Content-Type": "application/json" },
     body: course ? undefined : JSON.stringify(data),
-    keepalive: data?.action === "leave",
+    keepalive: data?.action === "leave" || data?.action === "gridFinish",
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
@@ -46,6 +51,7 @@ export function createOnline(ui) {
       const url = new URL(location.href);
       url.searchParams.delete("room");
       url.searchParams.delete("board");
+      url.searchParams.delete("difficulty");
       url.searchParams.delete("match");
       history.replaceState(null, "", url);
     }
@@ -115,7 +121,7 @@ export function createOnline(ui) {
     $("join").onclick = () => enter("join", course);
     $("solo").onclick = () => enter("ranked", course);
     $("code").onkeydown = (event) => { if (event.key === "Enter") $("join").click(); };
-    $("showBoard").onclick = () => board(course);
+    $("showBoard").onclick = () => board(course, "online");
   }
 
   async function enter(action, course) {
@@ -225,29 +231,41 @@ export function createOnline(ui) {
       '</small></strong><b class="mono">' + right + '</b></div>';
   }
 
-  async function board(course = ui.course()) {
+  async function board(course = ui.course(), level = ui.difficulty.level) {
     if (session) exit();
     reset();
     const token = generation;
+    const live = level === "online";
     panel("World times / " + track(course).name, "Leaderboard", `
-      <div class="net-tabs">${tracks.map((t) =>
+      <div class="net-tabs" id="boardTracks" role="group" aria-label="Circuit">${tracks.map((t) =>
         `<button class="net-tab" aria-pressed="${course === t.stock}">${t.stock}</button>`).join("")}</div>
+      <div id="boardLevels" role="group" aria-label="Grid difficulty or online racing">${boards.map((value) =>
+        `<button data-level="${value}" aria-pressed="${level === value}">${label(value)}</button>`).join("")}</div>
       <div class="rank-head micro"><span>Rank</span><span>Driver</span><span>Best time</span></div>
       <div id="boardRows" aria-live="polite">Loading times…</div>
       <div id="personal"></div>
-      <div class="actions"><button id="compete" class="primary">Race ${course} online</button></div>
-      <p>Top 20 times from multiplayer and ranked solo. Each driver appears once per circuit.</p>`);
-    sheet.querySelectorAll(".net-tab").forEach((b) => b.onclick = () => {
-      board(b.textContent);
-      sheet.querySelector('.net-tab[aria-pressed="true"]').focus({ preventScroll: true });
+      <div class="actions"><button id="compete" class="primary">Race ${course} · ${label(level)}</button></div>
+      <p>${live ? "Top 20 verified times from multiplayer and ranked solo." :
+        "Top 20 verified Grid times on " + label(level) + ". Only your fastest finish counts."}</p>`);
+    sheet.querySelectorAll("#boardTracks button, #boardLevels button").forEach((b) => b.onclick = () => {
+      const group = b.parentElement.id;
+      if (b.dataset.level) board(course, b.dataset.level);
+      else board(b.textContent, level);
+      $(group).querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     });
-    $("compete").onclick = () => menu(course);
+    $("compete").onclick = () => {
+      if (live) return menu(course);
+      reset();
+      ui.difficulty.select(level);
+      ui.grid(course);
+    };
     try {
-      const { rows } = await request(null, course);
+      const { rows } = await request(null, course, level);
       if (token !== generation) return;
       $("boardRows").innerHTML = rows.length
         ? rows.slice(0, 20).map((p) => line(p, time(p.ms), p.place)).join("")
-        : "<p>No times yet. Set the first lap on " + track(course).name + ".</p>";
+        : "<p>" + (live ? "Finish an online race" : "Finish a Grid race on " + label(level)) +
+          " to set the first time on " + track(course).name + ".</p>";
       const you = rows.find((p) => p.you);
       if (you) $("personal").innerHTML = '<p class="highlight">Your best · #' + you.place + " · " + time(you.ms) + "</p>";
     } catch (error) {
@@ -402,12 +420,19 @@ export function createOnline(ui) {
   }
 
   return {
+    name, board,
+    record(name) {
+      return recordGrid(request, { name, course: ui.course(), paint: ui.paint(), difficulty: ui.difficulty.level });
+    },
     init() {
       $("multiplayer").onclick = () => menu();
       $("leaderboard").onclick = () => board();
       const query = new URLSearchParams(location.search);
       if (query.has("room")) menu(ui.course(), query.get("room").toUpperCase().slice(0, 8));
-      else if (query.has("board")) board();
+      else if (query.has("board")) {
+        const level = query.get("difficulty");
+        board(ui.course(), boards.includes(level) ? level : ui.difficulty.level);
+      }
       else if (query.has("match")) menu();
       window.addEventListener("pagehide", () => {
         if (session?.room.public && !session.active) exit();
@@ -440,7 +465,7 @@ export function createOnline(ui) {
         ${s.room.cpuRace ? "<p>CPU times are simulated. Only your time can enter the leaderboard.</p>" : ""}
         <div class="actions"><button class="primary" id="finishBoard">Leaderboard</button>
         <button class="secondary" id="again">Race again</button></div>`);
-      $("finishBoard").onclick = () => board(s.room.course);
+      $("finishBoard").onclick = () => board(s.room.course, "online");
       if (s.room.public) $("again").textContent = "Find next race";
       $("again").onclick = () => {
         exit();
