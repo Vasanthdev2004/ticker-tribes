@@ -1,8 +1,11 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { apply, courses, create, RaceError, retired, ROOM_TTL, snapshot, type Command, type Room } from "./rules";
+import {
+  apply, boardKey, courses, create, RaceError, retired, ROOM_TTL, snapshot, startGrid, verifyGrid,
+  type Command, type GridAttempt, type Room,
+} from "./rules";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ttl = sql`${ROOM_TTL} * interval '1 millisecond'`;
@@ -10,6 +13,65 @@ const randomCode = () => Array.from({ length: 8 }, () => alphabet[randomInt(alph
 // Reserved database key outside the room-code alphabet. The public grid moves
 // to its permanent code in the same atomic update that starts the countdown.
 const queue = "_queue";
+
+// Both game modes publish only from an accepted room update, in the same statement.
+function publish(key: string, id: string, name: string, ms: number) {
+  return sql`, posted AS (
+    INSERT INTO ticker_race_times (course, driver, name, ms)
+    SELECT ${key}, ${id}, ${name}, ${ms} FROM changed
+    ON CONFLICT (course, driver) DO UPDATE
+    SET name = excluded.name, ms = excluded.ms, posted_at = now()
+    WHERE excluded.ms < ticker_race_times.ms
+  )`;
+}
+
+export async function openGrid(course: string, difficulty: string, id: string, cmd: Command) {
+  const attempt = startGrid(course, difficulty, id, cmd, Date.now());
+  // A Grid ticket can never be joined, synced or mistaken for the matchmaking queue.
+  const code = "_" + randomCode().slice(1);
+  const result = await db.execute(sql`
+    WITH cleanup AS (DELETE FROM ticker_race_rooms WHERE created_at < now() - ${ttl})
+    INSERT INTO ticker_race_rooms (code, creator, state)
+    SELECT ${code}, ${id}, ${JSON.stringify(attempt)}::jsonb
+    WHERE NOT EXISTS (SELECT FROM ticker_race_rooms
+      WHERE creator = ${id} AND created_at > now() - interval '1 second')
+    RETURNING code`);
+  if (!result.rows.length) throw new RaceError("Wait a second before restarting.", 429);
+  return { code };
+}
+
+export async function finishGrid(code: string, id: string, inputs: string) {
+  if (typeof code !== "string" || !/^_[A-HJ-NP-Z2-9]{7}$/.test(code) || typeof inputs !== "string")
+    throw new RaceError("Invalid grid finish.");
+  const target = sql`code = ${code} AND creator = ${id} AND created_at > now() - ${ttl}`;
+  const read = async () => {
+    const { rows } = await db.execute(sql`SELECT state FROM ticker_race_rooms WHERE ${target}`);
+    if (!rows.length) throw new RaceError("Grid entry expired. Start a new race.", 410);
+    return rows[0].state as GridAttempt & { digest?: string; ms?: number };
+  };
+  let attempt = await read();
+  const { course, difficulty, name } = attempt;
+  const key = boardKey(course, difficulty);
+  const digest = createHash("sha256").update(inputs).digest("hex");
+  if (!attempt.ms) {
+    const ms = verifyGrid(attempt, inputs, Date.now());
+    const result = await db.execute(sql`
+      WITH changed AS (
+        UPDATE ticker_race_rooms SET revision = revision + 1,
+          state = state || ${JSON.stringify({ ms, digest })}::jsonb
+        WHERE ${target} AND revision = 0 RETURNING code
+      )${publish(key, id, name, ms)} SELECT code FROM changed`);
+    // A lost response or concurrent retry must return the same verified finish.
+    attempt = result.rows.length ? { ...attempt, digest, ms } : await read();
+  }
+  if (attempt.digest !== digest) throw new RaceError("This race has already finished.", 409);
+  const { rows } = await db.execute(sql`
+    SELECT mine.ms AS "bestMs", (1 + (SELECT count(*) FROM ticker_race_times AS rival
+      WHERE rival.course = mine.course AND rival.ms < mine.ms))::int AS place
+    FROM ticker_race_times AS mine WHERE mine.course = ${key} AND mine.driver = ${id}`);
+  if (!rows.length) throw new RaceError("Rank unavailable. Try again.", 503);
+  return { course, difficulty, ms: attempt.ms, bestMs: rows[0].bestMs, place: rows[0].place };
+}
 
 export async function openRace(course: string, id: string, cmd: Command) {
   const room = create(course, id, cmd, Date.now());
@@ -77,14 +139,7 @@ export async function updateRace(code: string, id: string, cmd: Command) {
     const guard = perDriver
       ? sql`state->'drivers'->${slot}::int = ${old}::jsonb`
       : sql`revision = ${rows[0].revision}`;
-    // Publish exactly the finishing transition, in the same statement as its room update.
-    const score = finished ? sql`, posted AS (
-      INSERT INTO ticker_race_times (course, driver, name, ms)
-      SELECT ${room.course}, ${id}, ${finished.name}, ${finished.ms} FROM changed
-      ON CONFLICT (course, driver) DO UPDATE
-      SET name = excluded.name, ms = excluded.ms, posted_at = now()
-      WHERE excluded.ms < ticker_race_times.ms
-    )` : sql``;
+    const score = finished?.ms ? publish(room.course, id, finished.name, finished.ms) : sql``;
     const changed = await db.execute(sql`
       WITH changed AS (
         UPDATE ticker_race_rooms SET state = ${update}, revision = revision + 1
@@ -95,15 +150,15 @@ export async function updateRace(code: string, id: string, cmd: Command) {
   throw new RaceError("Syncing the room again…", 503);
 }
 
-export async function leaderboard(course: string, id: string) {
-  if (!courses.includes(course)) throw new RaceError("Choose a valid track.");
+export async function leaderboard(course: string, id: string, difficulty: string | null = null) {
+  const key = boardKey(course, difficulty);
   const { rows } = await db.execute(sql`
     WITH ranked AS (
       SELECT name, ms, left(driver, 5) AS tag, driver = ${id} AS you,
         rank() OVER (ORDER BY ms)::int AS place,
         row_number() OVER (ORDER BY ms, posted_at, driver) AS position
-      FROM ticker_race_times WHERE course = ${course}
+      FROM ticker_race_times WHERE course = ${key}
     )
     SELECT name, ms, tag, you, place FROM ranked WHERE position <= 20 OR you ORDER BY position`);
-  return { course, rows };
+  return { course, ...(difficulty && { difficulty }), rows };
 }

@@ -1,4 +1,5 @@
 import { HZ, buildTrack, drive, finishTime, newCar, tracks } from "../../public/race/engine.js";
+import { replayGrid } from "../../public/race/grid.js";
 
 const roads = tracks.map((_, i) => buildTrack(i));
 export const MAX_RACE = 300_000;
@@ -41,6 +42,41 @@ export function driver(id: string, cmd: Command, now: number, others: Driver[] =
   const paint = [0, 1, 2, 3].find((i) => i === cmd.paint && !others.some((p) => p.paint === i))
     ?? [0, 1, 2, 3].find((i) => !others.some((p) => p.paint === i)) ?? 0;
   return { id, name: cmd.name, paint, seen: now, car: newCar(), ticks: 0, ms: null, left: false };
+}
+
+export type GridAttempt = {
+  course: string;
+  difficulty: string;
+  name: string;
+  paint: number;
+  start: number;
+};
+
+// The original, unqualified course keys remain the non-contact Online boards.
+export function boardKey(course: string, difficulty: string | null) {
+  if (!courses.includes(course)) throw new RaceError("Choose a valid track.");
+  if (difficulty === null) return course;
+  if (!["easy", "medium", "hard"].includes(difficulty)) throw new RaceError("Choose a valid difficulty.");
+  return course + ":" + difficulty[0].toUpperCase();
+}
+
+export function startGrid(course: string, difficulty: string, id: string, cmd: Command, now: number): GridAttempt {
+  if (!difficulty) throw new RaceError("Choose a valid difficulty.");
+  boardKey(course, difficulty);
+  const { name, paint } = driver(id, cmd, now);
+  return { course, difficulty, name, paint, start: now };
+}
+
+export function verifyGrid(attempt: GridAttempt, inputs: string, now: number) {
+  if (typeof inputs !== "string" || inputs.length > HZ * MAX_RACE / 1000)
+    throw new RaceError("Invalid grid inputs.");
+  if (inputs.length > Math.ceil((now - attempt.start + 350) * HZ / 1000))
+    throw new RaceError("Wait for the race clock.", 425);
+  const road = roads[courses.indexOf(attempt.course)];
+  const ms = replayGrid(road, attempt.paint, attempt.difficulty, inputs);
+  if (ms === null || ms < 40_000 || ms > MAX_RACE)
+    throw new RaceError("Could not verify this finish.");
+  return ms;
 }
 
 export function create(course: string, id: string, cmd: Command, now: number): Room {
