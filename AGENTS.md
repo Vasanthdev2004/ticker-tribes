@@ -94,3 +94,4 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `apps/web/` Cups pages, wallet check-ins and result proof | codex | implemented |
 | `apps/web/` Race the Weekend 3D and site links | codex | implemented |
 | `apps/web/` live races and global time leaderboard | codex | implemented |
+| `apps/web/` public race matchmaking | codex | implemented |

@@ -52,6 +52,7 @@ it("keeps the game off the homepage bundle and makes it playable from both the h
   const home = homePage2({ ...data, drops: [], topSoldier: null }).value;
   expect(home).toContain('href="/race"');
   expect(home).toContain("Play 3D race");
+  expect(home).toContain('href="/race?match=1">Find a race');
   expect(home).not.toContain("/race/game.js");
   expect(home).not.toContain("/race/game.css");
   expect(warRoomPage({ ...data, wars: null }, html``).value).toContain('href="/race">Race the Weekend');

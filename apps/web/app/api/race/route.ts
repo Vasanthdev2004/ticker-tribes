@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     if (text.length > 4096) throw new RaceError("Race update too large.");
     let cmd;
     try { cmd = JSON.parse(text); } catch { throw new RaceError("Invalid race update."); }
-    if (!["create", "ranked", "join", "leave", "start", "sync"].includes(cmd?.action))
+    if (!["find", "create", "ranked", "join", "leave", "start", "sync"].includes(cmd?.action))
       throw new RaceError("Unknown race action.");
     const oldKey = req.cookies.get(cookie)?.value;
     const key = oldKey && /^[0-9a-f]{48}$/.test(oldKey) ? oldKey : randomBytes(24).toString("hex");

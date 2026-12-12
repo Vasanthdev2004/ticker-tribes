@@ -4,6 +4,10 @@ const roads = tracks.map((_, i) => buildTrack(i));
 export const MAX_RACE = 300_000;
 export const ROOM_TTL = 15 * 60_000;
 const LOST = 25_000;
+// A public grid waits long enough to see at least one more heartbeat from
+// the first driver. Private lobbies retain their longer reconnect window.
+const SEARCH_LOST = 6000;
+const FILL_WINDOW = 7000;
 export const courses = tracks.map((t) => t.stock);
 
 export class RaceError extends Error {
@@ -22,7 +26,12 @@ export type Driver = {
   ms: number | null;
   left: boolean;
 };
-export type Room = { course: string; start: number; drivers: Driver[] };
+export type Room = {
+  course: string;
+  start: number;
+  drivers: Driver[];
+  match?: { code: string; closes: number };
+};
 export type Command = { action: string; name?: string; paint?: number; from?: number; inputs?: string };
 
 export function driver(id: string, cmd: Command, now: number, others: Driver[] = []): Driver {
@@ -39,12 +48,43 @@ export function create(course: string, id: string, cmd: Command, now: number): R
 }
 
 export function retired(p: Driver, room: Room, now: number) {
-  return !p.ms && (p.left || now - p.seen > LOST || (room.start > 0 && now - room.start > MAX_RACE + 3000));
+  const timeout = room.match && !room.start ? SEARCH_LOST : LOST;
+  return !p.ms && (p.left || now - p.seen > timeout || (room.start > 0 && now - room.start > MAX_RACE + 3000));
+}
+
+/** No host or invitation is needed. Only a public search can add a driver. */
+function matchmake(room: Room, id: string, cmd: Command, now: number) {
+  const match = room.match!;
+  if (!["find", "sync", "leave"].includes(cmd.action))
+    throw new RaceError("Public races start automatically.", 403);
+  room.drivers = room.drivers.filter((p) => !retired(p, room, now));
+  if (room.drivers.length < 2) match.closes = 0;
+  const me = room.drivers.find((p) => p.id === id);
+  if (cmd.action === "leave") {
+    room.drivers = room.drivers.filter((p) => p !== me);
+  } else if (me) {
+    me.seen = now;
+  } else if (cmd.action === "find") {
+    room.drivers.push(driver(id, cmd, now, room.drivers));
+  } else {
+    throw new RaceError("Search expired. Find a new race.", 410);
+  }
+  if (room.drivers.length < 2) match.closes = 0;
+  else if (!match.closes) match.closes = now + FILL_WINDOW;
+  if (room.drivers.length === 4 || (match.closes && now >= match.closes)) {
+    room.start = now + 6000;
+    match.closes = 0;
+  }
 }
 
 /** Mutates only the deserialized room snapshot. The store commits it with a revision check. */
 export function apply(room: Room, id: string, cmd: Command, now: number) {
   const { action } = cmd;
+  if (room.match && !room.start) {
+    matchmake(room, id, cmd, now);
+    return;
+  }
+  if (action === "find") throw new RaceError("Find a new race.", 409);
   if (!room.start) room.drivers = room.drivers.filter((p) => !retired(p, room, now));
   let me = room.drivers.find((p) => p.id === id);
   if (!me && action === "join") {
@@ -90,6 +130,7 @@ export function apply(room: Room, id: string, cmd: Command, now: number) {
 export function snapshot(room: Room, code: string, id: string, now: number) {
   return {
     code, course: room.course, start: room.start, now,
+    ...(room.match && { public: true, closes: room.match.closes }),
     drivers: room.drivers.map((p) => ({
       name: p.name, tag: p.id.slice(0, 5), you: id === p.id, paint: p.paint,
       ticks: p.ticks, ms: p.ms, out: retired(p, room, now),
