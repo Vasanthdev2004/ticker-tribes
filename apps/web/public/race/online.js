@@ -12,6 +12,7 @@ async function request(data, course) {
     method: course ? "GET" : "POST",
     headers: { "Content-Type": "application/json" },
     body: course ? undefined : JSON.stringify(data),
+    keepalive: data?.action === "leave",
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
@@ -30,17 +31,21 @@ export function createOnline(ui) {
 
   function reset() {
     generation++;
-    if (session) clearTimeout(session.timer);
+    if (session) {
+      clearTimeout(session.timer);
+      clearInterval(session.clock);
+    }
     session = null;
     quitBy = 0;
     gap.hidden = true;
     pause.innerHTML = pauseIcon;
     pause.setAttribute("aria-label", "Pause");
     sheet.classList.remove("net-panel");
-    if (location.search.includes("room=") || location.search.includes("board=")) {
+    if (/[?&](room|board|match)=/.test(location.search)) {
       const url = new URL(location.href);
       url.searchParams.delete("room");
       url.searchParams.delete("board");
+      url.searchParams.delete("match");
       history.replaceState(null, "", url);
     }
   }
@@ -75,9 +80,14 @@ export function createOnline(ui) {
     panel(course + "c / " + track(course).name, "Race online", `
       <label class="micro" for="driver">Public driver name</label>
       <input id="driver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p>Race up to three friends or set a ranked solo time. Your best finish appears on the global board for each track. Your driver ID stays in this browser.</p>
+      <button class="quick-match" id="find">
+        <svg viewBox="0 0 32 24" aria-hidden="true" fill="currentColor"><path d="M4 2h8l-2 6H2zm16 0h8l-2 6h-8zM10 8h8l-2 6H8zm16 0h6l-2 6h-6zM2 14h6l-2 6H0zm14 0h8l-2 6h-8z"/></svg>
+        <span>Find a race<small>Public · 2–4 drivers · Random track</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <p>Race other players worldwide. Your best time on each track goes on the global leaderboard.</p>
       <div class="actions">
-        <button id="host" class="primary">Create room</button>
+        <button id="host" class="secondary">Private room</button>
         <button id="solo" class="secondary">Ranked solo</button>
       </div>
       <div class="net-tabs">
@@ -91,6 +101,7 @@ export function createOnline(ui) {
       status("You’re invited. Choose a name and join the room.");
       $("join").focus();
     }
+    $("find").onclick = () => enter("find", course);
     $("host").onclick = () => enter("create", course);
     $("join").onclick = () => enter("join", course);
     $("solo").onclick = () => enter("ranked", course);
@@ -110,17 +121,23 @@ export function createOnline(ui) {
     const sent = performance.now();
     const buttons = sheet.querySelectorAll("button:not(#netBack)");
     buttons.forEach((b) => b.disabled = true);
-    status("Connecting…");
+    status(action === "find" ? "Finding a public grid…" : "Connecting…");
     try {
       const room = await request({ action, course, name: driver, code, paint: ui.paint() });
-      if (generation !== token) return;
+      if (generation !== token) {
+        if (room.public && !room.start) request({ action: "leave", code: room.code }).catch(() => {});
+        return;
+      }
       if (mine(room)?.ticks) return status("This driver is already in a race.");
       ui.save("driver", driver);
       session = {
         room, active: false, busy: false, done: false, results: false, rivals: [],
         log: "", latency: Infinity, lastOk: performance.now(),
       };
-      if (!room.start) lobby(room);
+      if (!room.start) {
+        if (room.public) search(session);
+        else lobby(room);
+      }
       accept(session, room, sent);
       schedule(session);
     } catch (error) {
@@ -128,6 +145,41 @@ export function createOnline(ui) {
     } finally {
       buttons.forEach((b) => b.disabled = false);
     }
+  }
+
+  function search(s) {
+    panel("Public race / " + s.room.course + "c", track(s.room.course).name, `
+      <div class="match-rail">
+        <span class="micro acid" id="matchLabel" role="status">Searching</span>
+        <b id="matchTime" class="mono"></b>
+      </div>
+      <div id="roster"></div>
+      <p id="matchHint"></p>
+      <button id="cancelMatch" class="net-small">Cancel search</button>`);
+    $("cancelMatch").onclick = () => { exit(); menu(); };
+    const since = performance.now();
+    s.updateClock = () => {
+      const elapsed = Math.floor((performance.now() - since) / 1000);
+      const left = Math.ceil((s.room.closes - performance.now() - s.offset) / 1000);
+      $("matchTime").textContent = s.room.closes
+        ? left > 0 ? "Grid locks in " + left + "s" : "Locking grid…"
+        : pad(Math.floor(elapsed / 60)) + ":" + pad(elapsed % 60);
+    };
+    s.clock = setInterval(s.updateClock, 250);
+  }
+
+  function matchRoster(s) {
+    const drivers = s.room.drivers;
+    const count = drivers.length;
+    const label = (count > 1 ? "Match found" : "Searching") + " · " + count + "/4";
+    if ($("matchLabel").textContent !== label) $("matchLabel").textContent = label;
+    $("roster").innerHTML = drivers.map((p) => line(p, "Ready")).join("") +
+      '<div class="net-line vacancy"><i></i><span>Open slot</span></div>'.repeat(4 - count);
+    $("matchHint").textContent = count > 1
+      ? "Waiting briefly for more drivers. The countdown starts automatically."
+      : "Waiting for a second driver. Keep this screen open to stay in the queue.";
+    s.updateClock();
+    status("");
   }
 
   function lobby(room) {
@@ -200,6 +252,7 @@ export function createOnline(ui) {
     s.room = room;
     s.lastOk = now;
     if (!room.start) {
+      if (room.public) return matchRoster(s);
       $("roster").innerHTML = room.drivers.map((p, i) => line(p, i ? "Ready" : "Host")).join("");
       const launch = $("launch");
       launch.disabled = !room.drivers[0].you || !others.length;
@@ -208,6 +261,7 @@ export function createOnline(ui) {
       return;
     }
     if (!s.active) {
+      clearInterval(s.clock);
       s.active = true;
       s.rivals = others.map((p) => ({ x: 0, z: 0, speed: 0, ghost: true, paint: p.paint }));
       sheet.classList.remove("net-panel");
@@ -320,6 +374,10 @@ export function createOnline(ui) {
       const query = new URLSearchParams(location.search);
       if (query.has("room")) menu(ui.course(), query.get("room").toUpperCase().slice(0, 8));
       else if (query.has("board")) board();
+      else if (query.has("match")) menu();
+      window.addEventListener("pagehide", () => {
+        if (session?.room.public && !session.active) exit();
+      });
     },
     get active() { return !!session?.active; },
     get rivals() { return session.rivals; },
@@ -347,7 +405,12 @@ export function createOnline(ui) {
         <div class="actions"><button class="primary" id="finishBoard">Leaderboard</button>
         <button class="secondary" id="again">Race again</button></div>`);
       $("finishBoard").onclick = () => board(s.room.course);
-      $("again").onclick = () => { exit(); menu(s.room.course); };
+      if (s.room.public) $("again").textContent = "Find next race";
+      $("again").onclick = () => {
+        exit();
+        menu(s.room.course);
+        if (s.room.public) $("find").click();
+      };
       standings(s);
     },
   };

@@ -4,7 +4,11 @@ Select a track in the garage at `/race`. The regular Start race button keeps gri
 
 ## Playing online
 
-Choose Multiplayer and enter a public name. Create a room and share its invite link or eight-character code. The host starts when two to four drivers are in the lobby. Each player needs a separate browser profile or device. Ranked solo starts immediately with the same rules and no opponents.
+Choose Multiplayer and enter a public name. Each player needs a separate browser profile or device.
+
+- **[Find a race](https://ticker-tribes.vercel.app/race?match=1)** puts everyone in a shared public queue across the three tracks. The server picks a random course for each new group. When the second driver joins, the grid stays open for seven seconds or until four drivers have joined. The countdown starts automatically. If only one driver remains, the search continues. Keep the page open or use Cancel search to leave. There are no bots filling public slots.
+- **Private room** uses the track you chose in the garage. Share the invite link or eight-character code. The host starts when two to four drivers are in the lobby.
+- **Ranked solo** starts immediately on the selected track with the same rules and no opponents.
 
 Live races are non-contact. Steering, braking, boost, barriers and candles all affect your run. The room clock continues when a tab loses focus. Use the exit button twice to leave. A connection gap over 25 seconds ends an unfinished run. A race lasts up to five minutes. The lobby passes to the next driver when its host leaves.
 
@@ -13,6 +17,8 @@ Open `/race?board=1&army=NVDA` for the global top 20 and your personal place. TS
 ## Running the service
 
 Apply [race.sql](../apps/web/lib/db/race.sql) to the web app's Postgres database and configure the same server-side `DATABASE_URL` used by Drops. No extra service or contract is needed. The SQL only adds race tables and indexes. Rooms expire after 15 minutes. A new room creation cleans up expired rows. Times persist independently.
+
+While searching, clients send regular check-ins. The server releases a waiting slot after six seconds without a check-in. The reserved `_queue` row in `ticker_race_rooms` holds the open grid. A revision check protects simultaneous arrivals and cancellations. Starting the race moves the row to its permanent room code, freeing the queue for the next group. Invite joins and host start requests cannot change a public grid.
 
 `/api/race` receives incremental batches of input masks. The server simulates the same fixed 120 Hz physics as the browser using [engine.js](../apps/web/public/race/engine.js), checks elapsed server time, ignores duplicate ticks and calculates the crossing time. It never accepts a client-supplied finishing time or position. The database commits a driver's last update and any faster time in one statement. Rival cars use smoothed estimates between server updates. Finishing order uses server times.
 

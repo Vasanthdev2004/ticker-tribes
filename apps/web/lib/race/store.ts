@@ -2,14 +2,18 @@ import { randomInt } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { apply, courses, create, RaceError, ROOM_TTL, snapshot, type Command, type Room } from "./rules";
+import { apply, courses, create, RaceError, retired, ROOM_TTL, snapshot, type Command, type Room } from "./rules";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ttl = sql`${ROOM_TTL} * interval '1 millisecond'`;
+const randomCode = () => Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join("");
+// Reserved database key outside the room-code alphabet. The public grid moves
+// to its permanent code in the same atomic update that starts the countdown.
+const queue = "_queue";
 
 export async function openRace(course: string, id: string, cmd: Command) {
   const room = create(course, id, cmd, Date.now());
-  const code = Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  const code = randomCode();
   const result = await db.execute(sql`
     WITH cleanup AS (DELETE FROM ticker_race_rooms WHERE created_at < now() - ${ttl})
     INSERT INTO ticker_race_rooms (code, creator, state)
@@ -22,11 +26,41 @@ export async function openRace(course: string, id: string, cmd: Command) {
 }
 
 export async function updateRace(code: string, id: string, cmd: Command) {
-  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) throw new RaceError("Enter the eight-character room code.");
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const finding = cmd.action === "find";
+  if (!finding && !/^[A-HJ-NP-Z2-9]{8}$/.test(code)) throw new RaceError("Enter the eight-character room code.");
+  const target = finding
+    ? sql`code = ${queue}`
+    : sql`(code = ${code} OR (code = ${queue} AND state->'match'->>'code' = ${code}))
+          AND created_at > now() - ${ttl}`;
+  for (let attempt = 0; attempt < 8; attempt++) {
     const { rows } = await db.execute(sql`
-      SELECT state, revision FROM ticker_race_rooms
-      WHERE code = ${code} AND created_at > now() - ${ttl}`);
+      SELECT code, state, revision FROM ticker_race_rooms WHERE ${target}`);
+    if (finding || rows[0]?.code === queue) {
+      const now = Date.now();
+      let room = rows[0]?.state as Room | undefined;
+      if (!room || (finding && room.drivers.every((p) => retired(p, room!, now)))) {
+        room = { course: courses[randomInt(courses.length)], start: 0, drivers: [],
+          match: { code: randomCode(), closes: 0 } };
+      }
+      apply(room, id, cmd, now);
+      const assigned = room.match!.code;
+      const state = JSON.stringify(room);
+      // The primary key serializes simultaneous first arrivals. Revision and
+      // ticket checks keep a late heartbeat from modifying the next grid.
+      const write = rows.length
+        ? sql`UPDATE ticker_race_rooms SET state = ${state}::jsonb, created_at = now(),
+                code = ${room.start ? assigned : queue}, revision = revision + 1
+              WHERE code = ${queue} AND revision = ${rows[0].revision}
+                AND state->'match'->>'code' = ${(rows[0].state as Room).match!.code}
+              RETURNING code`
+        : sql`WITH cleanup AS (DELETE FROM ticker_race_rooms WHERE created_at < now() - ${ttl})
+              INSERT INTO ticker_race_rooms (code, creator, state)
+              VALUES (${queue}, ${queue}, ${state}::jsonb)
+              ON CONFLICT (code) DO NOTHING RETURNING code`;
+      const committed = await db.execute(write);
+      if (!committed.rows.length) continue;
+      return snapshot(room, assigned, id, Date.now());
+    }
     if (!rows.length) throw new RaceError("Room expired or not found.", 404);
     const room = rows[0].state as Room;
     const before = room.drivers.find((p) => p.id === id);

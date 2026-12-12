@@ -10,7 +10,7 @@ export function GET(req: Request) {
   const url = new URL(req.url);
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? url.origin).replace(/\/$/, "");
   const title = "Race the Weekend 3D · Ticker Tribes";
-  const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Race friends live or set a global time. No wallet needed.";
+  const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Find a public race, invite friends or set a global time. No wallet needed.";
   const embed = { origin, url: "/race", image: "/race/cover.jpg", button: "Race the Weekend" };
   return page(html`<html lang="en">
 <head>
