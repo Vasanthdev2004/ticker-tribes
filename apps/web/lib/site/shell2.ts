@@ -54,7 +54,7 @@ function nav(o: ShellOptions): Raw {
   <div class="v2-wrap v2-nav__in">
     <a class="v2-brand" href="/">${RING}<span>Ticker Tribes</span></a>
     <nav class="v2-nav__links" aria-label="Main">
-      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a><a href="/me" data-me hidden>My army</a>
+      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/drops">Drops</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a><a href="/me" data-me hidden>My army</a>
     </nav>
     <div class="v2-nav__end">
       <button class="v2-theme" type="button" data-theme-toggle aria-label="Switch between the light and dark theme">
@@ -82,7 +82,7 @@ export function footer2(o: { home: "" | "/"; full?: boolean }): Raw {
     <div class="v2-footer__cols">
       <div><h3>Armies</h3>${STOCK_TOKENS.slice(0, 5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
       <div><h3>More armies</h3>${STOCK_TOKENS.slice(5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
-      <div><h3>Game</h3><a href="/war">War Room</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="${h}#questions">Questions</a></div>
+      <div><h3>Game</h3><a href="/war">War Room</a><a href="/drops">Drops</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="${h}#questions">Questions</a></div>
       <div><h3>Open source</h3><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a><a href="/proof">Technical proof</a></div>
       <p class="v2-footer__legal">© 2026 Ticker Tribes. Not available to US persons. Not investment advice. Stock names, tickers and logos are trademarks of their owners.</p>
     </div>

@@ -9,6 +9,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const LINKS = [
   ["Armies", "/#armies"],
   ["War", "/war"],
+  ["Drops", "/drops"],
   ["Ranks", "/ranks"],
   ["Stats", "/stats"],
   ["Questions", "/#questions"],

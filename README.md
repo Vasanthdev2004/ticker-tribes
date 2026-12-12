@@ -19,6 +19,7 @@ Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
 - Joining: a wallet that already holds $1 or more of a stock enlists with one transaction. A visitor without it can buy $2 or more on the join page (exact USDC approval, swap through the stock's Aerodrome pool into their own wallet, then enlist). Buying needs a build with `NEXT_PUBLIC_ENABLE_BUY=1` and is not shown to requests from the United States; without the setting the app is holder-only.
 - A Weekend War matchup link (`/war/match?a=NVDA&b=TSLA`) puts two armies side by side for sharing.
 - [Stockholder Cups](docs/CUPS.md) let two communities compete around one Base stock, with signed check-ins and a replayable result.
+- [Drops](docs/DROPS.md): a host commits a release that opens only when holders of two different stocks each reach a target, counted at one fixed Base block (Aave V4 collateral can count). Holders sign one message; the proof is public, and the host's own page ([`examples/drop-host`](examples/drop-host)) re-checks it before serving anything. Live: https://ticker-tribes.vercel.app/drops
 
 ## Layout
 

@@ -8,6 +8,7 @@ import { RANKS, STOCK_TOKENS } from "@ticker-tribes/shared";
 
 import { stockLogo } from "../stock-logos";
 
+import type { DropSummary } from "./drops-summary";
 import { COMPANY, type Army, type CurrentWar, type ScorePoint, nextWarWindow, pct, rankArmies, short, signed, usd, utc } from "./data";
 import { html, raw, type Raw } from "./html";
 import { insignia } from "./kit";
@@ -20,6 +21,8 @@ export interface Home2Data {
   timeline: ScorePoint[] | null;
   /** The first soldier on the ranks board, whose Shareholder Card the page shows; none before anyone enlists. */
   topSoldier: string | null;
+  /** The configured Drops with their accepted check-ins (lib/site/drops-summary.ts). */
+  drops: DropSummary[];
 }
 
 const TITLE = "Ticker Tribes: army leaderboards for tokenized stocks on Base";
@@ -223,6 +226,53 @@ function features(d: Home2Data): Raw {
 </section>`;
 }
 
+/** One Drop as a window: both groups against their targets, and what is still needed. Counts are stored check-ins. */
+function dropWindow(x: DropSummary): Raw {
+  const lanes = (["a", "b"] as const).map((k) => x.lanes[k]);
+  const known = lanes.every((l) => l.count !== null);
+  const short = lanes.filter((l) => l.count !== null && l.count < l.target).map((l) => `${l.target - l.count!} more ${l.name.replace(/ holders$/, "")} ${l.target - l.count! === 1 ? "holder" : "holders"}`);
+  const status = !known ? "Counts unavailable" : x.cleared ? "Unlocked" : `Locked · needs ${short.join(" and ")}`;
+  return html`<a class="v2-drop" href="${x.path}">
+  <span class="v2-drop__top"><b>${x.title}</b><em${x.cleared ? raw(' class="is-open"') : ""}>${status}</em></span>
+  <span class="v2-drop__release">${x.hosts.map((h) => html`<span><small>${h.name} commits</small>${h.release}</span>`)}</span>
+  ${lanes.map((l) => {
+    const n = l.count ?? 0;
+    return html`<span class="v2-drop__lane"><span class="v2-drop__name">${l.name}</span><span class="v2-drop__bar" aria-hidden="true"><i style="--p: ${Math.min(1, n / l.target)}"></i></span><span class="v2-drop__n">${l.count === null ? "—" : `${n} of ${l.target}`}</span></span>`;
+  })}
+  <span class="v2-drop__foot">Holdings counted at Base block #${x.snapshotBlock}${x.countsAave ? ", Aave collateral included" : ""} <span class="v2-drop__go">Open the Drop ${ARROW}</span></span>
+</a>`;
+}
+
+function drops(d: Home2Data): Raw {
+  const live = d.drops[0];
+  return html`<section class="v2-section" id="drops" aria-labelledby="drops-h">
+  <div class="v2-wrap">
+    <div class="v2-head v2-head--centre">
+      <h2 id="drops-h">Drops: two stocks unlock one release.</h2>
+      <p class="v2-lead">A host commits a release. It opens only when holders of two different stocks each reach their target, counted at one fixed Base block.</p>
+    </div>
+    <div class="v2-bento">
+      <article class="v2-cell v2-cell--wide">
+        <div class="v2-tile v2-tile--pad">
+          ${live ? dropWindow(live) : html`<p class="v2-drop__none">No Drop is open right now.</p>`}
+        </div>
+        <p class="v2-cap"><b>Both groups, or nothing.</b> One group overflowing does not open it. ${live ? html`<a href="${live.path}">Check in</a> · ` : ""}<a href="/drops">All Drops</a></p>
+      </article>
+      <article class="v2-cell">
+        <div class="v2-tile v2-tile--pad">
+          <ol class="v2-steps">
+            <li><b>Commit</b><span>The host publishes the release and the rules: two stocks, two targets, one snapshot block.</span></li>
+            <li><b>Check in</b><span>Holders sign one message. No transaction and no fee; wallet balance or Aave collateral counts.</span></li>
+            <li><b>Unlock</b><span>Anyone can replay the public proof. The host's own page checks it again before it serves anything.</span></li>
+          </ol>
+        </div>
+        <p class="v2-cap"><b>Proof, not trust.</b> Every check-in is public. <a href="/proof#drops">How it is checked</a></p>
+      </article>
+    </div>
+  </div>
+</section>`;
+}
+
 const QUESTIONS: [string, string][] = [
   ["Does Ticker Tribes hold my stock?", "No. The registry holds no funds and only reads balances. The stock stays in your wallet."],
   ["Who can join an army?", "Anyone who can hold these stocks. Coinbase tokenized stocks are not sold to US persons."],
@@ -249,6 +299,7 @@ export function homePage2(d: Home2Data): Raw {
   const main = html`<main id="top">
 ${hero(d)}
 ${tape()}
+${drops(d)}
 ${statement()}
 ${orbit()}
 ${armies(d)}
