@@ -92,3 +92,4 @@ The bot and share texts link to these, so `apps/web` needs them:
 | Weekend War scoring (`apps/indexer/src/clock.ts`, `docs/WEEKEND_WAR.md`) | claude | done, e2e passing |
 | Telegram bot (`apps/bot/`) | claude | done, needs a BotFather token |
 | `apps/web/` Cups pages, wallet check-ins and result proof | codex | implemented |
+| `apps/web/` Race the Weekend 3D and site links | codex | implemented |

@@ -92,6 +92,7 @@ export function armyPage(d: ArmyData): Raw {
     lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your wallet to enlist.`,
     actions: html`<a class="btn btn--primary" href="/account?army=${t.ticker}${d.referrer ? `&ref=${d.referrer}` : ""}">Join ${t.ticker} Army${arrow()}</a>
         <a class="btn btn--secondary" href="/war/match?a=${t.ticker}&amp;b=${t.ticker === "NVDA" ? "TSLA" : "NVDA"}${d.referrer ? `&amp;ref=${d.referrer}` : ""}">Challenge a rival</a>
+        ${["NVDA", "TSLA", "SNDK"].includes(t.ticker) ? html`<a class="btn btn--secondary" href="/race?army=${t.ticker}">Race ${t.ticker}</a>` : ""}
         <a class="btn btn--secondary tt-btn-glass" href="${SCAN}/token/${t.address}">See ${t.symbol} on Basescan</a>`,
     side: html`<div class="tt-armyseal">${stockMark(t.ticker, "xl")}<span class="tt-armyseal__tick">${t.ticker}</span>${measured ? html`<span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span>` : ""}</div>`,
     stats: [

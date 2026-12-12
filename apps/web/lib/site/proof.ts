@@ -27,7 +27,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
     embedButton: "Open the War Room",
   };
   const s = d.stats;
-  const row = (k: string, v: Raw | string | number) => html`<tr><td>${k}</td><td class="num">${v}</td></tr>`;
+  const row = (k: Raw | string, v: Raw | string | number) => html`<tr><td>${k}</td><td class="num">${v}</td></tr>`;
   const ext = (href: string, text: string) => html`<a class="link mono" href="${href}">${text}</a>`;
   const main = html`<main id="top" class="app-main has-hero">
   ${pageHero({
@@ -69,6 +69,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
         ${row("Rules", ext(`${REPO}/blob/main/docs/WEEKEND_WAR.md`, "docs/WEEKEND_WAR.md"))}
         ${row("Scoring API", ext(`${INDEXER}/wars/current`, "/wars/current"))}
         ${row("All wars", ext(`${INDEXER}/wars`, "/wars"))}
+        ${row(html`<a href="/race">Race the Weekend</a>`, ext(`${INDEXER}/wars/1796418000/timeline`, "Dec 4–6 course data"))}
         ${row("Armies and holders", ext(`${INDEXER}/armies`, "/armies"))}
         ${d.war.war ? row(`Latest war, ${d.war.war.label}`, html`${d.war.war.status} · last scored ${utc(d.war.war.scoredAt)}`) : ""}
       </tbody></table>`,
@@ -95,7 +96,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
     )}
     ${panel(
       "New work and reused code",
-      html`<p class="tt-panel__text">Written this season: the TribeRegistry contract and its tests, the indexer's snapshot, streak, recruit and Weekend War scoring, the site, the Shareholder Card, the matchup page, Stockholder Cups, Drops and the Drop host verifier, and the Telegram bot (code only; not hosted). Reused from the same team's earlier work, each import in its own labelled commit: sign-in, card and badge foundations from WhoCasted, and indexer scaffolding from giwa-launchpad. Company marks come from open logo sets (CC0) and are trademarks of their owners.</p>
+      html`<p class="tt-panel__text">Written this season: the TribeRegistry contract and its tests, the indexer's snapshot, streak, recruit and Weekend War scoring, the site, the Shareholder Card, the matchup page, Stockholder Cups, Race the Weekend, Drops and the Drop host verifier, and the Telegram bot (code only; not hosted). Reused from the same team's earlier work, each import in its own labelled commit: sign-in, card and badge foundations from WhoCasted, and indexer scaffolding from giwa-launchpad. Company marks come from open logo sets (CC0) and are trademarks of their owners.</p>
       <table class="app-table"><tbody>
         ${row("Repository", ext(REPO, "Vasanthdev2004/ticker-tribes"))}
         ${row("Reuse list", ext(`${REPO}#what-is-reused`, "README, What is reused"))}

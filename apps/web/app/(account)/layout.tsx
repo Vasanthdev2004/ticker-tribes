@@ -63,6 +63,7 @@ export default function RootLayout({
                 <span className="flex flex-wrap gap-4">
                   <a className="text-white hover:underline" href="/">Home</a>
                   <a className="text-white hover:underline" href="/war">War Room</a>
+                  <a className="text-white hover:underline" href="/race">Race the Weekend</a>
                   {process.env.TICKER_CUPS ? <a className="text-white hover:underline" href="/cups">Cups</a> : null}
                   {process.env.TICKER_DROPS ? <a className="text-white hover:underline" href="/drops">Drops</a> : null}
                   <a className="text-white hover:underline" href="/ranks">Ranks</a>

@@ -10,7 +10,7 @@ Built for Base **Stocks Maxxing Season**, track **Meme and Community Economies**
 
 ## Status
 
-Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
+Live on Base mainnet since Nov 24, 2026 (updated Dec 12, 2026).
 
 - App: https://ticker-tribes.vercel.app · technical proof page: https://ticker-tribes.vercel.app/proof
 - `TribeRegistry`: [`0x3d692261f454e68ed9cff83e0066b7da48a9aabd`](https://basescan.org/address/0x3d692261f454e68ed9cff83e0066b7da48a9aabd), deployed at block 61617353 with ten armies ([deployments.base.json](deployments.base.json))
@@ -18,6 +18,7 @@ Live on Base mainnet since Nov 24, 2026 (updated Dec 11, 2026).
 - Weekend Wars scored so far: 2026-11-27 and 2026-12-04 ([rules](docs/WEEKEND_WAR.md))
 - Joining: a wallet that already holds $1 or more of a stock enlists with one transaction. A visitor without it can buy $2 or more on the join page (exact USDC approval, swap through the stock's Aerodrome pool into their own wallet, then enlist). Buying needs a build with `NEXT_PUBLIC_ENABLE_BUY=1` and is not shown to requests from the United States; without the setting the app is holder-only.
 - A Weekend War matchup link (`/war/match?a=NVDA&b=TSLA`) puts two armies side by side for sharing.
+- [Race the Weekend 3D](https://ticker-tribes.vercel.app/race) turns [52 hourly scores from the Dec 4–6 war](https://indexer-production-96a5f2b0.up.railway.app/wars/1796418000/timeline) into NVDA, TSLA and SNDK tracks. We built the racer as a standalone game this season and integrated it here. Anyone can play without a wallet. Times and ghosts stay on the device unless you export them. Racing has no effect on army scores.
 - [Stockholder Cups](docs/CUPS.md) let two communities compete around one Base stock, with signed check-ins and a replayable result.
 - [Drops](docs/DROPS.md): a host commits a release that opens only when holders of two different stocks each reach a target, counted at one fixed Base block (Aave V4 collateral can count). Holders sign one message; the proof is public, and the host's own page ([`examples/drop-host`](examples/drop-host)) re-checks it before serving anything. Live: https://ticker-tribes.vercel.app/drops
 
