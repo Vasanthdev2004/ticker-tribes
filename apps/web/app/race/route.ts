@@ -1,6 +1,26 @@
 import { miniAppEmbed } from "../../lib/miniapp";
 import { html, page, raw } from "../../lib/site/html";
 import { MINIAPP_BOOT } from "../../lib/site/shell2";
+import { tracks } from "../../public/race/engine.js";
+
+// A Farcaster card should open the same board or handoff as the browser URL.
+// Only include recognized public fields. Never echo arbitrary query values.
+function sharePath(params: URLSearchParams) {
+  const relay = params.get("relay") ?? "";
+  const run = params.get("run") ?? "";
+  if (relay === "start") return "/race?relay=start";
+  if (/^[a-f0-9]{24}$/.test(relay)) {
+    return "/race?relay=" + relay + (/^[a-f0-9]{24}$/.test(run) ? "&run=" + run : "");
+  }
+  if (!params.has("board")) return "/race";
+  const army = params.get("army")?.toUpperCase();
+  const level = params.get("difficulty") ?? "";
+  const query = new URLSearchParams();
+  if (army && tracks.some(t => t.stock === army)) query.set("army", army);
+  query.set("board", "1");
+  if (["easy", "medium", "hard", "online"].includes(level)) query.set("difficulty", level);
+  return "/race?" + query;
+}
 
 // The garage owns the full viewport and all key events. Keep the site's mini app
 // handoff, but leave out the scrolling shell, live indexer and wallet scripts.
@@ -14,7 +34,8 @@ export function GET(req: Request) {
   const description = relay
     ? "One car. Two drivers. One lap. An NVDAc holder drives the opening leg on Palm Coast and a guest finishes without a wallet."
     : "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Find a public race, invite friends or set a global time. No wallet needed.";
-  const embed = { origin, url: "/race", image: "/race/cover.jpg", button: "Race the Weekend" };
+  const embed = { origin, url: sharePath(url.searchParams), image: "/race/cover.jpg",
+    button: relay ? "Pass the Wheel" : url.searchParams.has("board") ? "View leaderboard" : "Race the Weekend" };
   return page(html`<html lang="en" data-type="software" data-ground="sky" data-motion data-radius="soft" data-buttons="pill">
 <head>
   <meta charset="utf-8">

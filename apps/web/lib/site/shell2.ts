@@ -5,6 +5,7 @@
  * v2-pages.css, which gives those the new tokens and tiles.
  */
 import { footerColumns, LEGAL_LINE, navigation, type NavigationLink } from "./navigation";
+import { relayEnabled } from "../relay/config";
 
 import { html, raw, type Raw } from "./html";
 import { stockLogo } from "../stock-logos";
@@ -48,7 +49,7 @@ ${o.head ?? ""}
 }
 
 function nav(o: ShellOptions): Raw {
-  const { primary, more } = navigation(o.path ?? (o.current ? "/" + o.current : "/"), !process.env.VERCEL);
+  const { primary, more } = navigation(o.path ?? (o.current ? "/" + o.current : "/"), relayEnabled());
   const link = ({ label, href, current }: NavigationLink) =>
     html`<a href="${href}"${current ? raw(' aria-current="page"') : ""}>${label}</a>`;
   return html`<header class="v2-nav nav">

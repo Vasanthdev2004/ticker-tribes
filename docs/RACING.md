@@ -6,22 +6,26 @@ Select a circuit in the [garage](https://ticker-tribes.vercel.app/race) by its p
 
 Cross the line in a Grid race to submit your run automatically. The finish screen shows your place against the bots and your **Global** rank against players on the same track and difficulty. Select **Leaderboard** to see their best times. A slower run preserves your previous verified best. Your device best includes all difficulties, even when offline. If the finish request fails, use **Retry** before leaving the results. Races without a server entry, runs over five minutes and old local records stay on this device.
 
+Select a circuit and difficulty on the leaderboard, then choose **Copy link**. For example, [TSLA on Medium](https://ticker-tribes.vercel.app/race?army=TSLA&board=1&difficulty=medium) opens Red Canyon even if the visitor last raced Night Port. The address bar follows each selection. Online has a separate board.
+
 Use **Explore map** to preview the route, inspect the army scores and plan your approach to each gate. After a race, **Review lap** shows the lane, speed and outcome for each gate you reached.
 
 The car accelerates automatically. Steer with the arrow keys or A and D, brake with Down or S, and hold Space or W to boost. Touch controls appear on phones. The three marks beside Rally track green candles. Collect three for a Maxxing surge. A red candle resets the chain.
 
-## Pass the Wheel on a local server
+## Pass the Wheel
 
-Use **Pass the Wheel** above the headline on the local homepage, or open `/race?relay=start`. The pilot runs on Palm Coast. Other modes and the solo leaderboard stay separate.
+Use **Pass the Wheel** on the homepage, or open [the NVDAc relay](https://ticker-tribes.vercel.app/race?relay=start). The pilot runs on Palm Coast. Other modes and the solo leaderboard stay separate.
 
-1. Open the same trusted site address on both devices. A link made on `localhost` only works on the captain's computer. For a phone, start the captain's drive at a shared address reachable from both devices, with a secure context if the wallet requires it. The signature and invitation are bound to that origin.
+1. Start on the public site and share its original link. The signature and invitation are bound to that origin. A link created on a local server or a preview domain cannot be moved to production.
 2. Drive to the first simulation tick at or beyond 2,376 m. The opening leg stays in this tab until publication. Choose a public name and sign a message to publish the replay, wallet, balance and proof. The server checks at least $1 of NVDAc at the same finalized Base block before and after signing. Requests expire after ten minutes. A failed check leaves the drive available to retry.
 3. Copy the invitation. Each guest can watch the approach, inspect the proof and choose a public name without a wallet. Hold a steering direction through the countdown. The centre candle at 2,592 m can complete a three-candle streak. The hour 42 change on the chart is in army points.
 4. At 3,672 m, share the result link. **Beat this split** starts another attempt with the same car. **Replay lap** plays both legs at 4× speed. Only the two driving intervals count, with the regular finish-line correction. The fastest pair appears on `/army/NVDA` until the first Friday at 21:00 UTC after the handoff was published.
 
-The server replays inputs at 120 Hz. It stores tickets, immutable handoffs and individual finishes in the web app's ignored `.relay-data` directory, or `RELAY_DATA_DIR` if configured. Keep the same folder on a persistent local filesystem that supports hard links. Exact retries share a single finish ID. Expiry removes board eligibility. It does not erase saved links or files. Bump `VERSION` in `public/race/relay-core.js` whenever the course or physics change. Old links then show a retirement message.
+Before deployment, apply [relay.sql](../apps/web/lib/db/relay.sql) once to the web app's Postgres database. The migration adds an independent table and indexes. With `DATABASE_URL` set, server instances share unsigned verification tickets, immutable invitations and finishes. A new ticket clears expired tickets. Exact retries share one finish ID. Expiry removes board eligibility but leaves replays available. Bump `VERSION` in `public/race/relay-core.js` whenever the course or physics change. Old links then show a retirement message.
 
-This pilot uses the Cup RPC configuration. It has no serverless storage backend, so the site hides relay links on Vercel. Proof covers the wallet holding and the server checks the recorded inputs. Neither proves that two distinct people drove. There are no rewards, recruits or Weekend War points. Ask players before sharing their names in a demo.
+Without a database, local servers use the ignored `.relay-data` directory or `RELAY_DATA_DIR` on a filesystem that supports hard links. Vercel hides relay entry points and refuses to store files without a database. To check the deployment, a GET to `/api/race/relay?id=000000000000000000000000` should return 404 for a missing invitation. A 503 indicates an unavailable service. To verify a complete public relay, publish a fresh drive with an eligible wallet, finish it on a second device, then open the replay and the [NVDA page](https://ticker-tribes.vercel.app/army/NVDA).
+
+The server replays inputs at 120 Hz and uses the Cup RPC configuration. Proof covers the wallet holding and the server checks the recorded inputs. Neither proves that two distinct people drove. There are no rewards, recruits or Weekend War points. Ask players before sharing their names in a demo.
 
 ## Playing online
 

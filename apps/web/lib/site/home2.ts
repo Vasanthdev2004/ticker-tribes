@@ -1,5 +1,6 @@
 /** The landing page uses the same indexer responses as the War Room. The game loads only on /race. */
 import { stockLogo } from "../stock-logos";
+import { relayEnabled } from "../relay/config";
 
 import type { DropSummary } from "./drops-summary";
 import { COMPANY, type Army, type CurrentWar, type ScorePoint, nextWarWindow, pct, rankArmies, short, signed, usd, utc } from "./data";
@@ -122,7 +123,7 @@ function hero(d: Home2Data, rows: Table) {
   return html`<section class="hero rt-hero" data-enter aria-labelledby="hero-h">
     <div class="wrap v2-wrap">
       <div class="rt-copy hero-text">
-        ${process.env.VERCEL ? html`<a class="rt-news" href="/race">${PAD} Race the Weekend ${ARROW}</a>`
+        ${!relayEnabled() ? html`<a class="rt-news" href="/race">${PAD} Race the Weekend ${ARROW}</a>`
           : html`<a class="rt-news" href="/race?relay=start"><span class="rt-flag" aria-hidden="true"></span> Pass the Wheel <i></i> NVDAc relay ${ARROW}</a>`}
         <h1 id="hero-h" data-moment="liquid-type" data-moment-opts='{"strength":0.35}'>Stocks are a team sport.</h1>
         <p class="v2-lead">Hold $1 in a tokenized stock on Base. Join its army and compete in the Weekend War.</p>
@@ -183,7 +184,7 @@ const COURSES = [
 ];
 
 function race() {
-  const pilot = !process.env.VERCEL;
+  const pilot = relayEnabled();
   return html`<section id="race" class="rt-block rt-race" aria-labelledby="race-h" data-moment="iris-opens" data-moment-opts='{"from":"base"}'>
     <div class="wrap v2-wrap">
       <div class="rt-arcade">

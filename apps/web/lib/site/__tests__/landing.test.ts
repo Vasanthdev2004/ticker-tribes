@@ -4,9 +4,10 @@ import { homePage2, type Home2Data } from "../home2";
 
 const now = 1796418000;
 
-it("features the local relay above the fold and keeps it off serverless deployments", () => {
+it("features the relay locally and on Vercel with shared storage", () => {
   try {
     vi.stubEnv("VERCEL", "");
+    vi.stubEnv("DATABASE_URL", "");
     const page = homePage2(base).value;
     const opening = page.split("<h1")[0]!.split('class="rt-copy hero-text"')[1]!;
     expect(opening).toContain('href="/race?relay=start"');
@@ -15,6 +16,10 @@ it("features the local relay above the fold and keeps it off serverless deployme
     expect(page).toContain('rt-relay" href="/race?relay=start"');
     vi.stubEnv("VERCEL", "1");
     expect(homePage2(base).value).not.toContain("/race?relay=start");
+    vi.stubEnv("DATABASE_URL", "postgres://test.invalid/relay");
+    const deployed = homePage2(base).value;
+    expect(deployed).toContain("NVDAc relay");
+    expect(deployed).toContain('rt-relay" href="/race?relay=start"');
   } finally { vi.unstubAllEnvs(); }
 });
 const armies = STOCK_TOKENS.map(({ address, ticker }, index) => ({

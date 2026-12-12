@@ -78,7 +78,7 @@ export default function Captain() {
       </div> : <p>Your captain drive stays in this tab until you verify $1 of NVDAc and sign to publish it. Guests need no wallet.</p>}
       <p role="status" className="mt-4 text-red-400 empty:hidden">{error}</p>
       <a href="/race?relay=start" className={`mt-5 inline-flex min-h-12 items-center gap-3 rounded-full px-6 py-3 font-semibold transition-colors ${drive ? "bg-base-gray hover:bg-gray-700" : "bg-base-blue text-on-accent hover:bg-[#0000d1]"}`}>{drive ? "Drive again" : "Start opening leg"} <span aria-hidden="true">→</span></a>
-      <p className="mt-6 text-sm text-gray-400">Local pilot. Open links on devices that can reach this same server. No prizes, referral credit or Weekend War points.</p>
+      <p className="mt-6 text-sm text-gray-400">The fastest pair appears on the NVDA Army page until Friday at 21:00 UTC. No prizes, referral credit or Weekend War points.</p>
     </div>
     <aside className="captain-track" aria-label="Relay distances">
       <h2 className="text-3xl font-semibold tracking-tight">Palm Coast</h2>

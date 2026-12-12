@@ -104,3 +104,5 @@ The bot and share texts link to these, so `apps/web` needs them:
 | Race opponent behaviour in `apps/web/public/race/` and CPU tests | codex | implemented locally |
 | Race difficulty selection and production game release | codex | implemented |
 | Verified grid race times, difficulty boards and finish screens | codex | implemented |
+| Durable relay storage and shareable race leaderboard URLs | codex | implemented |
+| Local stock ballot replacement during simultaneous Windows reads | codex | implemented |

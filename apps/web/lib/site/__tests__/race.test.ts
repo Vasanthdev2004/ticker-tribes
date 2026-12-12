@@ -48,6 +48,15 @@ it("opens the arcade independently of the indexer and never reflects the query i
   }
 });
 
+it("launches shared boards and guest replays from Mini App cards with public fields only", async () => {
+  for (const path of ["?army=TSLA&board=1&difficulty=online", "?relay=" + "a".repeat(24) + "&run=" + "b".repeat(24)]) {
+    const page = await GET(new Request("https://example.test/race" + path + "&invite=1&ref=private")).text();
+    expect(page).toContain("/race" + path.replaceAll("&", "&amp;"));
+    expect(page).not.toContain("ref=private");
+    expect(page).not.toContain("invite=1");
+  }
+});
+
 it("ships the garage controls, circuit previews and local fonts used by the game", async () => {
   const page = await GET(new Request("https://example.test/race")).text();
   for (const id of ["circuits", "garage", "gridMode", "trialMode", "ghostBtn", "revMeter", "candles"]) {

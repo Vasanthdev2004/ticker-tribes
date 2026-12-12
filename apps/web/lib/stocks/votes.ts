@@ -63,7 +63,17 @@ export async function setVote(voter: string, token: string | null, bucket: strin
       const tmp = join(dir, randomUUID() + ".tmp");
       try {
         await writeFile(tmp, token, { flag: "wx", mode: 0o600 });
-        await rename(tmp, path);
+        // Windows can briefly lock the previous ballot while a concurrent tally reads it.
+        // Retry the atomic replacement without removing the existing choice first.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await rename(tmp, path);
+            break;
+          } catch (error) {
+            if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM" || attempt >= 4) throw error;
+            await new Promise(resolve => setTimeout(resolve, 5 * 2 ** attempt));
+          }
+        }
       } finally {
         await rm(tmp, { force: true });
       }

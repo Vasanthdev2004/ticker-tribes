@@ -80,7 +80,7 @@ export async function openRelay(params, ui) {
     panel(mine ? "Send the wheel." : "Can you finish my lap?",
       `<p>${escape(pass.proof.name)} · Verified NVDAc holder · ${stamp(info.ms)}</p>` +
       stats(info.car) + evidence() +
-      (mine ? '<p>Each friend gets the same car. Send this link to a device that can reach this server.</p>' +
+      (mine ? '<p>Send this link to a friend. They take over your car at the same speed, in the same lane, with your boost.</p>' +
         '<input id="relayUrl" readonly aria-label="Invitation URL"><div class="actions"><button class="primary" id="shareRelay">Copy invitation</button></div>' :
         (result ? `<p>Beat ${escape(result.name)}’s guest split of ${stamp(result.split)}.</p>` : "") + controls +
         '<label class="relay-label">Public guest name<input id="guest" autocomplete="off" maxlength="14" required placeholder="2–14 letters, numbers, - or _"></label>' +
