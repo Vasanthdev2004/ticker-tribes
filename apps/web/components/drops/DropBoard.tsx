@@ -46,7 +46,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
   const [receipt, setReceipt] = useState<{ wallet: string; lane: DropLaneKey } | null>(null);
   const [replay, setReplay] = useState<"idle" | "loading" | "error" | DropVerdict>("idle");
   /** What the host's own page says after its own check: serving the release, still locked, or not reachable. */
-  const [hostSays, setHostSays] = useState<Record<string, "serving" | "locked" | "unreachable">>({});
+  const [hostSays, setHostSays] = useState<Record<string, "serving" | "failing" | "locked" | "unreachable">>({});
   const hosts = dropHosts(rules);
   const hostUrls = hosts.map((host) => host.url).join(" ");
   const [invited_, setInvited] = useState(false);
@@ -84,10 +84,11 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
     const controllers = hostUrls.split(" ").map((url) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
-      const say = (value: "serving" | "locked" | "unreachable") => { if (!cancelled) setHostSays((current) => ({ ...current, [url]: value })); };
+      const say = (value: "serving" | "failing" | "locked" | "unreachable") => { if (!cancelled) setHostSays((current) => ({ ...current, [url]: value })); };
       fetch(new URL("status.json", url), { cache: "no-store", signal: controller.signal })
         .then((response) => (response.ok ? response.json() : Promise.reject(new Error("status"))))
-        .then((data: { cleared?: unknown }) => say(data.cleared === true ? "serving" : "locked"))
+        // "serving" is the host page's own word that it can serve the release now; cleared alone is not delivery
+        .then((data: { cleared?: unknown; serving?: unknown }) => say(data.serving === true ? "serving" : data.cleared === true ? "failing" : "locked"))
         .catch(() => say("unreachable"))
         .finally(() => clearTimeout(timer));
       return () => { clearTimeout(timer); controller.abort(); };
@@ -195,7 +196,7 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
                 <ol className="drop-steps" aria-label={"Release status, " + host.name}>
                   <li data-done="true"><b>Committed</b>{host.name} published the release and the rules.</li>
                   <li data-done={released}><b>Unlocked</b>{released ? "Both groups reached their targets in this proof." : "Waiting for both groups."}</li>
-                  <li data-done={says === "serving"}><b>Delivered</b>{says === "serving" ? "This host's page checked the proof itself and is serving the release." : says === "locked" ? "This host's page has checked and is still locked." : says === "unreachable" ? "This host's page did not answer a status check." : "Asking this host's page."}</li>
+                  <li data-done={says === "serving"}><b>Delivered</b>{says === "serving" ? "This host's page checked the proof itself and is serving the release." : says === "failing" ? "This host's page cleared the proof but cannot serve the release yet." : says === "locked" ? "This host's page has checked and is still locked." : says === "unreachable" ? "This host's page did not answer a status check." : "Asking this host's page."}</li>
                 </ol>
               </div>
             );

@@ -7,7 +7,9 @@
 //   HOST_ROLE=cohost                                                 only for the second host of a co-hosted Drop
 //   PORT=8787
 //
-// The release file never leaves this server until this server's own check of the proof clears.
+// The release file never leaves this server until this server's own check of the proof clears. /status.json says
+// "serving" only when the check has cleared and the release file can be read, so a Drop page never shows a release
+// as delivered while this page would fail to serve it.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { baseClient, verifyDrop } from "./verify.mjs";
@@ -19,6 +21,17 @@ if (!DROP_PROOF_URL || !DROP_RULES_HASH || !RELEASE_FILE) {
   console.error("Set DROP_PROOF_URL, DROP_RULES_HASH and RELEASE_FILE.");
   process.exit(1);
 }
+
+// a page that could never serve its release should not start at all
+try {
+  await readFile(RELEASE_FILE, "utf8");
+} catch (error) {
+  console.error("RELEASE_FILE cannot be read: " + (error instanceof Error ? error.message : String(error)));
+  process.exit(1);
+}
+
+/** The release as it is now, or null when the file cannot be read (moved, deleted, permissions). */
+const readRelease = () => readFile(RELEASE_FILE, "utf8").catch(() => null);
 
 const client = baseClient(RPC);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -50,14 +63,21 @@ createServer(async (req, res) => {
     const rules = proof.rules;
     // a co-hosted Drop has two hosts on one proof; this page shows the one it is run by
     const me = process.env.HOST_ROLE === "cohost" && rules.coHost ? { name: rules.coHost.name, title: rules.coHost.release.title } : { name: rules.host.name, title: rules.release.title };
-    if (new URL(req.url, "http://x").pathname === "/status.json") return send(200, "application/json", JSON.stringify({ cleared: verdict.cleared, counts: verdict.counts, targets: verdict.targets, problems: verdict.problems }));
+    if (new URL(req.url, "http://x").pathname === "/status.json") {
+      const serving = verdict.cleared && (await readRelease()) !== null;
+      return send(200, "application/json", JSON.stringify({ cleared: verdict.cleared, serving, counts: verdict.counts, targets: verdict.targets, problems: verdict.problems }));
+    }
     const lanes = ["a", "b"].map((k) => `<p class="n">${esc(rules.lanes[k].name)}: ${verdict.counts[k]} of ${verdict.targets[k]} <span class="k">${esc(rules.lanes[k].symbol)} holders, checked by this server</span></p>`).join("");
     const head = `<p class="k">${esc(me.name)} · release page</p><h1>${esc(me.title)}</h1>`;
     const foot = `<p class="k">Checked against Base block #${rules.snapshotBlock} through this server's own RPC. <a href="${esc(rules.origin)}/drops/${esc(rules.id)}">The Drop</a></p>`;
     if (!verdict.cleared) {
       return send(200, "text/html; charset=utf-8", page("Locked: " + me.title, `${head}<div class="box"><p><b>Locked.</b> This opens when both groups reach their target.</p>${lanes}${verdict.problems.map((p) => `<p class="k">${esc(p)}</p>`).join("")}</div>${foot}`));
     }
-    const release = await readFile(RELEASE_FILE, "utf8");
+    const release = await readRelease();
+    if (release === null) {
+      console.error("Cleared, but RELEASE_FILE cannot be read: " + RELEASE_FILE);
+      throw new Error("Both groups showed up, but this page cannot read its release file right now.");
+    }
     send(200, "text/html; charset=utf-8", page(me.title, `${head}<div class="box open"><p><b>Released.</b> Both groups showed up.</p>${lanes}</div><pre>${esc(release)}</pre>${foot}`));
   } catch (error) {
     send(503, "text/html; charset=utf-8", page("Unavailable", `<h1>The release check is unavailable</h1><p>${esc(error instanceof Error ? error.message : "Try again shortly.")}</p><p>The release stays locked until the check runs.</p>`));
