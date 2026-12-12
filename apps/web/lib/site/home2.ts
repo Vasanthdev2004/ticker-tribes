@@ -78,7 +78,7 @@ function hero(d: Home2Data): Raw {
     <span class="v2-hero__mark">${RING}</span>
     <h1 id="hero-h">Army leaderboards<br>for Base stocks.</h1>
     <p class="v2-lead">Holders of a tokenized stock on Base join its army and fight the Weekend War.</p>
-    <div class="v2-actions"><a class="v2-btn v2-btn--primary" href="#armies">Choose an army</a><a class="v2-btn v2-btn--quiet" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival ${ARROW}</a></div>
+    <div class="v2-actions"><a class="v2-btn v2-btn--primary" href="#armies">Choose an army</a><a class="v2-btn v2-btn--quiet" href="/race"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 6h8c3 0 4 2 5 7l.6 3.2c.45 2.9-2.5 4.1-4.3 2L15 15H9l-2.3 3.2c-1.8 2.1-4.75.9-4.3-2L3 13c1-5 2-7 5-7Z"/><path d="M6 10.5h4M8 8.5v4m7-1h.1m2-2h.1"/></svg> Play 3D race</a></div>
   </div>
   <div class="v2-band">
     <div class="v2-band__in">${board(d)}</div>
@@ -195,7 +195,7 @@ function features(d: Home2Data): Raw {
               : html`<div class="v2-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="is-on">Fri</span><span class="is-on">Sat</span><span class="is-on">Sun</span><i></i></div>`
           }
         </div>
-        <p class="v2-cap"><b>Scored every hour.</b> Armies are ranked by score, then by holders gained. <a href="/war">Open the War Room</a> · <a href="/war/match?a=NVDA&amp;b=TSLA">NVDA vs TSLA</a></p>
+        <p class="v2-cap"><b>Scored every hour.</b> Armies are ranked by score, then by holders gained. <a href="/war">Open the War Room</a> · <a href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival</a></p>
       </article>
       <article class="v2-cell">
         <div class="v2-tile v2-tile--pad">
@@ -300,6 +300,15 @@ export function homePage2(d: Home2Data): Raw {
 ${hero(d)}
 ${tape()}
 ${drops(d)}
+<section class="v2-wrap v2-arcade" aria-labelledby="race-h">
+  <a href="/race" tabindex="-1" aria-hidden="true"><img src="/race/cover.jpg" width="1200" height="800" loading="lazy" decoding="async" alt=""></a>
+  <div>
+    <h2 id="race-h">Drive the leaderboard.</h2>
+    <p class="v2-lead">We turned 52 hourly scores from the December 4–6 Weekend War into three tracks. Race NVDA, TSLA or SNDK, collect green candles and beat your best time.</p>
+    <a class="v2-btn v2-btn--primary" href="/race">Race the Weekend ${ARROW}</a>
+    <p class="v2-cap">Keyboard or touch · No wallet needed</p>
+  </div>
+</section>
 ${statement()}
 ${orbit()}
 ${armies(d)}

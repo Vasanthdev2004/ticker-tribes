@@ -54,7 +54,7 @@ function nav(o: ShellOptions): Raw {
   <div class="v2-wrap v2-nav__in">
     <a class="v2-brand" href="/">${RING}<span>Ticker Tribes</span></a>
     <nav class="v2-nav__links" aria-label="Main">
-      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/drops">Drops</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a><a href="/me" data-me hidden>My army</a>
+      <a href="${h}#armies">Armies</a><a href="/war"${cur("war")}>War</a><a href="/race">Race</a><a href="/drops">Drops</a><a href="/ranks"${cur("ranks")}>Ranks</a><a href="/stats"${cur("stats")}>Stats</a><a href="${h}#questions">Questions</a><a href="/me" data-me hidden>My army</a>
     </nav>
     <div class="v2-nav__end">
       <button class="v2-theme" type="button" data-theme-toggle aria-label="Switch between the light and dark theme">
@@ -82,7 +82,7 @@ export function footer2(o: { home: "" | "/"; full?: boolean }): Raw {
     <div class="v2-footer__cols">
       <div><h3>Armies</h3>${STOCK_TOKENS.slice(0, 5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
       <div><h3>More armies</h3>${STOCK_TOKENS.slice(5).map((t) => html`<a href="/army/${t.ticker}">${t.ticker} Army</a>`)}</div>
-      <div><h3>Game</h3><a href="/war">War Room</a><a href="/drops">Drops</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="${h}#questions">Questions</a></div>
+      <div><h3>Game</h3><a href="/war">War Room</a><a href="/race">Race the Weekend</a><a href="/drops">Drops</a><a href="/ranks">Ranks</a><a href="/stats">Stats</a><a href="${h}#questions">Questions</a></div>
       <div><h3>Open source</h3><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a><a href="/proof">Technical proof</a></div>
       <p class="v2-footer__legal">© 2026 Ticker Tribes. Not available to US persons. Not investment advice. Stock names, tickers and logos are trademarks of their owners.</p>
     </div>
@@ -106,7 +106,7 @@ const els=document.querySelectorAll('[data-until]');if(els.length){const p=n=>St
  * Inside a Farcaster client (an iframe or an app web view) load the Mini App SDK, tell the client the page is ready
  * (it shows its splash until then) and turn "Cast on Farcaster" links into the client's own composer.
  */
-const MINIAPP_BOOT = `if(window.self!==window.top||window.ReactNativeWebView){var m=document.createElement('script');m.src='/vendor/miniapp-sdk.min.js';m.onload=function(){var sdk=window.miniapp&&window.miniapp.sdk;if(!sdk)return;sdk.isInMiniApp().then(function(y){if(!y)return;document.documentElement.classList.add('in-miniapp');sdk.actions.ready();document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-cast]');if(!a)return;e.preventDefault();sdk.actions.composeCast({text:a.dataset.castText||'',embeds:[a.dataset.cast]})})})};document.head.appendChild(m)}`;
+export const MINIAPP_BOOT = `if(window.self!==window.top||window.ReactNativeWebView){var m=document.createElement('script');m.src='/vendor/miniapp-sdk.min.js';m.onload=function(){var sdk=window.miniapp&&window.miniapp.sdk;if(!sdk)return;sdk.isInMiniApp().then(function(y){if(!y)return;document.documentElement.classList.add('in-miniapp');sdk.actions.ready();document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-cast]');if(!a)return;e.preventDefault();sdk.actions.composeCast({text:a.dataset.castText||'',embeds:[a.dataset.cast]})})})};document.head.appendChild(m)}`;
 
 const MOTION_BOOT = `if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var r=document.documentElement;r.classList.add('v2-pre');setTimeout(function(){if(!window.__v2)r.classList.add('v2-in','v2-safe')},3500)}`;
 

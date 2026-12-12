@@ -9,6 +9,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const LINKS = [
   ["Armies", "/#armies"],
   ["War", "/war"],
+  ["Race", "/race"],
   ["Drops", "/drops"],
   ["Ranks", "/ranks"],
   ["Stats", "/stats"],
@@ -17,7 +18,7 @@ const LINKS = [
 
 /**
  * Header of the wallet pages, drawn to match the site pages' centred nav (lib/site/shell.ts): the ring mark and
- * name on the left, five words in the middle, the theme button and the wallet on the right. Plain links: the
+ * name on the left, page links in the middle, the theme button and the wallet on the right. Plain links: the
  * site pages are server-rendered HTML, not React routes.
  */
 export function Header() {
@@ -35,7 +36,7 @@ export function Header() {
           </svg>
           Ticker Tribes
         </a>
-        <nav className="hidden items-center gap-7 text-sm font-medium lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-5 xl:gap-7 text-sm font-medium lg:flex" aria-label="Main">
           {LINKS.map(([label, href]) => (
             <a key={href} href={href} className="text-gray-400 transition-colors hover:text-white">
               {label}
