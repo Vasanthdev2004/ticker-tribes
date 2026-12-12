@@ -106,3 +106,4 @@ The bot and share texts link to these, so `apps/web` needs them:
 | Verified grid race times, difficulty boards and finish screens | codex | implemented |
 | Durable relay storage and shareable race leaderboard URLs | codex | implemented |
 | Local stock ballot replacement during simultaneous Windows reads | codex | implemented |
+| Ticker Tribes Builder Code and ERC-8021 attribution in the web app | codex | implemented |
