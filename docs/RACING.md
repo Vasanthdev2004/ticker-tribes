@@ -1,6 +1,8 @@
 # Race the Weekend
 
-Select a track in the garage at `/race`. The regular Start race button keeps grid races and time trials local. The game also works with the online service unavailable.
+Select a circuit in the [garage](https://ticker-tribes.vercel.app/race) by its picture or use the left and right arrow keys. Drag the car to look around it in 3D. Choose a paint colour, then select Grid race or Time trial and press Start race. The garage saves your choices and best times on this device. Local play works even when the online service is unavailable.
+
+The car accelerates automatically. Steer with the arrow keys or A and D, brake with Down or S, and hold Space or W to boost. Touch controls appear on phones. The three marks beside Rally track green candles. Collect three for a Maxxing surge. A red candle resets the chain.
 
 ## Playing online
 
@@ -25,3 +27,7 @@ While searching, clients send regular check-ins. The server releases a waiting s
 CPU rivals run locally with the same driving physics. Their simulated times appear only in that race's results. They use no server slots and never enter the leaderboard. Your own time still goes through server verification.
 
 This is a casual leaderboard. Input replay cannot distinguish a human from automated controls, and browser identities are not unique people. Course and physics changes that affect times should start a new leaderboard season.
+
+## Interface assets
+
+The circuit thumbnails and share image are captures from the game engine. The garage uses the site's motion library and local Latin subsets of [Urbanist](https://fonts.google.com/specimen/Urbanist) and [DM Mono](https://fonts.google.com/specimen/DM+Mono). Both font licenses are in [public/race](../apps/web/public/race).

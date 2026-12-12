@@ -12,11 +12,13 @@ export function GET(req: Request) {
   const title = "Race the Weekend 3D · Ticker Tribes";
   const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Find a public race, invite friends or set a global time. No wallet needed.";
   const embed = { origin, url: "/race", image: "/race/cover.jpg", button: "Race the Weekend" };
-  return page(html`<html lang="en">
+  return page(html`<html lang="en" data-type="software" data-ground="sky" data-motion data-radius="soft" data-buttons="pill">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050a10">
+  <meta name="theme-color" content="#0a0b0d">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="gaming">
   <title>${title}</title>
   <meta name="description" content="${description}">
   <meta property="og:type" content="website">
@@ -27,70 +29,109 @@ export function GET(req: Request) {
   <meta name="fc:miniapp" content="${miniAppEmbed(embed)}">
   <meta name="fc:frame" content="${miniAppEmbed(embed, true)}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/race/urbanist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/race/dmmono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/system.css">
+  <link rel="stylesheet" href="/assets/motion/motion.css">
   <link rel="stylesheet" href="/race/game.css">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+  <script type="module" src="/assets/system.js"></script>
+  <script type="module" src="/assets/motion/motion.js"></script>
   <script type="module" src="/race/game.js"></script>
 </head>
 <body>
 <noscript>Enable JavaScript to race or <a href="/">return to Ticker Tribes</a>.</noscript>
-<main>
-  <div id="game" tabindex="-1" role="region" aria-label="Race the Weekend arcade racer">
-    <canvas id="screen" aria-label="Race course"></canvas>
-    <canvas id="effects"></canvas>
-    <section id="home" class="layer">
-      <div class="micro" id="event"><i></i>BASE / STOCKS MAXXING</div>
-      <div id="top" class="row">
+<!-- Gaming. Film framing with the live course, Ticker Tribes’ Base blue and white, Urbanist + DM Mono.
+     Compact navigation, pill controls and stock sky. Letters assemble on the event title. -->
+<main id="game" tabindex="-1" aria-label="Race the Weekend arcade racer">
+  <section class="layer hero" id="stage" data-enter aria-label="Race the Weekend">
+    <div id="world" class="layer" aria-hidden="true">
+      <canvas id="screen"></canvas>
+      <canvas id="effects"></canvas>
+    </div>
+    <div id="home" class="wrap" role="group" aria-label="Garage">
+      <a class="skip" href="#start">Skip to start race</a>
+      <header id="top">
         <a class="brand" href="/" aria-label="Back to Ticker Tribes">
-          <svg viewBox="0 0 38 24" fill="currentColor">
-            <path
-              d="M6 1h9l-2 7h-9zm16 0h9l-2 7h-9zM12 8h9l-2 7h-9zm16 0h9l-2 7h-9zM2 15h9l-2 7H0zm16 0h9l-2 7h-9z"
-            /></svg
-          >Ticker Tribes
+          <svg viewBox="0 0 38 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 1h9l-2 7h-9zm16 0h9l-2 7h-9zM12 8h9l-2 7h-9zm16 0h9l-2 7h-9zM2 15h9l-2 7H0zm16 0h9l-2 7h-9z"/>
+          </svg>Ticker Tribes
         </a>
-        <div class="row">
-          <button id="ghostBtn" hidden class="micro">Ghosts</button
-          ><button class="icon" id="fullscreen" hidden aria-label="Enter fullscreen"></button
-          ><button class="icon" id="help" aria-label="How to play"></button
-          ><button class="icon" id="sound" aria-label="Toggle audio"></button>
+        <nav id="net" aria-label="Racing">
+          <span aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6l2-5q.3-1 2-1h10q1.7 0 2 1l2 5v6H3Zm0-6h18M6 15h2m8 0h2M2 10h2m16 0h2M5 18v2m14-2v2"/></svg>Garage</span>
+          <button id="multiplayer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 6 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m3 3q3 1 3 6"/></svg>Multiplayer</button>
+          <button id="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3v1q0 5 5 5m9-6h4v1q0 5-5 5m-4 2v6m-4 0h8"/></svg>Leaderboard</button>
+        </nav>
+        <div id="tools">
+          <button class="icon" id="help" aria-label="How to play" title="How to play"></button>
+          <button class="icon" id="sound" aria-label="Toggle audio"></button>
+          <button class="icon" id="fullscreen" hidden aria-label="Enter fullscreen"></button>
         </div>
+      </header>
+      <div id="showroom">
+        <div id="identity">
+          <div id="event" data-moment="letters-assemble" data-moment-opts='{"heading":".micro","spread":0.4}'>
+            <i aria-hidden="true"></i><span class="micro">Base / Stocks Maxxing</span>
+          </div>
+          <h1>
+            <svg id="wordmark" viewBox="7 1 389 126" aria-hidden="true"></svg>
+            <span class="sr-only">Race the Weekend, an arcade racing game</span>
+          </h1>
+          <div id="route" aria-live="polite">
+            <div class="course-title"><strong id="location"></strong><span id="ticker" class="mono"></span>
+              <svg id="spark" viewBox="0 0 153 35" role="img" aria-label="Weekend army score chart"></svg>
+            </div>
+            <div id="specs">
+              <span><small>Distance</small><strong id="stat"></strong></span>
+              <span><small>Class</small><strong id="tier"></strong></span>
+              <span><small id="recordLabel">Best time</small><strong id="bestTime"></strong></span>
+            </div>
+          </div>
+        </div>
+        <div id="livery">
+          <span id="paintLabel" class="micro"></span>
+          <div id="garage" role="group" aria-label="Car paint"></div>
+        </div>
+        <div id="rotate" hidden><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M9 13C-3 12 0 4 14 4s17 8 5 9m-13-3 3 3-3 3"/></svg>Drag to rotate</div>
       </div>
-      <svg id="wordmark" viewBox="0 0 420 146" aria-label="Race the Weekend" role="img"></svg>
-      <nav id="net" aria-label="Online racing">
-        <button id="multiplayer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 6 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m3 3q3 1 3 6"/></svg>Multiplayer</button>
-        <button id="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3v1q0 5 5 5m9-6h4v1q0 5-5 5m-4 2v6m-4 0h8"/></svg>Leaderboard</button>
-      </nav>
-      <div id="garage" aria-label="Paint"></div>
       <div id="grid">
-        <div id="route">
-          <div class="row">
-            <span id="ticker" class="micro"></span
-            ><svg id="spark" viewBox="0 0 153 35" aria-label="Weekend score chart"></svg
-            ><span id="stat" class="micro"></span>
+        <div id="selection">
+          <div class="row section-label">
+            <span class="micro">Select circuit</span>
+            <div id="stepTrack">
+              <button class="arr" id="prev" aria-label="Previous track"></button>
+              <span id="trackCount" class="mono"></span>
+              <button class="arr" id="next" aria-label="Next track"></button>
+            </div>
           </div>
-          <div class="row">
-            <button class="arr" id="prev" aria-label="Previous track"></button>
-            <div id="location" class="roadName"></div>
-            <button class="arr" id="next" aria-label="Next track"></button>
-          </div>
+          <div id="circuits" role="group" aria-label="Circuit"></div>
         </div>
-        <input id="rivalFile" type="file" accept=".json,application/json" hidden />
         <div id="goarea">
-          <button id="mode" class="micro" aria-label="Switch race or time trial"></button
-          ><button id="start" class="primary">
-            Start race<svg viewBox="0 0 36 22" fill="currentColor">
-              <path d="M0 1h8l8 10-8 10H0l8-10zm12 0h8l8 10-8 10h-8l8-10zm12 0h4l8 10-8 10h-4l8-10z" />
+          <div class="row section-label">
+            <span class="micro">Race mode</span>
+            <button id="ghostBtn" hidden>Ghosts</button>
+          </div>
+          <div id="mode" role="group" aria-label="Race mode">
+            <button id="gridMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0"/></svg>Grid race</button>
+            <button id="trialMode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m7 2 2-2m-9 8 3-3"/></svg>Time trial</button>
+          </div>
+          <button id="start" class="primary btn btn--primary btn--xl">
+            <span>Start race</span><svg viewBox="0 0 36 22" fill="currentColor" aria-hidden="true">
+              <path d="M0 1h8l8 10-8 10H0l8-10zm12 0h8l8 10-8 10h-8l8-10zm12 0h4l8 10-8 10h-4l8-10z"/>
             </svg>
           </button>
         </div>
       </div>
-    </section>
-    <section id="hud" class="layer" hidden>
+      <input id="rivalFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="hud" class="layer" role="group" aria-label="Race instruments" hidden>
       <div id="liveGap" class="micro" hidden></div>
       <div id="trade">
         <div class="row mono"><b id="asset"></b><b id="points"></b></div>
         <svg viewBox="0 0 153 35" id="minichart"></svg>
         <div id="barTime" class="mono"></div>
       </div>
-      <div id="chain" class="micro"></div>
+      <div id="rally"><span id="chain" class="micro"></span><div id="candles" aria-hidden="true"><i></i><i></i><i></i></div></div>
       <button class="icon" id="camera" aria-label="Change camera" title="Camera (C)"></button>
       <div id="hudTop">
         <div>
@@ -112,20 +153,20 @@ export function GET(req: Request) {
       </div>
       <div id="digits">
         <div id="speed" class="figure">0</div>
-        <div class="micro" id="gear">KM/H</div>
+        <div class="micro" id="gear">KM/H</div><div id="revMeter"></div>
       </div>
-      <div id="hint" class="micro">← → Steer &nbsp; ↓ Brake &nbsp; Space Boost</div>
+      <div id="hint"><kbd>←</kbd><kbd>→</kbd> Steer <kbd>↓</kbd> Brake <kbd>Space</kbd> Boost</div>
       <div class="row" id="touch">
         <div class="pad">
           <button id="left" aria-label="Left"></button><button id="right" aria-label="Right"></button>
         </div>
         <div class="pad"><button id="brake">Brake</button><button id="nitro">Boost</button></div>
       </div>
-    </section>
-    <section id="overlay" class="layer" hidden>
-      <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
-    </section>
-  </div>
+    </div>
+    <div id="overlay" class="layer" hidden>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Race menu"></div>
+    </div>
+  </section>
 </main>
 <script>${raw(MINIAPP_BOOT)}</script>
 </body>

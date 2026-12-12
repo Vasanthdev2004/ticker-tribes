@@ -48,6 +48,21 @@ it("opens the arcade independently of the indexer and never reflects the query i
   }
 });
 
+it("ships the garage controls, circuit previews and local fonts used by the game", async () => {
+  const page = await GET(new Request("https://example.test/race")).text();
+  for (const id of ["circuits", "garage", "gridMode", "trialMode", "ghostBtn", "revMeter", "candles"]) {
+    expect(page.match(new RegExp(`id="${id}"`, "g"))).toHaveLength(1);
+  }
+  for (const ticker of trackTickers) {
+    const preview = readFileSync(`public/race/${ticker.toLowerCase()}.webp`);
+    expect(preview.toString("ascii", 8, 12)).toBe("WEBP");
+  }
+  for (const font of ["urbanist", "dmmono"]) {
+    expect(page).toContain(`href="/race/${font}.woff2"`);
+    expect(readFileSync(`public/race/${font}.woff2`).toString("ascii", 0, 4)).toBe("wOF2");
+  }
+});
+
 it("keeps the game off the homepage bundle and makes it playable from both the homepage and War Room", () => {
   const home = homePage2({ ...data, drops: [], topSoldier: null }).value;
   expect(home).toContain('href="/race"');

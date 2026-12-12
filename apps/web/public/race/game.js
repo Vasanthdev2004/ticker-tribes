@@ -68,7 +68,7 @@ let W,
   portrait,
   scale,
   trackNo = 0,
-  paintNo = 0,
+  paintNo = 3,
   course,
   stage = "home",
   trial = false,
@@ -824,17 +824,18 @@ function classicScene() {
   ctx.translate(0, offset);
   ctx.fillRect(0, horizon - offset, W, H - horizon);
   ctx.restore();
-  if (menuScene)
+  if (menuScene) {
+    const stacked = W / H < 1.12 && H > 510;
     car(
       paintNo,
-      W * (portrait ? 0.631 : 0.596),
-      H * (portrait ? 0.676 : 0.784),
-      Math.min(W * 0.465, H * 0.495),
+      W * (stacked ? 0.61 : 0.74),
+      H * (stacked ? 0.56 : 0.62),
+      stacked ? Math.min(W * 0.52, H * 0.41) : Math.min(W * 0.375, H * 0.45),
       -0.53,
       false,
       true,
     );
-  else {
+  } else {
     const p = project(z);
     let xx = p.x + (F * x) / back;
     if (vehicle.boosting) {
@@ -895,7 +896,8 @@ function soundIcon() {
     '<path d="M3 9v6h4l5 4V5L7 9Z"/>' +
       (soundOn ? '<path d="M16 8q4 4 0 8m3-11q6 7 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>'),
   );
-  $("sound").setAttribute("aria-label", soundOn ? "Mute sound" : "Turn sound on");
+  $("sound").title = soundOn ? "Mute sound" : "Turn sound on";
+  $("sound").setAttribute("aria-label", $("sound").title);
 }
 function lettering() {
   const glyphs = {
@@ -915,7 +917,7 @@ function lettering() {
       s = "";
     for (let ch of word) {
       if (ch === " ") {
-        x += 14;
+        x += 22;
         continue;
       }
       s += '<path fill-rule="evenodd" transform="translate(' + x + ' 0)" d="' + glyphs[ch] + '"/>';
@@ -923,46 +925,46 @@ function lettering() {
     }
     return '<g fill="' + fill + '">' + s + "</g>";
   }
-  const a =
-    '<g transform="translate(44 3) skewX(-13) scale(1 .96)">' +
-    letters("RACE THE", "#fffef0") +
-    '</g><g transform="translate(24 65) skewX(-13)">' +
-    letters("WEEKEND", "#68ffbf") +
-    "</g>";
+  // The game's original lettering, drawn without the old double outline.
   $("wordmark").innerHTML =
-    '<defs><g id="title-art">' +
-    a +
-    '</g></defs><g transform="translate(8 3)"><use href="#title-art" stroke="#0d1b2b" stroke-width="12" stroke-linejoin="round" y="7"/><use href="#title-art" stroke="#0d1b2b" stroke-width="10" stroke-linejoin="round"/><use href="#title-art"/></g>';
+    '<g transform="translate(28 1) skewX(-13) scale(1 .96)">' +
+    letters("RACE THE", "#fff") +
+    '</g><g transform="translate(21 66) skewX(-13)">' +
+    letters("WEEKEND", "var(--cerulean)") + "</g>";
+}
+
+function prepareGarage() {
+  $("circuits").innerHTML = tracks.map((track, i) =>
+    `<button class="circuit" data-track="${i}" aria-label="${track.name}, ${track.stock}c">
+      <img src="/race/${track.stock.toLowerCase()}.webp" alt="" width="540" height="270" draggable="false">
+      <span class="mono">${track.stock}c</span><strong>${track.name}</strong>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="m5 10 3 3 7-7"/></svg>
+    </button>`
+  ).join("");
+  $("circuits").onclick = (e) => {
+    const btn = e.target.closest("[data-track]");
+    if (btn && Number(btn.dataset.track) !== trackNo) setTrack(Number(btn.dataset.track));
+  };
+  $("garage").innerHTML = colors.slice(0, 4).map(([name, , color], i) =>
+    `<button class="paint" data-paint="${i}" aria-label="${name}" title="${name}" style="--p:${color}"></button>`
+  ).join("");
 }
 function menuText() {
   $("ghostBtn").hidden = !trial;
   $("location").textContent = course.name;
-  $("ticker").textContent = "0" + (trackNo + 1) + " / " + course.stock + "c  •  " + course.type;
-  $("asset").textContent = course.stock + "c";
-  $("spark").innerHTML =
-    '<polyline points="' + stockPath() + '" stroke="#68ffbf" fill="none" stroke-width="3"/>';
-  $("stat").textContent =
-    trial && challenger
-      ? "Rival " + stamp(challenger.time)
-      : trial && record
-        ? "PB " + stamp(record.time)
-        : (roadEnd / 1000).toFixed(2) + " km";
-  $("mode").innerHTML = "<b>‹</b>" + (trial ? "Time trial" : "Grid race") + "<b>›</b>";
-  $("garage").innerHTML = colors
-    .slice(0, 4)
-    .map(
-      ([name, , color], i) =>
-        '<button class="paint" data-paint="' +
-        i +
-        '" aria-label="' +
-        name +
-        '" style="--p:' +
-        color +
-        '" aria-pressed="' +
-        (i === paintNo) +
-        '"></button>',
-    )
-    .join("");
+  $("ticker").textContent = $("asset").textContent = course.stock + "c";
+  $("trackCount").textContent = "0" + (trackNo + 1) + " / 0" + tracks.length;
+  $("spark").innerHTML = '<polyline points="' + stockPath() + '" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="3"/>';
+  $("stat").textContent = (roadEnd / 1000).toFixed(2) + " km";
+  $("tier").textContent = course.type;
+  $("recordLabel").textContent = challenger ? "Rival" : "Best time";
+  const best = challenger || record;
+  $("bestTime").textContent = best ? stamp(best.time) : "–:––.––";
+  $("gridMode").setAttribute("aria-pressed", !trial);
+  $("trialMode").setAttribute("aria-pressed", trial);
+  $("paintLabel").textContent = colors[paintNo][0];
+  for (const btn of $("garage").children) btn.setAttribute("aria-pressed", +btn.dataset.paint === paintNo);
+  for (const btn of $("circuits").children) btn.setAttribute("aria-pressed", +btn.dataset.track === trackNo);
 }
 let soundOn = load("audio") !== false;
 
@@ -1177,6 +1179,7 @@ function showHud() {
   $("time").textContent = stamp(runningTime);
   $("speed").textContent = Math.round(v.speed * 3.6);
   $("gear").textContent = "G" + Math.min(6, Math.floor(v.speed / 10.8) + 1) + "  /  KM/H";
+  $("revMeter").style.setProperty("--speed", Math.min(1, v.speed / 90));
   $("fuel").style.width = v.energy + "%";
   $("boostLabel").textContent = v.boosting
     ? "Boosting"
@@ -1207,10 +1210,15 @@ function showHud() {
 
 function bindScreen(name) {
   stage = name;
-  $("home").hidden = !["home", "help"].includes(name);
+  $("home").hidden = name !== "home";
   $("hud").hidden = !["count", "racing", "finish"].includes(name);
   $("overlay").hidden = !["help", "paused", "results", "ghosts", "online"].includes(name);
-  if (!$("overlay").hidden) $("sheet").scrollTop = 0;
+  if (!$("overlay").hidden) {
+    $("sheet").scrollTop = 0;
+    $("sheet").setAttribute("aria-label", {
+      help: "How to play", paused: "Race paused", results: "Race results", ghosts: "Rival ghosts", online: "Multiplayer",
+    }[name]);
+  }
   motor();
 }
 function retrieveRecord() {
@@ -1253,7 +1261,7 @@ function backHome() {
 function howTo() {
   bindScreen("help");
   $("sheet").innerHTML =
-    '<div class="micro acid">Driver briefing  /  ' +
+    '<div class="micro highlight">Driver briefing  /  ' +
     course.stock +
     "</div><h2>Take the inside line</h2>" +
     '<div class="row"><b>Steer</b><span>← → &nbsp; or &nbsp; A / D</span></div><div class="row"><b>Brake</b><span>↓ &nbsp; or &nbsp; S</span></div><div class="row"><b>Hold boost</b><span>Space &nbsp; or &nbsp; W</span></div><div class="row"><b>Pause</b><span>Esc &nbsp; or &nbsp; P</span></div>' +
@@ -1299,13 +1307,13 @@ function pauseGame(event) {
   clearInputs();
   bindScreen("paused");
   $("sheet").innerHTML =
-    '<div class="micro acid">' +
+    '<div class="micro highlight">' +
     course.name +
     " / " +
     stamp(runningTime) +
     "</div><h2>Race paused</h2>" +
     '<div class="row"><b>Steer</b><span>← → &nbsp; or &nbsp; A / D</span></div><div class="row"><b>Brake</b><span>↓ &nbsp; or &nbsp; S</span></div><div class="row"><b>Boost</b><span>Space &nbsp; or &nbsp; W</span></div>' +
-    '<div class="row"><span>Sound</span><button id="muteRace" class="micro acid">' +
+    '<div class="row"><span>Sound</span><button id="muteRace" class="micro highlight">' +
     (soundOn ? "On" : "Off") +
     "</button></div>" +
     '<div class="actions"><button class="primary" id="resume">Resume</button><button class="secondary" id="retry">Restart</button><button class="secondary" id="homeBtn">Garage</button></div>';
@@ -1360,7 +1368,7 @@ function results() {
     ? Math.abs(time - previous).toFixed(2) + " s " + (best ? "faster" : "behind")
     : "First finish";
   $("sheet").innerHTML =
-    '<div class="micro acid">' +
+    '<div class="micro highlight">' +
     course.stock +
     " / " +
     course.name +
@@ -1369,7 +1377,7 @@ function results() {
     "</div><h2>" +
     title +
     "</h2>" +
-    '<div class="row"><span>Green candles / Maxxing</span><b class="mono acid">' +
+    '<div class="row"><span>Green candles / Maxxing</span><b class="mono highlight">' +
     vehicle.caught +
     " collected · " +
     vehicle.maxxes +
@@ -1377,7 +1385,7 @@ function results() {
     '<div class="row"><span>Finish time</span><b class="mono">' +
     stamp(time) +
     "</b></div>" +
-    '<div class="row"><span>Personal best</span><b class="mono acid">' +
+    '<div class="row"><span>Personal best</span><b class="mono highlight">' +
     stamp(record.time) +
     "</b></div>" +
     '<div class="row"><span>' +
@@ -1496,7 +1504,8 @@ $("help").onclick = howTo;
 $("sound").onclick = toggleAudio;
 $("prev").onclick = () => setTrack(trackNo - 1);
 $("next").onclick = () => setTrack(trackNo + 1);
-$("mode").onclick = switchMode;
+$("gridMode").onclick = () => { if (trial) switchMode(); };
+$("trialMode").onclick = () => { if (!trial) switchMode(); };
 $("start").onclick = startRace;
 $("pause").onclick = pauseGame;
 $("garage").onclick = (e) => {
@@ -1539,7 +1548,7 @@ window.addEventListener("keydown", (e) => {
   if (code === "Escape" || code === "KeyP") {
     if (e.repeat) return;
     if (stage === "online") online.exit();
-    else if (stage === "help" || stage === "ghosts") backHome();
+    else if (stage === "help" || stage === "ghosts" || stage === "results") backHome();
     else if (stage === "paused") resumeGame();
     else pauseGame();
     return;
@@ -1617,14 +1626,14 @@ function readGhost(data) {
 function ghosts() {
   bindScreen("ghosts");
   $("sheet").innerHTML =
-    '<div class="micro acid">Time trial / ' +
+    '<div class="micro highlight">Time trial / ' +
     course.name +
     "</div><h2>Rival ghosts</h2>" +
     '<div class="row"><span>Personal best</span><b class="mono">' +
     (record ? stamp(record.time) : "No time yet") +
     "</b></div>" +
     (challenger
-      ? '<div class="row"><span>Visiting rival</span><button id="clearRival" class="acid">Remove ' +
+      ? '<div class="row"><span>Visiting rival</span><button id="clearRival" class="highlight">Remove ' +
         stamp(challenger.time) +
         " ×</button></div>"
       : "") +
@@ -1634,6 +1643,7 @@ function ghosts() {
     (validGhost(record, course) ? '<button class="secondary" id="saveGhost">Save best</button>' : "") +
     '<button class="secondary" id="cancelGhost">Back</button></div>';
   $("cancelGhost").onclick = backHome;
+  $("importGhost").focus({ preventScroll: true });
   $("importGhost").onclick = () => $("rivalFile").click();
   if ($("saveGhost")) $("saveGhost").onclick = downloadGhost;
   if ($("clearRival"))
@@ -2524,6 +2534,7 @@ function graphicsInit() {
 }
 function useClassic(why) {
   renderer = false;
+  $("rotate").hidden = $("camera").hidden = true;
   screenCanvas.hidden = false;
   screen3.hidden = true;
   buildError = why;
@@ -2552,13 +2563,15 @@ function setupView(t) {
   let yaw, back;
   if (menuScene) {
     yaw = 0.695 + yawOffset + 0.023 * sin(t * 0.53);
-    d = portrait ? 7.45 : 6.77;
+    const stacked = ar < 1.12 && H > 510;
+    d = stacked ? 7.45 : 6.77;
     eye3 = [-sin(yaw) * d, 1.53 + 0.06 * cos(t * 0.48), -cos(yaw) * d];
     theta = yaw;
     pitch = -0.119;
-    hShift = portrait ? -0.078 : 0.045;
-    vShift = portrait ? -0.085 : -0.021;
-    q = portrait ? Math.min(ar * 2.2, 1.8) : Math.min(2.57, ar * 1.7);
+    // Compose the car beside the title on wide displays and above the controls on phones.
+    hShift = stacked ? -0.075 : 0.26;
+    vShift = stacked ? 0.106 : H <= 510 ? 0.32 : 0.244;
+    q = stacked ? Math.min(ar * 2.24, 1.92) : Math.min(2.82, ar * 1.5);
   } else {
     const v = vehicle,
       z = v.z;
@@ -2568,16 +2581,22 @@ function setupView(t) {
     const slope = Math.atan((read(heights, z + 11) - read(heights, z - 6)) / 17);
     const angle = read(headings, z);
     const b = basis(angle, slope);
+    // A phone has less road on either side. Keep the chase camera close to
+    // the car's centreline when it drifts or reaches an outside barrier.
+    const narrow = portrait && cameraMode !== 2;
+    const side = narrow ? v.x * 0.96 - follow * 0.05 : v.x * 0.82 - follow * 0.19;
     eye3 = vadd(
       centerLine(z),
-      transform(b, [v.x * 0.82 - follow * 0.19, height + shake * 0.06 * sin(t * 110), -d]),
+      transform(b, [side, height + shake * 0.06 * sin(t * 110), -d]),
     );
-    theta = angle + clamp(read(curves, z + 12) * 10, -0.064, 0.064) + follow * 0.009;
+    const lookAhead = clamp(read(curves, z + 12) * 10, -0.064, 0.064) + follow * 0.009;
+    theta = angle + lookAhead * (narrow ? 0.45 : 1);
     pitch = slope - (cameraMode === 2 ? 0.055 : 0.115);
     roll = clamp(-follow * 0.0039, -0.034, 0.034);
     hShift = 0;
     vShift = cameraMode === 2 ? 0.052 : portrait ? 0.095 : 0.067;
-    q = (portrait ? 1.52 : 1.942) * (1 - 0.115 * aero) * (cameraMode === 2 ? 1.06 : 1);
+    const lens = narrow ? Math.min(1.52, ar * 3.02) : portrait ? 1.52 : 1.942;
+    q = lens * (1 - 0.115 * aero) * (cameraMode === 2 ? 1.06 : 1);
   }
   const b = basis(theta, pitch, roll);
   look3 = [b[0], b[3], b[6], b[1], b[4], b[7], b[2], b[5], b[8]];
@@ -2745,7 +2764,8 @@ function paintMarket() {
   }
   $("chartInk").style.clipPath = "inset(0 " + Math.max(0, 100 - (q * 100) / 51) + "% 0 0)";
   $("chain").textContent = vehicle.maxx > 0 ? "MAXXING  " + vehicle.maxx.toFixed(1) + "s" : "RALLY  " + vehicle.combo + " / 3";
-  $("chain").classList.toggle("on", vehicle.maxx > 0);
+  $("rally").classList.toggle("on", vehicle.maxx > 0);
+  $("candles").dataset.count = vehicle.maxx > 0 ? 3 : vehicle.combo;
 }
 function stockPath() {
   const a = course.a,
@@ -2877,7 +2897,7 @@ function swapCam() {
 function introDraw() {
   const val = load("camera");
   if ([0, 1, 2].includes(val)) cameraMode = val;
-  $("camera").hidden = !renderer;
+  $("rotate").hidden = $("camera").hidden = !renderer;
   $("camera").innerHTML = icon('<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>');
   $("camera").onclick = swapCam;
   window.addEventListener("keydown", (e) => {
@@ -2885,7 +2905,7 @@ function introDraw() {
   });
   const h = $("home");
   h.addEventListener("pointerdown", (e) => {
-    if (!renderer || e.target.closest("button, a") || !e.isPrimary) return;
+    if (!renderer || !e.target.closest("#showroom") || e.target.closest("button, a") || !e.isPrimary) return;
     h.setPointerCapture(e.pointerId);
     ui3.drag = { id: e.pointerId, x: e.clientX, a: yawOffset };
   });
@@ -2896,7 +2916,9 @@ function introDraw() {
   };
   h.onlostpointercapture = () => (ui3.drag = null);
   if (!renderer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ends = performance.now() + 4200;
   function animate(t) {
+    if (t > ends) return;
     if (!document.hidden && stage === "home" && renderer && !ui3.drag && t - ui3.lastTime > 83) {
       ui3.lastTime = t;
       scene();
@@ -2984,7 +3006,8 @@ const expand = $("fullscreen");
 if (document.fullscreenEnabled) {
   const syncFullscreen = () => {
     const active = !!document.fullscreenElement;
-    expand.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+    expand.title = active ? "Exit fullscreen" : "Enter fullscreen";
+    expand.setAttribute("aria-label", expand.title);
     expand.innerHTML = icon(active
       ? '<path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/>'
       : '<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>');
@@ -3003,6 +3026,7 @@ if (document.fullscreenEnabled) {
   };
 }
 lettering();
+prepareGarage();
 soundIcon();
 setTrack(trackNo);
 introDraw();

@@ -62,9 +62,10 @@ export function createOnline(ui) {
   function panel(label, title, content) {
     ui.panel();
     sheet.classList.add("net-panel");
-    sheet.innerHTML = '<div class="row"><span class="micro acid">' + label +
-      '</span><button class="net-small" id="netBack">Garage</button></div><h2>' + title +
+    sheet.innerHTML = '<div class="row panel-nav"><button id="netBack"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg> Garage</button>' +
+      '<span class="micro highlight">' + label + '</span></div><h2>' + title +
       '</h2>' + content + '<p role="status" class="net-status" id="netStatus"></p>';
+    sheet.setAttribute("aria-label", title);
     $("netBack").onclick = exit;
     $("netBack").focus({ preventScroll: true });
   }
@@ -78,24 +79,26 @@ export function createOnline(ui) {
 
   function menu(course = ui.course(), invite = "") {
     reset();
-    panel(course + "c / " + track(course).name, "Race online", `
+    panel(course + "c / " + track(course).name, "Multiplayer", `
       <label class="micro" for="driver">Public driver name</label>
       <input id="driver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="quick-match" id="find">
+      <button class="quick-match primary" id="find">
         <svg viewBox="0 0 32 24" aria-hidden="true" fill="currentColor"><path d="M4 2h8l-2 6H2zm16 0h8l-2 6h-8zM10 8h8l-2 6H8zm16 0h6l-2 6h-6zM2 14h6l-2 6H0zm14 0h8l-2 6h-8z"/></svg>
-        <span>Find a race<small>Public · Random track · Up to 4 drivers</small></span>
-        <span aria-hidden="true">›</span>
+        <span>Find a race</span>
+        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
-      <p>Race other players worldwide. If you’re still alone after 10 seconds, three CPU rivals join. Only player times count on the global leaderboard.</p>
+      <p>Up to four drivers on a random track. After 10 seconds alone, you’ll race three CPU rivals. Only player times count.</p>
+      <div class="rule micro">Race this circuit</div>
       <div class="actions">
         <button id="host" class="secondary">Private room</button>
         <button id="solo" class="secondary">Ranked solo</button>
       </div>
-      <div class="net-tabs">
-        <input id="code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false">
+      <label class="micro" for="code">Room code</label>
+      <div class="net-tabs room-entry">
+        <input id="code" maxlength="8" placeholder="8 characters" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="net-small" id="join">Join room</button>
       </div>
-      <button id="showBoard" class="micro acid">Global leaderboard ↗</button>`);
+      <button id="showBoard" class="highlight">Global leaderboard →</button>`);
     $("driver").value = name();
     $("code").value = invite;
     if (invite) {
@@ -151,16 +154,20 @@ export function createOnline(ui) {
   function search(s) {
     panel("Public race / " + s.room.course + "c", track(s.room.course).name, `
       <div class="match-rail">
-        <span class="micro acid" id="matchLabel" role="status">Searching</span>
+        <span class="micro highlight" id="matchLabel" role="status">Searching</span>
         <b id="matchTime" class="mono"></b>
       </div>
       <div id="roster"></div>
-      <p id="matchHint"></p>
+      <div id="waitBar"><i></i></div><p id="matchHint"></p>
       <button id="cancelMatch" class="net-small">Cancel search</button>`);
     $("cancelMatch").onclick = () => { exit(); menu(); };
     s.updateClock = () => {
       const deadline = s.room.closes || s.room.cpuAt;
-      const left = Math.ceil((deadline - performance.now() - s.offset) / 1000);
+      const remaining = deadline - performance.now() - s.offset;
+      const left = Math.ceil(remaining / 1000);
+      const duration = s.room.closes ? 7000 : 10000;
+      const fraction = remaining / duration;
+      $("waitBar").firstElementChild.style.transform = "scaleX(" + Math.max(0, Math.min(1, fraction)) + ")";
       $("matchTime").textContent = s.room.closes
         ? left > 0 ? "Grid locks in " + left + "s" : "Locking grid…"
         : left > 0 ? "Bots in " + left + "s" : "Checking grid…";
@@ -206,9 +213,9 @@ export function createOnline(ui) {
   }
 
   function line(p, right, rank) {
-    const chip = rank ? '<b class="place">' + pad(rank) + '</b>' :
+    const chip = rank ? '<b class="place" data-rank="' + rank + '">' + pad(rank) + '</b>' :
       '<i style="background:' + ui.colors[p.paint][2] + '"></i>';
-    return '<div class="net-line' + (p.you ? " acid" : "") + '">' + chip +
+    return '<div class="net-line' + (p.you ? " highlight" : "") + '">' + chip +
       '<strong>' + esc(p.name) + ' <small>' + (p.cpu ? "CPU" : "#" + esc(p.tag)) + (p.you ? " · YOU" : "") +
       '</small></strong><b class="mono">' + right + '</b></div>';
   }
@@ -220,11 +227,15 @@ export function createOnline(ui) {
     panel("World times / " + track(course).name, "Leaderboard", `
       <div class="net-tabs">${tracks.map((t) =>
         `<button class="net-tab" aria-pressed="${course === t.stock}">${t.stock}</button>`).join("")}</div>
-      <div id="boardRows">Loading times…</div>
+      <div class="rank-head micro"><span>Rank</span><span>Driver</span><span>Best time</span></div>
+      <div id="boardRows" aria-live="polite">Loading times…</div>
       <div id="personal"></div>
       <div class="actions"><button id="compete" class="primary">Race ${course} online</button></div>
-      <p>Top 20 · Best time per driver · Live rooms and ranked solo</p>`);
-    sheet.querySelectorAll(".net-tab").forEach((b) => b.onclick = () => board(b.textContent));
+      <p>Top 20 times from multiplayer and ranked solo. Each driver appears once per circuit.</p>`);
+    sheet.querySelectorAll(".net-tab").forEach((b) => b.onclick = () => {
+      board(b.textContent);
+      sheet.querySelector('.net-tab[aria-pressed="true"]').focus({ preventScroll: true });
+    });
     $("compete").onclick = () => menu(course);
     try {
       const { rows } = await request(null, course);
@@ -233,7 +244,7 @@ export function createOnline(ui) {
         ? rows.slice(0, 20).map((p) => line(p, time(p.ms), p.place)).join("")
         : "<p>No times yet. Set the first lap on " + track(course).name + ".</p>";
       const you = rows.find((p) => p.you);
-      if (you) $("personal").innerHTML = '<p class="acid">Your best · #' + you.place + " · " + time(you.ms) + "</p>";
+      if (you) $("personal").innerHTML = '<p class="highlight">Your best · #' + you.place + " · " + time(you.ms) + "</p>";
     } catch (error) {
       if (token !== generation) return;
       $("boardRows").textContent = errorText(error);
@@ -420,7 +431,7 @@ export function createOnline(ui) {
       const s = session;
       s.results = true;
       panel(s.room.course + "c / " + track(s.room.course).name, s.room.cpuRace ? "CPU race results" : "Race results", `
-        <div id="finishList"></div><p class="acid" id="worldPlace"></p>
+        <div id="finishList"></div><p class="highlight" id="worldPlace"></p>
         ${s.room.cpuRace ? "<p>CPU times are simulated. Only your time can enter the leaderboard.</p>" : ""}
         <div class="actions"><button class="primary" id="finishBoard">Leaderboard</button>
         <button class="secondary" id="again">Race again</button></div>`);
