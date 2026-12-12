@@ -304,9 +304,9 @@ ${drops(d)}
   <a href="/race" tabindex="-1" aria-hidden="true"><img src="/race/cover.jpg" width="1200" height="800" loading="lazy" decoding="async" alt=""></a>
   <div>
     <h2 id="race-h">Drive the leaderboard.</h2>
-    <p class="v2-lead">We turned 52 hourly scores from the December 4–6 Weekend War into three tracks. Race NVDA, TSLA or SNDK, collect green candles and beat your best time.</p>
+    <p class="v2-lead">We turned 52 hourly scores from the December 4–6 Weekend War into three tracks. Invite up to three friends or race solo for the fastest time on NVDA, TSLA or SNDK.</p>
     <a class="v2-btn v2-btn--primary" href="/race">Race the Weekend ${ARROW}</a>
-    <p class="v2-cap">Keyboard or touch · No wallet needed</p>
+    <p class="v2-cap"><a href="/race?board=1">Global leaderboard</a> · No wallet needed</p>
   </div>
 </section>
 ${statement()}

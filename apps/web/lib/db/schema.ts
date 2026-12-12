@@ -2,6 +2,7 @@ import type { CupEntry, CupResult } from "../cups/rules";
 import type { DropEntry } from "../drops/rules";
 import {
   pgTable,
+  primaryKey,
   varchar,
   integer,
   timestamp,
@@ -64,3 +65,19 @@ export const tickerDrops = pgTable("ticker_drops", {
   rulesHash: varchar("rules_hash", { length: 66 }).notNull(),
   entries: jsonb("entries").$type<DropEntry[]>().default([]).notNull(),
 });
+
+export const raceRooms = pgTable("ticker_race_rooms", {
+  code: varchar("code", { length: 8 }).primaryKey(),
+  creator: varchar("creator", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  revision: integer("revision").default(0).notNull(),
+  state: jsonb("state").notNull(),
+});
+
+export const raceTimes = pgTable("ticker_race_times", {
+  course: varchar("course", { length: 8 }).notNull(),
+  driver: varchar("driver", { length: 64 }).notNull(),
+  name: varchar("name", { length: 14 }).notNull(),
+  ms: integer("ms").notNull(),
+  postedAt: timestamp("posted_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({ pk: primaryKey({ columns: [t.course, t.driver] }) }));

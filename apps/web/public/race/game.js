@@ -1,6 +1,5 @@
-// Race the Weekend · Ticker Tribes. Scores are frozen so saved ghosts replay on the same course.
-// Source: https://indexer-production-96a5f2b0.up.railway.app/wars/1796418000/timeline
-
+import { HZ, tracks, buildTrack, read, roadW, step, padLane, newCar, drive, mask, finishTime } from "./engine.js";
+import { createOnline } from "./online.js";
 const $ = (id) => document.getElementById(id);
 const game = $("game"),
   screenCanvas = $("screen"),
@@ -52,47 +51,7 @@ function glow(c, x, y, r, rgb, a) {
   g.addColorStop(1, "rgba(" + rgb + ",0)");
   oval(c, g, x, y, r);
 }
-const tracks = [
-  {
-    name: "Palm Coast",
-    stock: "NVDA",
-    type: "Club",
-    step: 72,
-    power: 0.84,
-    pace: 48,
-    a: [
-      0, -6, -26, -33, -32, -39, -32, -25, -27, -27, -26, -25, -23, -27, -35, -32, -39, -40, -32, -43,
-      -43, -31, -36, -37, -32, -29, -29, -33, -30, -29, -27, -26, -28, -28, -29, -27, -27, -26, -23,
-      -22, -17, -20, 20, 14, 15, 16, 21, 27, 19, 13, 11, 10,
-    ],
-  },
-  {
-    name: "Red Canyon",
-    stock: "TSLA",
-    type: "Sport",
-    step: 80,
-    power: 1.08,
-    pace: 51.4,
-    a: [
-      0, 2, 0, -9, -12, -14, -9, -4, -4, -3, -3, -3, -1, -5, -8, -7, -12, -12, -8, -12, -13, -3, -4, -7,
-      -6, -4, -5, -6, -5, -3, -5, -3, -4, -2, -3, -4, -3, -3, -2, -2, 0, 0, 9, 9, 10, 8, 10, 11, 12, 10,
-      8, 10,
-    ],
-  },
-  {
-    name: "Night Port",
-    stock: "SNDK",
-    type: "Pro",
-    step: 90,
-    power: 1.22,
-    pace: 54,
-    a: [
-      0, -2, -20, -35, -33, -33, -18, -2, -11, -8, -4, -3, -2, -7, -11, -2, -2, -1, 20, 7, 5, 27, 23,
-      17, 21, 21, 22, 11, 14, 20, 16, 18, 17, 17, 16, 20, 20, 21, 28, 29, 32, 27, 43, 38, 37, 38, 50,
-      52, 33, 19, 19, 22,
-    ],
-  },
-];
+
 const colors = [
   ["Vermilion", "#ff7044", "#fc3322", "#b71511", "#660e22"],
   ["Pearl", "#fcfff8", "#e9edeb", "#9daac0", "#424f61"],
@@ -114,50 +73,11 @@ let W,
   stage = "home",
   trial = false,
   record = null;
-const roadW = 6.6,
-  step = 4;
-let heights, curves, headings, centres, roadEnd;
-// Source: /wars/1796418000/timeline. Smooth the hourly knots before integrating curvature.
-function buildTrack() {
-  const { a, step: spacing, power } = (course = tracks[trackNo]);
-  const peak = Math.max(...a),
-    base = Math.min(...a),
-    norm = a.map((v) => (v - base) / (peak - base));
-  const n = (i) => norm[clamp(i, 0, 51)];
-  function sample(s) {
-    const i = Math.floor(s),
-      t = s - i,
-      u = t * t * (3 - 2 * t);
-    return mix(n(i), n(i + 1), u);
-  }
-  roadEnd = spacing * 51;
-  heights = [];
-  curves = [];
-  headings = [];
-  centres = [];
-  let heading = 0,
-    center = 0;
-  for (let i = 0; i <= Math.ceil((roadEnd + 900) / step); i++) {
-    const z = i * step,
-      t = z / spacing;
-    const endFade = clamp((roadEnd - z) / 160, 0, 1),
-      fade = clamp((z - 64) / 110, 0, 1) * endFade;
-    const slope =
-      (sample(t + 1.22) - sample(t - 1.22)) * 0.72 + (sample(t + 2.2) - sample(t - 2.2)) * 0.28;
-    const k = Math.tanh(slope * 5.6) * power * 0.00365 * fade;
-    curves.push(k);
-    headings.push(heading);
-    centres.push(center);
-    center += heading * step + 0.5 * k * step * step;
-    heading += k * step;
-    const smooth = (sample(t - 1) + sample(t + 1) + sample(t) * 2) * 0.25;
-    heights.push((smooth * 10 + sin(t * 0.64 + trackNo) * 1.8) * fade);
-  }
-}
-function read(data, z) {
-  const a = clamp(z / step, 0, data.length - 1.001),
-    i = Math.floor(a);
-  return mix(data[i], data[i + 1], a - i);
+let circuit, heights, curves, headings, centres, roadEnd;
+function loadTrack() {
+  course = tracks[trackNo];
+  circuit = buildTrack(trackNo);
+  ({ heights, curves, headings, centres, roadEnd, gates } = circuit);
 }
 function stamp(t) {
   const x = Math.floor(t * 100 + 0.0001);
@@ -752,9 +672,7 @@ function gantry(p) {
         ctx.fillRect(x + s * w * (0.39 + i * 0.06), y + w * j * 0.057, s * w * 0.06, w * 0.057);
     }
 }
-function padLane(i) {
-  return [-0.62, 0.62, 0, 0.62, -0.62, 0][Math.floor(i / 48) % 6] || 0;
-}
+
 function road(a, b, i) {
   if (a.y <= b.y || b.y >= H || a.y <= 0) return;
   const col = roadColor,
@@ -1058,7 +976,7 @@ const clearInputs = () => {
 let challenger = null,
   countdown,
   ghostLog = [],
-  lastPad = -1,
+
   messageUntil = 0,
   gridKey = "",
   pausedFrom,
@@ -1134,22 +1052,9 @@ function tell(msg, duration = 0.85) {
   messageUntil = runningTime + duration;
 }
 function atStart() {
-  vehicle = {
-    x: 0,
-    z: 0,
-    speed: 0,
-    vx: 0,
-    steer: 0,
-    slip: 0,
-    brake: false,
-    boosting: false,
-    energy: 68,
-    lock: 0,
-    bump: 0,
-    drafting: false,
-  };
+  vehicle = newCar();
   const paints = colors.map((_, i) => i).filter((i) => i !== paintNo);
-  rivals = trial
+  rivals = online.active ? online.rivals : trial
     ? []
     : Array.from({ length: 5 }, (_, i) => ({
         x: [-3.65, 3.65, -2, 2.45, -0.7][i],
@@ -1163,7 +1068,7 @@ function atStart() {
   runningTime = 0;
   shake = 0;
   replay = null;
-  lastPad = -1;
+
   messageUntil = 0;
   endTimer = 0;
   ghostLog = [];
@@ -1173,59 +1078,14 @@ function atStart() {
 function physics(dt) {
   const v = vehicle,
     oldZ = v.z;
-  const s = Number(controls.right) - Number(controls.left);
-  const k = read(curves, v.z + 5);
-  v.steer = mix(v.steer, s, 1 - Math.exp(-dt * 10.6));
-  v.brake = controls.brake;
-  v.lock = Math.max(0, v.lock - dt);
-  v.bump = Math.max(0, v.bump - dt);
-  const boost = (maxx > 0 || (controls.nitro && v.energy > 0)) && !v.brake && v.lock <= 0;
-  if (boost && !v.boosting) tone(130, 750, 0.38, 0.13, "triangle");
-  v.boosting = boost;
-  let slipstream = false;
-  for (let r of rivals) {
-    const rel = r.z - v.z,
-      gap = Math.abs(r.x - v.x);
-    if (rel > 4.5 && rel < 31 && gap < 1.9) slipstream = true;
-  }
-  v.drafting = slipstream;
-  v.energy = clamp(v.energy + dt * (maxx > 0 ? 0 : boost ? -26 : slipstream ? 13 : 2.3), 0, 100);
-  if (v.energy < 0.01) v.lock = 0.85;
-  const margin = Math.abs(v.x);
-  const top = maxx > 0 ? 90 : boost ? 79 : slipstream ? 62 : 57;
-  const push = (maxx > 0 ? 26 : boost ? 17 : 11.8) * clamp(1 - (v.speed / top) ** 3, 0.12, 1);
-  const drag = margin > 5.78 ? clamp((v.speed - 14) * 1.4, 0, 24) : 0;
-  v.speed = clamp(v.speed + dt * ((v.brake ? -21 : v.speed > top ? -12 : push) - drag), 0, 90);
-  const tire = clamp(v.speed / 14, 0, 1);
-  const out = k * v.speed * v.speed * 0.57;
-  const intent = v.steer * (v.brake ? 11.1 : 9.35) * tire - out;
-  v.vx = mix(v.vx, intent, 1 - Math.exp(-dt * (v.brake ? 8.5 : 5.7)));
-  v.x += v.vx * dt;
-  v.slip = clamp((Math.abs(v.vx) + Math.abs(out) * 0.55 - 8.7) * 0.24 + (v.brake ? 0.31 : 0), 0, 1);
-  if (margin > 5.78) v.slip = 0.8;
-  if (Math.abs(v.x) > 6.41) {
-    const dir = Math.sign(v.x);
-    v.x = dir * 6.35;
-    v.vx = -dir * 2;
-    if (v.bump <= 0) {
-      v.speed *= 0.75;
-      v.bump = 0.72;
-      shake = 0.78;
-      v.lock = 0.55;
-      tone(110, 33, 0.24, 0.24, "sawtooth");
-      tell("Barrier  /  speed lost", 0.68);
-    }
-  }
-  v.z += v.speed * dt;
-  market(dt);
-  const idx = Math.floor(v.z / step);
-  if (idx % 48 === 26 && idx !== lastPad && Math.abs(v.x - padLane(idx) * roadW) < 1.56) {
-    lastPad = idx;
-    v.energy = Math.min(100, v.energy + 24);
-    tone(660, 1000, 0.19);
-    tell("Charge +24", 0.66);
-  }
-  for (let r of rivals) {
+  const bits = mask(controls);
+  if (online.active) online.input(bits);
+  const drafting = !online.active && rivals.some((r) =>
+    r.z - v.z > 4.5 && r.z - v.z < 31 && Math.abs(r.x - v.x) < 1.9);
+  drive(vehicle, circuit, bits, drafting, feedback);
+  follow = mix(follow, v.vx, 1 - Math.exp(-dt * 6));
+  fly = mix(fly, v.boosting ? (v.maxx ? 1.42 : 1) : 0, 1 - Math.exp(-dt * 6.5));
+  if (!online.active) for (let r of rivals) {
     const prev = r.z,
       ahead = read(curves, r.z + 37),
       i = r.seed;
@@ -1274,7 +1134,7 @@ function physics(dt) {
   }
   shake = Math.max(0, shake - 2.1 * dt);
   runningTime += dt;
-  if (trial) {
+  if (trial && !online.active) {
     if (ghostLog.length <= runningTime * 10 && ghostLog.length < 7200)
       ghostLog.push([Math.round(v.z * 10), Math.round(v.x * 100)]);
     const rival = challenger || record;
@@ -1294,7 +1154,7 @@ function physics(dt) {
   }
 }
 function place() {
-  return 1 + rivals.filter((r) => r.z > vehicle.z).length;
+  return 1 + rivals.filter((r) => !r.out && r.z > vehicle.z).length;
 }
 function showHud() {
   paintMarket();
@@ -1302,14 +1162,15 @@ function showHud() {
     v = vehicle;
   const pct = clamp((v.z / roadEnd) * 100, 0, 100);
   const lead = replay ? Math.round(v.z - replay.z) : 0;
-  const current =
-    trial && replay
+  const current = online.active
+    ? rivals.length ? p + "<small> / " + (rivals.length + 1) + "</small>" : Math.floor(pct) + "<small>%</small>"
+    : trial && replay
       ? (lead > 0 ? "+" : "") + lead + "<small> m</small>"
       : trial
         ? Math.floor(pct) + "<small>%</small>"
         : p + "<small> / 6</small>";
   if (current !== drawnPlace) {
-    if (trial) $("tag").textContent = replay ? "vs ghost" : "Course";
+    if (trial && !online.active) $("tag").textContent = replay ? "vs ghost" : "Course";
     $("place").innerHTML = current;
     drawnPlace = current;
   }
@@ -1348,7 +1209,7 @@ function bindScreen(name) {
   stage = name;
   $("home").hidden = !["home", "help"].includes(name);
   $("hud").hidden = !["count", "racing", "finish"].includes(name);
-  $("overlay").hidden = !["help", "paused", "results", "ghosts"].includes(name);
+  $("overlay").hidden = !["help", "paused", "results", "ghosts", "online"].includes(name);
   if (!$("overlay").hidden) $("sheet").scrollTop = 0;
   motor();
 }
@@ -1366,8 +1227,7 @@ function retrieveRecord() {
 function setTrack(index) {
   challenger = null;
   trackNo = (index + tracks.length) % tracks.length;
-  buildTrack();
-  startStock();
+  loadTrack();
   if (renderer) {
     try {
       courseMesh();
@@ -1408,10 +1268,10 @@ function startRace() {
   cancelAnimationFrame(frameId);
   initAudio();
   atStart();
-  $("tag").textContent = trial ? "Course" : "Position";
+  $("tag").textContent = online.active ? (rivals.length ? "Live" : "Ranked") : trial ? "Course" : "Position";
   $("progress").innerHTML = "<span></span>" + "<b></b>".repeat(rivals.length + 1);
   $("notice").textContent =
-    trial && (challenger || record) ? "Beat " + stamp((challenger || record).time) : "";
+    !online.active && trial && (challenger || record) ? "Beat " + stamp((challenger || record).time) : "";
   $("callout").textContent = "3";
   drawnPlace = "";
   countdown = 3;
@@ -1424,8 +1284,14 @@ function startRace() {
   scene();
   frameId = requestAnimationFrame(frame);
 }
-function pauseGame() {
+function pauseGame(event) {
   if (stage !== "racing" && stage !== "count") return;
+  if (online.active) {
+    clearInputs();
+    if (document.hidden || event?.type === "blur") return;
+    online.confirmExit();
+    return;
+  }
   pausedFrom = stage;
   cancelAnimationFrame(frameId);
   clearInputs();
@@ -1460,14 +1326,15 @@ function resumeGame() {
 }
 let raceResult;
 function crossLine() {
-  runningTime -= Math.max(0, vehicle.z - roadEnd) / Math.max(vehicle.speed, 1);
+  runningTime = finishTime(Math.round(runningTime * HZ), vehicle, roadEnd);
   const best = !record || runningTime < record.time;
   raceResult = { best, previous: record?.time, rank: place(), time: runningTime };
-  if (best && (!trial || runningTime < 720)) {
+  if (online.active) online.finish();
+  else if (best && (!trial || runningTime < 720)) {
     record = { time: runningTime, path: trial ? ghostLog : [] };
     save(gridKey, record);
   }
-  if (!record) record = { time: runningTime, path: [] };
+  if (!online.active && !record) record = { time: runningTime, path: [] };
   clearInputs();
   vehicle.boosting = false;
   bindScreen("finish");
@@ -1477,6 +1344,7 @@ function crossLine() {
   [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.45, 0.21, "triangle", i * 0.11));
 }
 function results() {
+  if (online.active) return online.results();
   bindScreen("results");
   const { best, rank, time, previous } = raceResult;
   const title = trial
@@ -1500,9 +1368,9 @@ function results() {
     title +
     "</h2>" +
     '<div class="row"><span>Green candles / Maxxing</span><b class="mono acid">' +
-    caught +
+    vehicle.caught +
     " collected · " +
-    maxxes +
+    vehicle.maxxes +
     " surges</b></div>" +
     '<div class="row"><span>Finish time</span><b class="mono">' +
     stamp(time) +
@@ -1549,7 +1417,30 @@ function frame(t) {
   last = t;
   if (stage === "racing") slowFrames = clamp(slowFrames + (dt > 0.033 ? 1 : -0.45), 0, 55);
   now = t / 1000;
-  if (stage === "count") {
+  if (online.active && (stage === "count" || stage === "racing")) {
+    // Use the room clock even on low-FPS devices. Online races can't be paused.
+    const elapsed = online.elapsed();
+    if (elapsed < 0) {
+      const n = Math.ceil(-elapsed);
+      $("callout").textContent = n > 3 ? "READY" : n;
+      if (n < countdown && n <= 3) tone(412, 410, 0.22, 0.22, "triangle");
+      countdown = n;
+    } else {
+      if (stage === "count") {
+        stage = "racing";
+        tone(854, 870, 0.42, 0.27, "triangle");
+      }
+      const target = Math.min(Math.floor(elapsed * HZ), HZ * 300);
+      while (online.ticks < target) {
+        physics(1 / HZ);
+        if (vehicle.z >= roadEnd) {
+          crossLine();
+          break;
+        }
+      }
+      online.interpolate(dt, vehicle.z);
+    }
+  } else if (stage === "count") {
     let n = Math.ceil(countdown);
     countdown -= dt;
     if (countdown <= 0) {
@@ -1642,9 +1533,11 @@ for (let k of Object.keys(controls)) {
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   const code = e.code;
+  if (e.target.tagName === "INPUT" && code !== "Escape") return;
   if (code === "Escape" || code === "KeyP") {
     if (e.repeat) return;
-    if (stage === "help" || stage === "ghosts") backHome();
+    if (stage === "online") online.exit();
+    else if (stage === "help" || stage === "ghosts") backHome();
     else if (stage === "paused") resumeGame();
     else pauseGame();
     return;
@@ -2634,7 +2527,7 @@ function useClassic(why) {
   buildError = why;
   console.warn("Using canvas mode", why);
   if (course) {
-    buildTrack();
+    loadTrack();
     art();
     if (vehicle) classicScene();
   }
@@ -2790,73 +2683,41 @@ function scene() {
   }
 }
 
-let activeClock = 0,
-  hour = -1,
-  runningGate = 0,
-  maxx = 0,
-  combo = 0,
-  caught = 0,
-  mistakes = 0,
-  maxxes = 0;
-function startStock() {
-  gates = [];
-  const a = course.a;
-  for (let i = 3; i <= 48; i += 3) {
-    const change = a[i] - a[i - 3];
-    if (!change) continue;
-    const lane = (((Math.floor(i / 3) + Math.abs(change) + trackNo) % 3) - 1) * 3.84;
-    gates.push({ hour: i, change, z: i * course.step, x: lane, green: change > 0 });
-  }
-}
+let activeClock = 0, hour = -1;
 function resetMarket() {
   hour = -1;
-  runningGate = 0;
-  combo = 0;
-  maxx = 0;
-  caught = 0;
-  mistakes = 0;
-  maxxes = 0;
   fly = 0;
   follow = 0;
   runFX = [];
 }
-function market(dt) {
-  const v = vehicle;
-  maxx = Math.max(0, maxx - dt);
-  follow = mix(follow, v.vx, 1 - Math.exp(-dt * 6));
-  fly = mix(fly, v.boosting ? (maxx ? 1.42 : 1) : 0, 1 - Math.exp(-dt * 6.5));
-  const g = gates[runningGate];
-  if (g && v.z + 1.75 >= g.z) {
-    runningGate++;
-    if (Math.abs(g.x - v.x) < 1.57) {
-      runFX.push({ time: runningTime, green: g.green });
-      if (g.green) {
-        caught++;
-        combo++;
-        v.energy = Math.min(100, v.energy + 32);
-        tone(680, 1030, 0.24, 0.25);
-        tone(920, 1270, 0.23, 0.16, "sine", 0.08);
-        tell("Rally  +32 boost");
-        if (combo >= 3) {
-          maxx = 3.4;
-          combo = 0;
-          maxxes++;
-          v.energy = 100;
-          v.lock = 0;
-          tell("MAXXING", 1.3);
-          tone(240, 1160, 0.72, 0.17, "triangle");
-        }
-      } else {
-        mistakes++;
-        combo = 0;
-        v.energy = Math.max(0, v.energy - 22);
-        v.lock = 0.36;
-        maxx = 0;
-        shake = 0.32;
-        tone(353, 90, 0.29, 0.18, "triangle");
-        tell("Pullback  −22 boost");
-      }
-    }
+function feedback(event) {
+  switch (event) {
+    case "boost": tone(130, 750, 0.38, 0.13, "triangle"); break;
+    case "bump":
+      shake = 0.78;
+      tone(110, 33, 0.24, 0.24, "sawtooth");
+      tell("Barrier  /  speed lost", 0.68);
+      break;
+    case "charge":
+      tone(660, 1000, 0.19);
+      tell("Charge +24", 0.66);
+      break;
+    case "green":
+      runFX.push({ time: runningTime, green: true });
+      tone(680, 1030, 0.24, 0.25);
+      tone(920, 1270, 0.23, 0.16, "sine", 0.08);
+      tell("Rally  +32 boost");
+      break;
+    case "surge":
+      tell("MAXXING", 1.3);
+      tone(240, 1160, 0.72, 0.17, "triangle");
+      break;
+    case "red":
+      runFX.push({ time: runningTime, green: false });
+      shake = 0.32;
+      tone(353, 90, 0.29, 0.18, "triangle");
+      tell("Pullback  −22 boost");
+      break;
   }
 }
 function paintMarket() {
@@ -2881,8 +2742,8 @@ function paintMarket() {
       '" stroke="#5fffc8" fill="none" stroke-width="2.5"/>';
   }
   $("chartInk").style.clipPath = "inset(0 " + Math.max(0, 100 - (q * 100) / 51) + "% 0 0)";
-  $("chain").textContent = maxx > 0 ? "MAXXING  " + maxx.toFixed(1) + "s" : "RALLY  " + combo + " / 3";
-  $("chain").classList.toggle("on", maxx > 0);
+  $("chain").textContent = vehicle.maxx > 0 ? "MAXXING  " + vehicle.maxx.toFixed(1) + "s" : "RALLY  " + vehicle.combo + " / 3";
+  $("chain").classList.toggle("on", vehicle.maxx > 0);
 }
 function stockPath() {
   const a = course.a,
@@ -2922,7 +2783,7 @@ function fxPass(t) {
       flare(at(s * 0.64, 0.65, -2.39), "255,25,4", 0.255, vehicle.brake ? 0.97 : 0.56, 1.8);
       flare(at(s * 0.705, 0.71, -2.39), "255,60,12", 0.059, 0.77, 5);
       if (!menuScene && vehicle.boosting) {
-        const plumes = maxx > 0 ? "60,255,105" : "24,153,255";
+        const plumes = vehicle.maxx > 0 ? "60,255,105" : "24,153,255";
         flare(at(s * 0.716, 0.24, -2.6), plumes, 0.45, 0.86);
         for (const e of [0.624, 0.838]) {
           const a = ndc(at(s * e, 0.23, -2.48)),
@@ -2939,7 +2800,7 @@ function fxPass(t) {
     }
   }
   if (!menuScene) {
-    for (let i = runningGate; i < gates.length && gates[i].z < vehicle.z + 145; i++) {
+    for (let i = vehicle.runningGate; i < gates.length && gates[i].z < vehicle.z + 145; i++) {
       const a = gates[i],
         c = a.green ? "33,255,127" : "255,25,40";
       const dz = a.z - vehicle.z;
@@ -2957,7 +2818,7 @@ function fxPass(t) {
           y = H * sin(angle);
         line(
           fc,
-          "rgba(" + (maxx ? "103,254,157" : "140,215,255") + "," + 0.38 * fly * g + ")",
+          "rgba(" + (vehicle.maxx ? "103,254,157" : "140,215,255") + "," + 0.38 * fly * g + ")",
           1 + r() * 1.6,
           W * 0.5 + x * d,
           H * 0.405 + y * d,
@@ -2991,14 +2852,14 @@ function raceEffects(c) {
     }
     c.restore();
   }
-  if (maxx > 0 || runFX.length) {
+  if (vehicle.maxx > 0 || runFX.length) {
     let a = runFX[runFX.length - 1],
-      col = maxx || a.green ? "39,251,183" : "255,20,62";
+      col = vehicle.maxx || a.green ? "39,251,183" : "255,20,62";
     let g = c.createRadialGradient(W / 2, H / 2, H * 0.26, W / 2, H / 2, Math.hypot(W, H) * 0.5);
     g.addColorStop(0, "rgba(" + col + ",0)");
     g.addColorStop(
       1,
-      "rgba(" + col + "," + (maxx ? 0.48 : 0.35 * (1 - (runningTime - a.time) / 0.61)) + ")",
+      "rgba(" + col + "," + (vehicle.maxx ? 0.48 : 0.35 * (1 - (runningTime - a.time) / 0.61)) + ")",
     );
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
@@ -3045,7 +2906,7 @@ function introDraw() {
 function classicLights() {
   fc.clearRect(0, 0, W, H);
   if (menuScene) return;
-  for (let i = runningGate; i < gates.length && gates[i].z < vehicle.z + 175; i++) {
+  for (let i = vehicle.runningGate; i < gates.length && gates[i].z < vehicle.z + 175; i++) {
     const a = gates[i],
       p = project(a.z),
       x = p.x + (a.x * F) / p.d,
@@ -3061,6 +2922,29 @@ function classicLights() {
   }
   raceEffects(fc);
 }
+
+let localPaint;
+const online = createOnline({
+  course: () => course.stock,
+  paint: () => paintNo,
+  save, load, initAudio, colors,
+  panel() {
+    cancelAnimationFrame(frameId);
+    clearInputs();
+    bindScreen("online");
+  },
+  start(stock, paint) {
+    localPaint = paintNo;
+    if (stock !== course.stock) setTrack(tracks.findIndex((t) => t.stock === stock));
+    paintNo = paint;
+    startRace();
+  },
+  garage() {
+    if (localPaint !== undefined) paintNo = localPaint;
+    localPaint = undefined;
+    backHome();
+  },
+});
 
 const fx = $("effects"),
   fc = fx.getContext("2d");
@@ -3119,3 +3003,4 @@ lettering();
 soundIcon();
 setTrack(trackNo);
 introDraw();
+online.init();
