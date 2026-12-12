@@ -1,0 +1,80 @@
+/* Local and online race results share the same compact, keyboard-accessible lap review. */
+.lap-review {
+  --up: #77e3bf;
+  --down: #ff949d;
+  border-block: 1px solid var(--divider);
+  margin-top: 12px;
+}
+.lap-review summary {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 12px 0;
+  color: var(--blue-text);
+  cursor: pointer;
+  font-weight: 750;
+  list-style: none;
+}
+.lap-review summary::-webkit-details-marker { display: none; }
+.lap-review summary:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.lap-review summary svg { transition: transform .18s var(--m-ease); }
+.lap-review[open] summary svg { transform: rotate(180deg); }
+.lap-review summary:hover { color: white; }
+.lap-total { font: 500 13px/1.3 var(--font-mono); color: white; }
+.lap-stats, .lap-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  font: 600 14px/1.4 var(--font-text);
+  color: #dae2ed;
+}
+.lap-stats { grid-column: 1 / -1; }
+.lap-up { color: var(--up); }
+.lap-down { color: var(--down); }
+.lap-heading { margin: 4px 0 6px; color: var(--quiet); }
+.lap-heading b { color: white; font-weight: 700; }
+.lap-chart {
+  position: relative;
+  display: flex;
+  height: 76px;
+  background: repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px 25px);
+}
+.lap-chart svg { width: 100%; height: 100%; min-width: 0; opacity: .68; }
+.lap-chart .selected { opacity: 1; background: #3c8aff4d; box-shadow: inset 0 -2px var(--blue-text); }
+/* A single native range provides scrubbing, taps, arrow keys, Home and End.
+   Match the invisible thumb width to each candle's column. */
+#sheet .lap-chart input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.lap-chart input::-webkit-slider-thumb { appearance: none; width: var(--column); height: 76px; background: transparent; }
+.lap-chart input::-moz-range-thumb { width: var(--column); height: 76px; background: transparent; border: none; }
+.lap-controls {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin: 10px 0;
+}
+.lap-controls button { border: 1px solid var(--divider); border-radius: 50%; }
+.lap-controls button:hover { background: #3c8aff33; border-color: var(--blue-text); }
+.lap-controls button:active { transform: scale(.96); }
+.lap-controls span { display: block; font: 500 clamp(11px, 1.4cqw, 13px)/1.4 var(--font-mono); margin-top: 3px; }
+#sheet .lap-tip { margin: 6px 0 12px; font-size: 15px; color: #dae2ed; }
+@container (width < 370px) {
+  .lap-stats, .lap-heading { font-size: 13px; }
+  .lap-controls { font-size: 14px; }
+}

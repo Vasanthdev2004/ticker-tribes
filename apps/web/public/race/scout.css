@@ -1,0 +1,96 @@
+#explore {
+  color: #c3ddff;
+  min-height: 44px;
+  gap: 8px;
+  font-size: clamp(11px, 1cqw, 15px);
+}
+#explore svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+#explore:hover { color: white; }
+#game #scout {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(14px, 4cqh, 38px) var(--edge);
+  background: linear-gradient(#050910bc, transparent 35%, transparent 54%, #050910f5);
+  text-shadow: 0 1px 9px #020510;
+}
+.scout-head, .scout-actions { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.scout-head { align-items: flex-start; }
+#scout .secondary { background: #0c101cba; }
+#scout .secondary:hover { background: #243046; }
+.scout-map { width: clamp(128px, 18cqw, 285px); }
+.scout-map svg { width: 100%; filter: drop-shadow(0 2px 5px #050911); }
+.scout-map path { fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#scoutTravel { stroke: #458dff; }
+#scoutPin { fill: var(--blue); stroke: white; stroke-width: 2.5; }
+.scout-dock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px 5cqw;
+  align-items: center;
+}
+#scoutTrack, #scoutDistance { color: #d3e6ff; }
+#game #scoutArea {
+  color: white;
+  font: 850 italic clamp(28px, 4cqw, 68px)/1.1 var(--font-display);
+  letter-spacing: -.04em;
+  margin: 5px 0 0;
+}
+.scout-info { display: grid; gap: 4px; text-align: right; font-size: clamp(14px, 1.35cqw, 21px); }
+#scoutGate { font-weight: 800; }
+#scoutGate[data-move=up] { color: #78ffcd; }
+#scoutGate[data-move=down] { color: #ff9fa9; }
+.scout-strip { min-width: 0; }
+.scout-strip .mono { font-size: clamp(11px, 1.1cqw, 16px); }
+.scout-chart { position: relative; height: clamp(44px,7cqh,86px); margin: 4px 0 0; }
+.scout-chart svg { width: 100%; height: 100%; }
+#scoutPosition {
+  position: absolute;
+  inset: 0; width: 100%; height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+  appearance: none;
+  background: none;
+  touch-action: none;
+}
+#scoutPosition::-webkit-slider-thumb { appearance: none; background: white; width: 4px; height: clamp(44px,7cqh,86px); border-radius: 3px; box-shadow: 0 1px 8px #060716; }
+#scoutPosition::-moz-range-thumb { background: white; width: 4px; height: clamp(44px,7cqh,86px); border: 0; }
+.scout-actions button { min-width: 122px; }
+@container (width < 710px) and (height > 510px) {
+  #game #scout { background: linear-gradient(#030915d4,transparent 27%,transparent 48%,#060b14e8 80%,#060b14); }
+  .scout-dock { grid-template-columns: 1fr; gap: 11px; }
+  .scout-info { text-align: left; gap: 1px; }
+  .scout-actions button { flex: 1; padding-inline: 8px; }
+  #scout .primary { padding-inline: 8px; }
+  .scout-strip .mono { font-size: 10px; }
+  #explore { font-size: 11px; }
+}
+@container (height <= 510px) {
+  #selection .section-label:has(#explore:not([hidden])) {
+    display: flex;
+    position: absolute;
+    top: -50px;
+    left: 31%;
+    height: 44px;
+  }
+  #selection #stepTrack { display: none; }
+  .scout-dock { gap: 3px 14px; }
+  .scout-actions button { min-width: 92px; }
+  #scout .scout-actions button { padding-inline: 14px; font-size: 14px; }
+  .scout-map { max-width: 116px; }
+  .scout-info { font-size: 13px; }
+}
+
+@container (height <= 510px) and (width < 740px) {
+  .scout-strip .mono { font-size: 10px; gap: 4px; }
+  #scoutDistance { white-space: nowrap; }
+  #explore { font-size: 0; gap: 0; width: 44px; }
+}
