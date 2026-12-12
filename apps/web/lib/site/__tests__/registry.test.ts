@@ -11,6 +11,7 @@ vi.mock("@/lib/site/html", () => import("../html"));
 vi.mock("@/lib/site/pages", () => import("../pages"));
 vi.mock("@/lib/site/match", () => import("../match"));
 vi.mock("@/lib/relay/store", () => ({ fastest: vi.fn() }));
+vi.mock("@/lib/relay/config", () => import("../../relay/config"));
 vi.mock("@/lib/relay/rules", () => ({ relayOrigin: vi.fn() }));
 
 function army(ticker: string, id: number, open = true): Army {
@@ -22,6 +23,26 @@ const nvda = army("NVDA", 1);
 const roster = [nvda, intel, ant];
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("lists the fastest relay and replay on the deployed NVDA page", async () => {
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("DATABASE_URL", "postgres://test.invalid/relay");
+  try {
+    const { GET } = await import("../../../app/army/[ticker]/route");
+    const { fastest } = await import("@/lib/relay/store");
+    const { relayOrigin } = await import("@/lib/relay/rules");
+    vi.mocked(relayOrigin).mockReturnValueOnce("https://test.example");
+    vi.mocked(fastest).mockResolvedValueOnce({ id: "a".repeat(24), result: "b".repeat(24), captain: "Ace", guest: "Sky", ms: 67890 });
+    vi.stubGlobal("fetch", async (url: string) => Response.json(url.endsWith("/armies") ? roster
+      : url.endsWith("/wars/current") ? { now: 1, war: null, next: null } : []));
+    const response = await GET(new Request("https://test.example/army/NVDA"), { params: { ticker: "NVDA" } });
+    expect(fastest).toHaveBeenCalledWith("https://test.example");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const html = await response.text();
+    expect(html).toContain("67.890 s");
+    expect(html).toContain("/race?relay=" + "a".repeat(24) + "&amp;run=" + "b".repeat(24));
+  } finally { vi.unstubAllEnvs(); }
+});
 
 it("keeps registry IDs, actual activations and closed rows when indexer order changes", async () => {
   vi.stubGlobal("fetch", async () => Response.json([ant, nvda, intel]));

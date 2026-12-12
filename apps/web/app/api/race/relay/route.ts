@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { RaceError } from "@/lib/race/rules";
-import { relayOrigin } from "@/lib/relay/rules";
-import { complete, prepare, publish, view } from "@/lib/relay/service";
+import { RaceError } from "../../../../lib/race/rules";
+import { relayOrigin } from "../../../../lib/relay/rules";
+import { complete, prepare, publish, view } from "../../../../lib/relay/service";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -9,7 +9,7 @@ const json = (v: unknown, status = 200) => NextResponse.json(v, { status, header
 
 function failure(e: unknown) {
   if (e instanceof RaceError) return json({ error: e.message }, e.status);
-  return json({ error: "Verification pending. Check the local server and Base connection, then retry." }, 503);
+  return json({ error: "Relay verification is temporarily unavailable. Please retry." }, 503);
 }
 
 export async function GET(request: Request) {

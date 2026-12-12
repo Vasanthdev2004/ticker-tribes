@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./wallet-pages.css";
 import { footerColumns, LEGAL_LINE } from "@/lib/site/navigation";
+import { relayEnabled } from "@/lib/relay/config";
 import { Providers } from "./providers";
 import { Header } from "@/components/Header";
 import { MiniAppBoot } from "@/components/MiniAppBoot";
@@ -55,7 +56,7 @@ export default function RootLayout({
           <MiniAppBoot />
           <RememberWallet />
           <div className="flex min-h-screen flex-col">
-            <Header relayEnabled={!process.env.VERCEL} />
+            <Header relayEnabled={relayEnabled()} />
             <main className="flex-1" id="top" tabIndex={-1}>{children}</main>
             <footer className="v2-footer">
               <div className="v2-footer__cols">
