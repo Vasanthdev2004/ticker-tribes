@@ -9,8 +9,11 @@ export const dynamic = "force-dynamic";
 export function GET(req: Request) {
   const url = new URL(req.url);
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? url.origin).replace(/\/$/, "");
-  const title = "Race the Weekend 3D · Ticker Tribes";
-  const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Find a public race, invite friends or set a global time. No wallet needed.";
+  const relay = url.searchParams.has("relay");
+  const title = relay ? "Pass the Wheel · NVDAc relay · Ticker Tribes" : "Race the Weekend 3D · Ticker Tribes";
+  const description = relay
+    ? "One car. Two drivers. One lap. An NVDAc holder drives the opening leg on Palm Coast and a guest finishes without a wallet."
+    : "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Find a public race, invite friends or set a global time. No wallet needed.";
   const embed = { origin, url: "/race", image: "/race/cover.jpg", button: "Race the Weekend" };
   return page(html`<html lang="en" data-type="software" data-ground="sky" data-motion data-radius="soft" data-buttons="pill">
 <head>
@@ -28,7 +31,7 @@ export function GET(req: Request) {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="fc:miniapp" content="${miniAppEmbed(embed)}">
   <meta name="fc:frame" content="${miniAppEmbed(embed, true)}">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/tribes/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/race/urbanist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/race/dmmono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/system.css">
@@ -53,9 +56,7 @@ export function GET(req: Request) {
       <a class="skip" href="#start">Skip to start race</a>
       <header id="top">
         <a class="brand" href="/" aria-label="Back to Ticker Tribes">
-          <svg viewBox="0 0 38 24" fill="currentColor" aria-hidden="true">
-            <path d="M6 1h9l-2 7h-9zm16 0h9l-2 7h-9zM12 8h9l-2 7h-9zm16 0h9l-2 7h-9zM2 15h9l-2 7H0zm16 0h9l-2 7h-9z"/>
-          </svg>Ticker Tribes
+          <img src="/tribes/favicon.svg" width="26" height="26" alt=""><span>Ticker Tribes</span>
         </a>
         <nav id="net" aria-label="Racing">
           <span aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6l2-5q.3-1 2-1h10q1.7 0 2 1l2 5v6H3Zm0-6h18M6 15h2m8 0h2M2 10h2m16 0h2M5 18v2m14-2v2"/></svg>Garage</span>

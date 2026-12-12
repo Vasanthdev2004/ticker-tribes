@@ -1,5 +1,11 @@
 /* Race the Weekend. The garage and HUD each occupy one viewport. */
 @font-face {
+  font-family: Geist;
+  src: url("/tribes/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: Urbanist;
   src: url("./urbanist.woff2") format("woff2");
   font-weight: 400 900;
@@ -167,14 +173,12 @@ button:active:not(:disabled) { transform: scale(.97) translateY(1px); }
 }
 .brand {
   justify-self: start;
-  gap: 10px;
+  gap: 9px;
   min-height: 44px;
-  font-size: clamp(20px, 1.85cqw, 31px);
-  font-weight: 850;
-  letter-spacing: -.055em;
+  font: 700 18px/1.25 Geist, system-ui, sans-serif;
+  letter-spacing: -.045em;
   white-space: nowrap;
 }
-.brand svg { width: 1.48em; color: var(--cerulean); }
 #net, #net > *, #tools, #mode button { display: flex; align-items: center; }
 #net { gap: 3cqw; height: 100%; }
 #net > * {
@@ -409,7 +413,6 @@ button:active:not(:disabled) { transform: scale(.97) translateY(1px); }
 }
 @container (width < 365px) {
   #net svg { display: none; }
-  .brand { gap: 6px; font-size: 18px; }
   .paint { width: 38px; }
   .paint::before { inset: 12px 9px; }
   .paint::after { inset: 7px 4px; }
@@ -456,17 +459,20 @@ button:active:not(:disabled) { transform: scale(.97) translateY(1px); }
   #spark { width: 72px; }
   #tools .icon { background: none; border: none; }
   .circuit svg { top: 6px; right: 6px; height: 16px; width: 16px; }
-  .brand { font-size: 18px; }
   #circuits { gap: 7px; }
   .circuit { padding: 8px; border-radius: 9px; }
   .circuit strong { font-size: clamp(12px, 2cqw, 16px); }
   .paint::before { inset: 12px; }
   .paint::after { inset: 7px; }
 }
+/* Leave the home link and all three tools tappable in a short, single-row header. */
+@container (width < 680px) and ((height <= 510px) or (aspect-ratio >= 1.12)) {
+  .brand { min-width: 44px; justify-content: start; }
+  .brand span { display: none; }
+}
 @container (height <= 510px) and (width < 720px) {
-  #net svg, .brand svg { display: none; }
+  #net svg { display: none; }
   #grid { grid-template-columns: 1fr 36%; }
-  .brand { font-size: 16px; }
   #net > * { font-size: 12px; }
   #mode button { font-size: 11px; }
   .circuit { padding: 5px; }
@@ -673,12 +679,31 @@ kbd:nth-child(n+3) { margin-left: 16px; }
 .sheet .actions { flex-wrap: wrap; }
 .sheet .actions button { flex: 1 1 auto; }
 #sheet button { min-height: 44px; }
+#sheet.relay-panel h2 { font-size: clamp(34px, 4.1cqw, 62px); }
+.relay-panel .relay-note { font-size: 14px; color: #bccbdd; }
+.relay-evidence { margin-block: 10px; color: var(--blue-text); }
+.relay-evidence summary { padding-block: 10px; font-weight: 700; cursor: pointer; }
+.relay-evidence summary:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.relay-panel .row span { overflow-wrap: anywhere; }
+.relay-panel .row b { font-variant-numeric: tabular-nums; }
+.relay-label { display: grid; gap: 8px; font-weight: 700; }
+.relay-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; padding-block: 17px; border-block: 1px solid var(--divider); }
+.relay-stats b { display: grid; gap: 6px; font-size: clamp(19px, 2.3cqw, 28px); }
+.relay-stats small { color: #b9c8d9; font: 500 11px/1.35 var(--font-mono); }
+.relay-time { font: 500 clamp(30px, 4cqw, 54px)/1.4 var(--font-mono); color: #82b5ff; }
+#game.relay-mode #overlay { background: linear-gradient(90deg,#060a10fc 0,#060a10e8 37%,#060a1033 76%); }
+@media (max-width:760px), (orientation:portrait) {
+  #game.relay-mode #overlay { background: linear-gradient(0deg,#050b12fa 35%,#050b12bd 85%,#050b1266); align-items: flex-end; }
+  #sheet.relay-panel { width: 100%; max-height: 94%; }
+  #sheet.relay-panel p { font-size: 14px; }
+}
 #sheet .actions button { padding-inline: 20px; min-height: 50px; }
 #sheet :is(#resume, #retry) { flex-basis: 100%; font-size: 21px; }
 #sheet .panel-nav { padding: 0; margin-bottom: 18px; border-top: 0; border-bottom: 1px solid var(--divider); }
-#netBack { gap: 7px; padding-right: 12px; }
-#netBack svg { width: 18px; }
-#netBack:hover { color: var(--blue-text); }
+.panel-nav .relay-back { display: inline-flex; flex: none; align-items: center; min-height: 44px; color: inherit; }
+#netBack, .panel-nav .relay-back { gap: 7px; padding-right: 12px; }
+#netBack svg, .panel-nav .relay-back svg { width: 18px; }
+#netBack:hover, .panel-nav .relay-back:hover { color: var(--blue-text); }
 .net-panel label { display: block; color: var(--quiet); margin: 1.35em 0 .6em; }
 .net-panel input {
   height: 50px;

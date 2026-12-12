@@ -1085,8 +1085,7 @@ function physics(dt) {
   const drafting = !online.active && rivals.some((r) =>
     r.z - v.z > 4.5 && r.z - v.z < 31 && Math.abs(r.x - v.x) < 1.9);
   drive(vehicle, circuit, bits, drafting, feedback);
-  follow = mix(follow, v.vx, 1 - Math.exp(-dt * 6));
-  fly = mix(fly, v.boosting ? (v.maxx ? 1.42 : 1) : 0, 1 - Math.exp(-dt * 6.5));
+  followCar(v, dt);
   if (!online.active) for (let r of rivals) {
     const prev = r.z,
       ahead = read(curves, r.z + 37),
@@ -1247,7 +1246,7 @@ function setTrack(index) {
   menuText();
   atStart();
   resize();
-  save("settings", [trackNo, paintNo, trial]);
+  if (!params.has("relay")) save("settings", [trackNo, paintNo, trial]);
 }
 function backHome() {
   cancelAnimationFrame(frameId);
@@ -1294,7 +1293,9 @@ function startRace() {
   scene();
   frameId = requestAnimationFrame(frame);
 }
+let pauseRelay;
 function pauseGame(event) {
+  if (pauseRelay) return pauseRelay();
   if (stage !== "racing" && stage !== "count") return;
   if (online.active) {
     clearInputs();
@@ -1423,7 +1424,8 @@ function results() {
   $("retry").focus({ preventScroll: true });
 }
 function frame(t) {
-  const dt = clamp((t - last) / 1000, 0, 0.12);
+  const wallTime = Math.max(0, (t - last) / 1000);
+  const dt = Math.min(wallTime, 0.12);
   last = t;
   if (stage === "racing") slowFrames = clamp(slowFrames + (dt > 0.033 ? 1 : -0.45), 0, 55);
   now = t / 1000;
@@ -1452,7 +1454,7 @@ function frame(t) {
     }
   } else if (stage === "count") {
     let n = Math.ceil(countdown);
-    countdown -= dt;
+    countdown -= wallTime;
     if (countdown <= 0) {
       stage = "racing";
       tone(854, 870, 0.42, 0.27, "triangle");
@@ -2705,6 +2707,10 @@ function scene() {
 }
 
 let activeClock = 0, hour = -1;
+function followCar(v, dt) {
+  follow = mix(follow, v.vx, 1 - Math.exp(-dt * 6));
+  fly = mix(fly, v.boosting ? (v.maxx ? 1.42 : 1) : 0, 1 - Math.exp(-dt * 6.5));
+}
 function resetMarket() {
   hour = -1;
   fly = 0;
@@ -3001,6 +3007,11 @@ try {
 const requestedArmy = params.get("army")?.toUpperCase();
 const requestedTrack = tracks.findIndex((t) => t.stock === requestedArmy);
 if (requestedTrack !== -1) trackNo = requestedTrack;
+if (params.has("relay")) {
+  trackNo = 0;
+  trial = true;
+  paintNo = 3;
+}
 
 const expand = $("fullscreen");
 if (document.fullscreenEnabled) {
@@ -3030,4 +3041,56 @@ prepareGarage();
 soundIcon();
 setTrack(trackNo);
 introDraw();
-online.init();
+if (!params.has("relay")) online.init();
+else {
+  bindScreen("relay");
+  $("progress").innerHTML = "<span></span><b></b>";
+  $("sheet").classList.add("relay-panel", "net-panel");
+  game.classList.add("relay-mode");
+  record = null;
+  scene();
+  import("./relay.js").then(({ openRelay }) => openRelay(params, {
+    controls, feedback, tell,
+    onPause(fn) { pauseRelay = fn; },
+    ready() {
+      clearInputs();
+      resetMarket();
+      initAudio();
+      messageUntil = 0;
+      drawnPlace = "";
+      game.focus({ preventScroll: true });
+    },
+    beep(n) { tone(n ? 412 : 854, n ? 410 : 870, 0.22, 0.22, "triangle"); },
+    panel() {
+      clearInputs();
+      bindScreen("relay");
+      $("overlay").hidden = false;
+    },
+    render(car, seconds, screen, count, hint) {
+      now = performance.now() / 1000;
+      if (seconds < runningTime || (screen === "relay" || screen === "count") && stage !== screen) {
+        shake = 0;
+        resetMarket();
+      } else {
+        const dt = seconds - runningTime;
+        followCar(car, dt);
+        shake = Math.max(0, shake - 2.1 * dt);
+      }
+      if (stage === "racing") slowFrames = clamp(slowFrames + (now - last / 1000 > .033 ? 1 : -.45), 0, 55);
+      last = now * 1000;
+      vehicle = car;
+      runningTime = seconds;
+      if (stage !== screen) bindScreen(screen);
+      showHud();
+      $("callout").textContent = count;
+      if (runningTime >= messageUntil || screen !== "racing") $("notice").textContent = hint;
+      $("tag").textContent = "Relay";
+      if (hour === 42) $("points").textContent = "−20 → +20 PTS";
+      scene();
+      motor();
+    },
+  })).catch(() => {
+    $("overlay").hidden = false;
+    $("sheet").innerHTML = '<h2>Relay unavailable</h2><a href="/race">Return to the garage</a>';
+  });
+}
