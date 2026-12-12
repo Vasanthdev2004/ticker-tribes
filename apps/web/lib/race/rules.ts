@@ -8,6 +8,7 @@ const LOST = 25_000;
 // the first driver. Private lobbies retain their longer reconnect window.
 const SEARCH_LOST = 6000;
 const FILL_WINDOW = 7000;
+const CPU_WAIT = 10_000;
 export const courses = tracks.map((t) => t.stock);
 
 export class RaceError extends Error {
@@ -30,7 +31,7 @@ export type Room = {
   course: string;
   start: number;
   drivers: Driver[];
-  match?: { code: string; closes: number };
+  match?: { code: string; closes: number; cpuAt?: number };
 };
 export type Command = { action: string; name?: string; paint?: number; from?: number; inputs?: string };
 
@@ -69,8 +70,21 @@ function matchmake(room: Room, id: string, cmd: Command, now: number) {
   } else {
     throw new RaceError("Search expired. Find a new race.", 410);
   }
-  if (room.drivers.length < 2) match.closes = 0;
-  else if (!match.closes) match.closes = now + FILL_WINDOW;
+  // Only a continuously solo search can fall back. Joining and leaving are
+  // resolved before the deadline, so an arriving opponent always takes priority.
+  if (room.drivers.length < 2) {
+    match.closes = 0;
+    if (!room.drivers.length) match.cpuAt = 0;
+    else if (!match.cpuAt) match.cpuAt = now + CPU_WAIT;
+    else if (now >= match.cpuAt) {
+      // The browser simulates the field. Only the human has a server slot.
+      room.start = now + 4000;
+      match.cpuAt = 0;
+    }
+    return;
+  }
+  match.cpuAt = 0;
+  if (!match.closes) match.closes = now + FILL_WINDOW;
   if (room.drivers.length === 4 || (match.closes && now >= match.closes)) {
     room.start = now + 6000;
     match.closes = 0;
@@ -130,7 +144,10 @@ export function apply(room: Room, id: string, cmd: Command, now: number) {
 export function snapshot(room: Room, code: string, id: string, now: number) {
   return {
     code, course: room.course, start: room.start, now,
-    ...(room.match && { public: true, closes: room.match.closes }),
+    ...(room.match && {
+      public: true, closes: room.match.closes, cpuAt: room.match.cpuAt ?? 0,
+      cpuRace: room.start > 0 && room.drivers.length === 1,
+    }),
     drivers: room.drivers.map((p) => ({
       name: p.name, tag: p.id.slice(0, 5), you: id === p.id, paint: p.paint,
       ticks: p.ticks, ms: p.ms, out: retired(p, room, now),
