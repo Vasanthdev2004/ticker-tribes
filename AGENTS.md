@@ -96,3 +96,4 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `apps/web/` live races and global time leaderboard | codex | implemented |
 | `apps/web/` public race matchmaking | codex | implemented |
 | `apps/web/` public queue computer opponents | codex | implemented |
+| `apps/web/` Race the Weekend interface and garage | codex | implemented |
