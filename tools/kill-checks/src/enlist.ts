@@ -42,7 +42,7 @@ const [deployerNonce] = await Promise.all([client.getTransactionCount({ address:
 const registry = getContractAddress({ from: DEPLOYER, nonce: BigInt(deployerNonce) });
 
 let failed = 0;
-console.log(`Simulated buy of $${usd} and enlist, all ten armies (read-only, eth_simulateV1)\n`);
+console.log(`Simulated buy of $${usd} and enlist, ${STOCK_TOKENS.length} configured stocks (read-only, eth_simulateV1)\n`);
 for (const token of STOCK_TOKENS) {
   const pool = WAR_PRICE_POOLS.find((p) => p.ticker === token.ticker)!;
   try {

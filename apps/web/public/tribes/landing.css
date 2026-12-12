@@ -75,6 +75,8 @@
 .rt-block p a:hover,.rt-more a:hover,.rt-circuit-title a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rt-more { margin-top: 16px; color: var(--muted); font-size: 14px; align-items: center; }
 .rt-more a { flex: none; }
+.rt-stock-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.rt-stock-links a { min-height: 44px; }
 .rt-columns,.rt-row { display: grid; align-items: center; grid-template-columns: 8% 30% 1fr 1fr 1.5fr 6%; text-align: right; }
 .rt-columns { min-height: 38px; color: var(--muted); font-size: 13px; }
 .rt-columns :nth-child(-n+2),.rt-place { text-align: left; }

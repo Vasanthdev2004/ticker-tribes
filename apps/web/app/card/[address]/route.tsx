@@ -52,7 +52,7 @@ async function markUri(
     const bytes = new Uint8Array(await res.arrayBuffer());
     let bin = "";
     for (const b of bytes) bin += String.fromCharCode(b);
-    return `data:image/svg+xml;base64,${btoa(bin)}`;
+    return `data:image/${src.endsWith(".png") ? "png" : "svg+xml"};base64,${btoa(bin)}`;
   } catch {
     return null; // the tile shows the ticker instead
   }
@@ -204,7 +204,7 @@ export async function GET(
                 fontWeight: 700,
               }}
             >
-              {c ? c.ticker : "10 armies"}
+              {c ? c.ticker : "Stock armies"}
             </div>
             <div style={{ fontSize: 26, color: MUTED }}>
               {c ? `${c.company} stock on Base` : "Tokenized stocks on Base"}
@@ -255,7 +255,7 @@ export async function GET(
             <div style={{ display: "flex", gap: 64 }}>
               <Fig label="Enlisted" value={c.enlisted} />
               <Fig label="Recruits" value={String(c.recruits)} />
-              <Fig label="Army rank" value={c.armyRank === null ? "Pending" : `#${c.armyRank} of 10`} />
+              <Fig label="Army rank" value={c.armyRank === null ? "Pending" : `#${c.armyRank} of ${armies.filter((a) => a.snapshotAt !== null).length}`} />
             </div>
             <div style={{ fontSize: 26, color: MUTED }}>{c.wallet}</div>
           </div>

@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { EnlistFlow } from "@/components/enlist/EnlistFlow";
+import { directoryLink, initialArmy } from "@/components/enlist/army";
 import { ReferralBanner } from "@/components/ReferralBanner";
+import { getArmies } from "@/lib/site/data";
 
 export const metadata = {
   title: "Join an army: Ticker Tribes",
@@ -21,7 +24,11 @@ const NO_BUY = new Set(["US", "PR", "GU", "VI", "AS", "MP", "UM"]);
  * enlists a wallet that already holds the stock. Everyone still confirms they are not a US person before any step.
  * Local development has no country header, so there buying follows the build setting.
  */
-export default function Account({ searchParams }: { searchParams: { army?: string; back?: string } }) {
+export default async function Account({ searchParams }: { searchParams: { army?: string | string[]; back?: string; ref?: string | string[] } }) {
   const country = headers().get("x-vercel-ip-country")?.toUpperCase();
-  return <EnlistFlow initialTicker={searchParams.army} banner={<ReferralBanner />} back={safeBack(searchParams.back)} allowBuy={country ? !NO_BUY.has(country) : process.env.NODE_ENV === "development"} />;
+  const { armies } = await getArmies();
+  const roster = armies.map(({ id, ticker, open }) => ({ id, ticker, open }));
+  const selected = initialArmy(roster, searchParams.army);
+  if (!selected) redirect(directoryLink(searchParams.army, searchParams.ref));
+  return <EnlistFlow key={selected.id} initial={selected} armies={roster} banner={<ReferralBanner />} back={safeBack(searchParams.back)} allowBuy={country ? !NO_BUY.has(country) : process.env.NODE_ENV === "development"} />;
 }

@@ -5,7 +5,7 @@ import { navigation } from "../navigation";
 import { shell2 } from "../shell2";
 
 it("keeps the same primary destinations on home, data and wallet routes", () => {
-  const expected = ["/#armies", "/war", "/race", "/drops", "/ranks", "/proof"];
+  const expected = ["/#armies", "/stocks", "/war", "/race", "/drops", "/ranks", "/proof"];
   for (const path of ["/", "/war", "/army/AAPL", "/account", "/cups", "/drops/demo", "/proof"]) {
     const { primary, more } = navigation(path, false);
     expect(primary.map(link => {
@@ -20,7 +20,7 @@ it("keeps the same primary destinations on home, data and wallet routes", () => 
 
 it("identifies the current section for nested routes, ignoring query parameters", () => {
   for (const [path, label] of [
-    ["/army/NVDA?ref=0xabc", "Armies"], ["/account?army=NVDA", "Armies"],
+    ["/army/NVDA?ref=0xabc", "Armies"], ["/account?army=NVDA", "Armies"], ["/stocks?q=ANT", "Stocks"],
     ["/war/match?a=META&b=SNDK", "Weekend War"], ["/drops/test", "Drops"],
     ["/ranks", "Ranks"], ["/proof", "Proof"], ["/stats", "Stats"], ["/cups/id", "Stockholder Cups"],
   ]) {

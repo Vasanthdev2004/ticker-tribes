@@ -1,5 +1,5 @@
 /** The data pages: one army, the stats, a soldier. Each opens on the lit page hero (kit.ts); the data sits in panels below. */
-import { STOCK_TOKENS, type StockToken } from "@ticker-tribes/shared";
+import type { StockToken } from "@ticker-tribes/shared";
 
 import {
   COMPANY,
@@ -101,7 +101,7 @@ export function armyPage(d: ArmyData): Raw {
   const o: ShellOptions = {
     title: `${t.ticker} Army: holders of ${COMPANY[t.ticker]} stock on Base`,
     path: `/army/${t.ticker}${d.referrer ? `?ref=${d.referrer}` : ""}`,
-    embedButton: `Join the ${t.ticker} Army`,
+    embedButton: a.open ? `Join the ${t.ticker} Army` : `See the ${t.ticker} Army`,
     description: `Track active holders of ${t.symbol}, hold-streak leaders, recruiters and enlistments in the ${t.ticker} Army.`,
     home: "/",
   };
@@ -110,8 +110,10 @@ export function armyPage(d: ArmyData): Raw {
   ${pageHero({
     crumb: html`<a href="/#armies">Armies</a> / ${t.ticker}`,
     title: `${t.ticker} Army`,
-    lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your wallet to enlist.`,
-    actions: html`<a class="btn btn--primary" href="/account?army=${t.ticker}${d.referrer ? `&ref=${d.referrer}` : ""}">Join ${t.ticker} Army${arrow()}</a>
+    lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. ${a.open ? "Hold $1 or more in your wallet to enlist." : "Enlistment is currently closed."}`,
+    actions: html`${a.open
+      ? html`<a class="btn btn--primary" href="/account?army=${t.ticker}${d.referrer ? `&ref=${d.referrer}` : ""}">Join ${t.ticker} Army${arrow()}</a>`
+      : html`<a class="btn btn--primary" href="/stocks">Explore stocks${arrow()}</a>`}
         <a class="btn btn--secondary" href="/war/match?a=${t.ticker}&amp;b=${t.ticker === "NVDA" ? "TSLA" : "NVDA"}${d.referrer ? `&amp;ref=${d.referrer}` : ""}">Challenge a rival</a>
         ${["NVDA", "TSLA", "SNDK"].includes(t.ticker) ? html`<a class="btn btn--secondary" href="/race?army=${t.ticker}">Race ${t.ticker}</a>` : ""}`,
     side: html`<div class="tt-armyseal">${stockMark(t.ticker, "xl")}
@@ -171,7 +173,7 @@ export function armyPage(d: ArmyData): Raw {
           : html`<p class="app-empty">${d.generals && d.available ? "No recruits have qualified yet." : "Recruiter data is temporarily unavailable."}</p>`,
         { aside: html`${insignia(7, 20)}` },
       )}
-      <p class="t-small muted tt-note-line">Your recruit link is this page's address with <span class="mono">?ref=yourWallet</span> at the end.</p></div>
+      ${a.open ? html`<p class="t-small muted tt-note-line">Your recruit link is this page's address with <span class="mono">?ref=yourWallet</span> at the end.</p>` : ""}</div>
     </div>
     ${panel("Latest moves", moves(d.activity, d.armies, d.war.now, "Every enlistment and defection appears here with its transaction."))}
   </div>
@@ -289,6 +291,7 @@ function duty(c: NonNullable<ReturnType<typeof cardModel>>, war: CurrentWar): Ra
 
 export function soldierPage(d: { address: string; member: Soldier | null; armies: Army[]; recruits: Recruit[] | null; origin: string; unavailable: boolean; war?: CurrentWar }): Raw {
   const c = d.unavailable ? null : cardModel(d.member, d.armies);
+  const open = d.armies.find((a) => a.id === d.member?.tribeId)?.open;
   const name = new Map(d.armies.map((a) => [a.id, a.ticker]));
   const o: ShellOptions = {
     title: c ? `Soldier #${c.soldierNumber} of the ${c.ticker} Army on Ticker Tribes` : "Shareholder Card on Ticker Tribes",
@@ -299,7 +302,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
     image: `/card/${d.address}`, // the card route draws the plain card while data is unavailable
     path: `/soldier/${d.address}`,
     embedImage: `/card/${d.address}?embed=1`,
-    embedButton: c ? `Join the ${c.ticker} Army` : "Choose an army",
+    embedButton: c && open ? `Join the ${c.ticker} Army` : "Choose an army",
     origin: d.origin,
   };
   const links = c ? shareLinks(d.origin, c) : null;
@@ -313,7 +316,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
     lead: c
       ? `Soldier #${c.soldierNumber}, enlisted ${c.enlisted}. ${c.snapshotPending ? "Awaiting the first daily snapshot since joining this army." : c.active ? `Held ${c.holding} of ${c.company} stock at the last snapshot.` : "Inactive at the last daily snapshot."}`
       : d.unavailable ? "Refresh to check this wallet’s membership again." : "Hold $1 or more of a Coinbase tokenized stock on Base, enlist, and the Shareholder Card appears here.",
-    actions: c
+    actions: c && open
       ? html`<a class="btn btn--primary" href="/account?army=${c.ticker}&amp;ref=${c.account}">Join ${c.ticker} Army${arrow()}</a>`
       : html`<a class="btn btn--primary" href="/#armies">Choose an army${arrow()}</a>`,
     side: d.unavailable ? undefined : card,
@@ -331,7 +334,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
     c && d.member && links
       ? html`<div class="wrap">
     ${duty(c, d.war ?? { now: Math.floor(Date.now() / 1000), war: null, next: null })}
-    <section class="tt-recruit">
+    ${open ? html`<section class="tt-recruit">
       <div>
         <h2>Your recruit link</h2>
         <p>Anyone who enlists through it counts for this soldier once they have held $1 or more for 24 hours.</p>
@@ -340,7 +343,7 @@ export function soldierPage(d: { address: string; member: Soldier | null; armies
         <code>${recruitUrl(d.origin, c)}</code>
         <button class="btn btn--primary" type="button" data-copy="${recruitUrl(d.origin, c)}" data-copied="Copied">Copy link</button>
       </div>
-    </section>
+    </section>` : ""}
     <div class="grid grid--top">
       <div class="span-8">${panel(
         "Daily snapshots",

@@ -1,5 +1,5 @@
 /** The shared page shell: head, nav, footer and the kit's scripts (markup follows public/assets starter). */
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
+import { FOUNDING_STOCKS } from "@ticker-tribes/shared";
 
 import { html, raw, type Raw } from "./html";
 import { THEME_BOOT, THEME_COLOR, THEME_KEY } from "./theme";
@@ -140,10 +140,10 @@ export function footer(o: ShellOptions, close: { h2: string; line: string }): Ra
       <div class="grid">
         <div class="span-4 stack-4">
           ${logo(h ? "/" : "#top")}
-          <p class="footer__lede">Army leaderboards for the ten Coinbase tokenized stocks on Base. The stock stays in your own wallet.</p>
+          <p class="footer__lede">Army leaderboards for Coinbase tokenized stocks on Base. The stock stays in your own wallet.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Armies</h3><ul>${STOCK_TOKENS.slice(0, 5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
-        <div class="span-2 footer__col"><h3>More armies</h3><ul>${STOCK_TOKENS.slice(5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
+        <div class="span-2 footer__col"><h3>Armies</h3><ul>${FOUNDING_STOCKS.slice(0, 5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
+        <div class="span-2 footer__col"><h3>More armies</h3><ul>${FOUNDING_STOCKS.slice(5).map((t) => html`<li><a href="/army/${t.ticker}">${t.ticker} Army</a></li>`)}</ul></div>
         <div class="span-2 footer__col"><h3>Game</h3><ul><li><a href="${h}#how">How it works</a></li><li><a href="/war">War Room</a></li><li><a href="/ranks">Ranks</a></li><li><a href="/stats">Stats</a></li><li><a href="${h}#questions">Questions</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Open source</h3><ul><li><a href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a></li><li><a href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">War rules in full</a></li></ul></div>
       </div>

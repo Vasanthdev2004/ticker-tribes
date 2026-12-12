@@ -2,12 +2,13 @@
  * Reads the indexer API for the site pages. An empty result is valid data.
  * Unavailable responses are kept separate so the UI can explain missing measurements.
  */
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
+import { FOUNDING_STOCKS, tokenByAddress } from "@ticker-tribes/shared";
 
 export interface Army {
   id: number;
   ticker: string;
   token: string;
+  feed?: string;
   open: boolean;
   members: number;
   activeMembers: number;
@@ -110,17 +111,27 @@ export function nextWarWindow(now: number): WarWindow {
   return { id: startAt, startAt, endAt: startAt + 51 * 3600, label: new Date((startAt - 21 * 3600) * 1000).toISOString().slice(0, 10) };
 }
 
-/** The ten armies in registry order, with live counts where the indexer has them. */
-export async function getArmies() {
+/** The indexer orders by holders. New army IDs depend on registration order, never on catalog position. */
+export async function getRegistryArmies(): Promise<Army[] | null> {
   const rows = await get<Army[]>("/armies");
-  const byTicker = new Map((rows ?? []).map((a) => [a.ticker, a]));
-  const armies = STOCK_TOKENS.map((t, i) => {
-    const a = byTicker.get(t.ticker);
-    return (
-      a ?? { id: i + 1, ticker: t.ticker, token: t.address, open: true, members: 0, activeMembers: 0, activeValueUsdMicros: "0", snapshotAt: null }
-    );
-  });
-  return { armies, live: !!rows && rows.length > 0, available: rows !== null };
+  if (!Array.isArray(rows)) return null;
+  const known = rows.filter((a) => a && Number.isInteger(a.id) && a.id > 0 && a.id <= 65535
+    && typeof a.token === "string" && typeof a.ticker === "string" && typeof a.open === "boolean"
+    && tokenByAddress(a.token)?.ticker === a.ticker
+    && (a.feed === undefined || (typeof a.feed === "string" && tokenByAddress(a.token)?.chainlinkFeed === a.feed.toLowerCase())));
+  // A conflicting mapping is unsafe to use for an enlistment.
+  return known.filter((a) => !known.some((b) => a !== b && (a.id === b.id || a.ticker === b.ticker)))
+    .sort((a, b) => a.id - b.id);
+}
+
+/** Preserve the original deployment's army pages during outages. These rows have no measured data. */
+export async function getArmies() {
+  const rows = await getRegistryArmies();
+  const armies = rows ?? FOUNDING_STOCKS.map((t, i): Army => ({
+    id: i + 1, ticker: t.ticker, token: t.address, open: true,
+    members: 0, activeMembers: 0, activeValueUsdMicros: "0", snapshotAt: null,
+  }));
+  return { armies, live: !!rows?.length, available: rows !== null };
 }
 
 export const rankArmies = (armies: Army[]) =>
@@ -193,7 +204,7 @@ export async function getMember(address: string) {
 }
 export const getRecruits = (address: string) => get<Recruit[]>(`/members/${address.toLowerCase()}/recruits?limit=20`);
 
-/** Company names for the ten tickers (plain facts, shown beside the ticker). */
+/** Company names shown beside army tickers. */
 export const COMPANY: Record<string, string> = {
   NVDA: "Nvidia",
   META: "Meta",
@@ -205,6 +216,9 @@ export const COMPANY: Record<string, string> = {
   SNDK: "Sandisk",
   SPCX: "SpaceX",
   TSLA: "Tesla",
+  ANT: "Anthropic",
+  CRCL: "Circle",
+  INTC: "Intel",
 };
 
 export function usd(micros: string | bigint | null): string {

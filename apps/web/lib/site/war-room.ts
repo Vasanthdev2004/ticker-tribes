@@ -3,8 +3,6 @@
  * every hourly scoring, and the feed of enlistments and defections. The page polls /war/live every 30 seconds
  * and moves the rows; everything shown comes from the indexer.
  */
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
-
 import {
   COMPANY,
   type Activity,
@@ -24,8 +22,6 @@ import { html, raw, type Raw } from "./html";
 import { pageHero, panel, podium, stockMark } from "./kit";
 import type { ShellOptions } from "./shell";
 import { shell2 as shell } from "./shell2";
-
-const tickerOf = (id: number) => STOCK_TOKENS[id - 1]?.ticker ?? "?";
 
 /** One row per army in rank order: the war's scores, or every army at zero before the first war. */
 export function standings(war: CurrentWar, armies: Army[]): WarArmy[] {
@@ -64,9 +60,9 @@ export function chartSvg(war: CurrentWar, timeline: ScorePoint[], wide = false):
 
   const byArmy = new Map<number, ScorePoint[]>();
   for (const p of timeline) byArmy.set(p.tribeId, [...(byArmy.get(p.tribeId) ?? []), p]);
-  const rankNow = new Map((w?.armies ?? []).map((a) => [a.tribeId, a.rank]));
+  const current = new Map((w?.armies ?? []).map((a) => [a.tribeId, a]));
   const series = [...byArmy.entries()]
-    .map(([id, pts]) => ({ id, pts, rank: rankNow.get(id) ?? pts.at(-1)!.rank }))
+    .map(([id, pts]) => ({ id, pts, rank: current.get(id)?.rank ?? pts.at(-1)!.rank }))
     .sort((a, b) => b.rank - a.rank); // the leaders drawn last, on top
 
   const days = [
@@ -87,7 +83,7 @@ export function chartSvg(war: CurrentWar, timeline: ScorePoint[], wide = false):
           const last = pts.at(-1)!;
           const tone = rank === 1 ? "lead" : rank <= 3 ? "top" : "rest";
           return html`<path class="tt-chart__line is-${tone}" d="${d}" pathLength="1"/>${
-            rank <= 5 ? html`<circle class="tt-chart__dot is-${tone}" cx="${X(last.at)}" cy="${Y(last.score)}" r="3.5"/><text class="tt-chart__end is-${tone}" x="${X(last.at) + 8}" y="${Y(last.score) + 4}">${tickerOf(id)}</text>` : ""
+            rank <= 5 ? html`<circle class="tt-chart__dot is-${tone}" cx="${X(last.at)}" cy="${Y(last.score)}" r="3.5"/><text class="tt-chart__end is-${tone}" x="${X(last.at) + 8}" y="${Y(last.score) + 4}">${current.get(id)?.ticker ?? ""}</text>` : ""
           }`;
         })
       : html`<path class="tt-chart__line is-rest" d="M${PAD.l} ${Y(0)} L${W - PAD.r} ${Y(0)}" pathLength="1"/>`
@@ -142,7 +138,8 @@ const ago = (now: number, ts: number) => {
   return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86_400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86_400)} d ago`;
 };
 
-export function feed(list: Activity[] | null, now: number): Raw {
+export function feed(list: Activity[] | null, now: number, armies: Army[]): Raw {
+  const tickerOf = (id: number) => armies.find((army) => army.id === id)?.ticker ?? "—";
   if (!list) return html`<p class="app-empty">Recent moves are temporarily unavailable.</p>`;
   if (!list.length) return html`<p class="app-empty">Enlistments and defections appear here as they happen, each with its transaction.</p>`;
   return html`<ul class="tt-feed">
@@ -197,10 +194,10 @@ function roomView(d: WarRoomData) {
     parts: {
       title: w ? html`War Room <span class="tt-phero__dim">${w.label}</span>` : html`War Room`,
       intro: html`${live
-        ? "Ten armies, scored every hour from onchain data: holders won and lost, and the stock's onchain price move."
+        ? "Every hour, armies earn points for net holder gains and their stock’s onchain price movement."
         : w && winner
           ? `${winner.ticker} Army won the war of ${w.label}. The board below is final.`
-          : "Ten armies compete every weekend on active holders and onchain price movement."}`,
+          : "Armies compete every weekend on active holders and onchain price movement."}`,
       phase: live
         ? html`<span class="tt-status is-live"><span class="app-live">Live</span></span>`
         : html`<span class="tt-status">${w ? "Final" : status === "unavailable" ? "Updates unavailable" : until ? "Next war" : "Awaiting scores"}</span>`,
@@ -225,17 +222,17 @@ function roomView(d: WarRoomData) {
             href: `/army/${encodeURIComponent(a.ticker)}`,
           })))
         : html``,
-      history: pastWars(d.wars),
+      history: pastWars(d.wars, d.armies),
     },
   };
 }
 
-function pastWars(wars: War[] | null): Raw {
+function pastWars(wars: War[] | null, armies: Army[]): Raw {
   if (wars === null) return html`<p class="app-empty">Past wars are temporarily unavailable.</p>`;
   const finals = wars.filter((w) => w.status === "final");
   if (!finals.length) return html`<p class="app-empty">No finished wars yet.</p>`;
   return html`<table class="app-table"><thead><tr><th>War</th><th class="num">Winner</th></tr></thead><tbody>${finals.map((w) => {
-    const ticker = w.winnerTribeId && tickerOf(w.winnerTribeId);
+    const ticker = armies.find((a) => a.id === w.winnerTribeId)?.ticker;
     return html`<tr><td>${w.label}</td><td class="num">${ticker ? html`<a href="/army/${ticker}">${ticker}</a>` : "—"}</td></tr>`;
   })}</tbody></table>`;
 }
@@ -247,7 +244,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     path: "/war",
     embedButton: "Open the War Room",
     description:
-      "Every weekend from Friday 21:00 UTC the ten stock armies are scored on holders won and lost and the onchain price move. Live standings, the score by hour and every move.",
+      "Every weekend from Friday 21:00 UTC the stock armies are scored on holders won and lost and the onchain price move. Live standings, the score by hour and every move.",
     home: "/",
     current: "war",
   };
@@ -275,7 +272,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     <div data-war-part="podium">${parts.podium}</div>
     <div class="grid grid--top tt-room-grid">
       <div class="span-8">${panel("Standings", html`<p class="tt-room-updated" data-war-error aria-live="polite">${status === "unavailable" ? UNAVAILABLE : ""}</p><div data-war-part="empty">${parts.empty}</div>${raceBoard(rows)}`, { cls: "tt-standings", aside: html`<span data-war-part="updated">${parts.updated}</span>` })}</div>
-      <div class="span-4 start-9">${panel("Moves", html`<div data-war-feed>${feed(d.activity, d.war.now)}</div>`, { cls: "tt-panel--feed" })}</div>
+      <div class="span-4 start-9">${panel("Moves", html`<div data-war-feed>${feed(d.activity, d.war.now, d.armies)}</div>`, { cls: "tt-panel--feed" })}</div>
     </div>
     ${panel("Score by hour", html`<div class="tt-room-chart" data-war-chart-host>${scoreChart(d.war, d.timeline, { wide: true })}</div>`, { aside: "Every army's score at each hourly scoring" })}
     <div class="tt-rules">
@@ -321,7 +318,7 @@ export function liveJson(d: WarRoomData) {
       html: raceRow(r, max).value,
     })),
     chart: scoreChart(d.war, d.timeline, { wide: true }).value,
-    feed: feed(d.activity, d.war.now).value,
+    feed: feed(d.activity, d.war.now, d.armies).value,
   };
 }
 

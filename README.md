@@ -13,6 +13,8 @@ Built for Base **Stocks Maxxing Season**, track **Meme and Community Economies**
 Live on Base mainnet since Nov 24, 2026 (updated Dec 12, 2026).
 
 - App: https://ticker-tribes.vercel.app · technical proof page: https://ticker-tribes.vercel.app/proof
+- [Explore stocks](https://ticker-tribes.vercel.app/stocks) searches the [Coinbase catalog](https://docs.base.org/sdks/tokenized-stocks/api-reference/list-tokenized-stocks) by name, symbol or contract address. The server checks for new listings on demand every 15 minutes. The catalog includes zero-supply listings. Only open, registered armies appear in the join picker.
+- Visitors can [vote for an upcoming army](https://ticker-tribes.vercel.app/stocks?view=upcoming) without a wallet. Each browser can change or withdraw one choice. See the [voting setup and limitations](docs/STOCK_VOTES.md). Anthropic, Circle and Intel have reviewed pool and price feed settings. The owner opens each through the [existing registry](docs/ARMY_REGISTRATION.md).
 - `TribeRegistry`: [`0x3d692261f454e68ed9cff83e0066b7da48a9aabd`](https://basescan.org/address/0x3d692261f454e68ed9cff83e0066b7da48a9aabd), deployed at block 61617353 with ten armies ([deployments.base.json](deployments.base.json))
 - Indexer and scoring API: https://indexer-production-96a5f2b0.up.railway.app (`/armies`, `/wars`, `/wars/current`, `/stats`)
 - Weekend Wars scored so far: 2026-11-27 and 2026-12-04 ([rules](docs/WEEKEND_WAR.md))

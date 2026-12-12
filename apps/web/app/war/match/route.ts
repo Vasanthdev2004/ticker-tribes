@@ -1,3 +1,4 @@
+import { directoryLink } from "../../../components/enlist/army";
 import { getArmies, getCurrentWar, getWar, nextWarWindow } from "@/lib/site/data";
 import { page } from "@/lib/site/html";
 import { type MatchState, matchPage, matchPair, matchPath } from "@/lib/site/match";
@@ -31,6 +32,8 @@ export async function GET(req: Request) {
   }
 
   const [{ armies, available }, lookup] = await Promise.all([getArmies(), pair && warId !== null ? getWar(warId) : Promise.resolve(null)]);
+  const missing = pair?.find((ticker) => !armies.some((army) => army.ticker === ticker));
+  if (missing) return Response.redirect(new URL(directoryLink(missing, referrer), url), 307);
   let state: MatchState = { kind: "unknown" };
   if (pair && warId !== null && lookup) {
     if (lookup.war) state = { kind: "scored", war: lookup.war };

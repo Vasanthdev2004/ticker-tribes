@@ -2,6 +2,10 @@
 node_modules
 **/.next
 **/.ponder
+**/data/stock-votes
+**/.relay-data
+**/.taste-skill
+**/shots
 .env
 .env*.local
 contracts/lib

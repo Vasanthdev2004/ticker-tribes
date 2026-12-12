@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { STOCK_TOKENS, tribeRegistryAbi } from "@ticker-tribes/shared";
+import { FOUNDING_STOCKS, tribeRegistryAbi } from "@ticker-tribes/shared";
 import {
   createPublicClient,
   createWalletClient,
@@ -53,7 +53,7 @@ function fail(message: string): never {
 const client = createPublicClient({ chain: base, transport: http(rpc) });
 if ((await client.getChainId()) !== 8453) fail("RPC_URL is not Base mainnet");
 
-const armies = STOCK_TOKENS.map((t) => [stringToHex(t.ticker, { size: 8 }), t.address as Address, t.chainlinkFeed as Address] as const);
+const armies = FOUNDING_STOCKS.map((t) => [stringToHex(t.ticker, { size: 8 }), t.address as Address, t.chainlinkFeed as Address] as const);
 const nonce = await client.getTransactionCount({ address: deployer });
 const registry = getContractAddress({ from: deployer, nonce: BigInt(nonce) });
 const deployData = encodeDeployData({ abi: tribeRegistryAbi, bytecode, args: [deployer] });
@@ -76,7 +76,7 @@ const blocks = await client.simulateBlocks({
   ],
 });
 const results = (blocks[0] as unknown as { calls: Result[] }).calls;
-const names = ["deploy", ...STOCK_TOKENS.map((t) => `addTribe ${t.ticker}`), "tribeCount", "tribe(10)"];
+const names = ["deploy", ...FOUNDING_STOCKS.map((t) => `addTribe ${t.ticker}`), "tribeCount", "tribe(10)"];
 const bad = results.findIndex((r) => r.status !== "success");
 if (bad >= 0) fail(`Simulation failed at ${names[bad]}: ${results[bad]!.error?.message ?? "reverted"}`);
 if (Number(results[11]!.result) !== 10) fail(`Simulation ended with ${results[11]!.result} armies, not 10`);
@@ -88,7 +88,7 @@ const cost = gas * fees.maxFeePerGas * 2n;
 console.log(`Simulation on Base (block ${await client.getBlockNumber()}): all 11 calls succeed.`);
 console.log(`  deployer        ${deployer}  (nonce ${nonce}, balance ${formatEther(balance)} ETH)`);
 console.log(`  registry        ${registry}`);
-console.log(`  armies          ${STOCK_TOKENS.map((t, i) => `${i + 1} ${t.ticker}`).join(", ")}`);
+console.log(`  armies          ${FOUNDING_STOCKS.map((t, i) => `${i + 1} ${t.ticker}`).join(", ")}`);
 console.log(`  gas             ${gas} in 11 transactions, about ${formatEther(cost)} ETH at twice the current fee`);
 console.log(`  owner after     ${owner && owner.toLowerCase() !== deployer.toLowerCase() ? `${owner} (must call acceptOwnership)` : deployer}`);
 
@@ -111,7 +111,7 @@ console.log("\nSending:");
 const deployReceipt = await wait(await wallet.sendTransaction({ data: deployData }), "deploy");
 if (deployReceipt.contractAddress?.toLowerCase() !== registry.toLowerCase()) fail(`Deployed to ${deployReceipt.contractAddress}, expected ${registry}`);
 for (const [i, a] of armies.entries()) {
-  await wait(await wallet.writeContract({ address: registry, abi: tribeRegistryAbi, functionName: "addTribe", args: a }), `addTribe ${STOCK_TOKENS[i]!.ticker}`);
+  await wait(await wallet.writeContract({ address: registry, abi: tribeRegistryAbi, functionName: "addTribe", args: a }), `addTribe ${FOUNDING_STOCKS[i]!.ticker}`);
 }
 if (owner && owner.toLowerCase() !== deployer.toLowerCase()) {
   await wait(await wallet.writeContract({ address: registry, abi: tribeRegistryAbi, functionName: "transferOwnership", args: [owner] }), "transferOwnership");

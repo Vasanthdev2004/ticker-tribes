@@ -7,7 +7,7 @@
  * What it proves: participation by observed wallets (two wallets can be one person), and that each held the stock
  * at the snapshot. The app collects the roster and the host delivers the release; either could withhold.
  */
-import { BASE_CHAIN_ID, MIN_ACTIVE_USD_MICROS, STOCK_TOKENS, tokenByTicker } from "@ticker-tribes/shared";
+import { BASE_CHAIN_ID, MIN_ACTIVE_USD_MICROS, FOUNDING_STOCKS, tokenByTicker } from "@ticker-tribes/shared";
 import { isAddress, keccak256, stringToHex, type Address, type Hex } from "viem";
 import { AAVE_V4_BASE } from "./aave";
 
@@ -114,9 +114,14 @@ function parseLane(input: unknown): DropLane | null {
   const lane = input as Record<string, unknown>;
   const stock = typeof lane.ticker === "string" ? tokenByTicker(lane.ticker) : undefined;
   if (!stock || !label(lane.name, 28) || !whole(lane.target) || lane.target > DROP_CAPACITY) return null;
+  // Legacy signed rules omit IDs. Only the original ten have fixed IDs on this deployment.
+  const foundingId = FOUNDING_STOCKS.indexOf(stock) + 1;
+  const tribeId = lane.tribeId ?? foundingId;
+  if (!whole(tribeId) || tribeId > 65535 ||
+      (foundingId ? tribeId !== foundingId : tribeId <= FOUNDING_STOCKS.length)) return null;
   return {
     name: lane.name, ticker: stock.ticker, symbol: stock.symbol,
-    tribeId: STOCK_TOKENS.findIndex((t) => t.ticker === stock.ticker) + 1,
+    tribeId,
     token: stock.address, feed: stock.chainlinkFeed, target: lane.target,
   };
 }
@@ -136,7 +141,7 @@ export function parseDropRules(input: unknown, origin: string, registry: string)
   if (
     !isAddress(registry, { strict: false }) || (site.protocol !== "https:" && !(local && site.protocol === "http:")) || site.origin !== origin ||
     typeof drop.id !== "string" || !DROP_ID.test(drop.id) || !label(drop.title, 60) || !a || !b ||
-    a.ticker === b.ticker || a.name.toLowerCase() === b.name.toLowerCase() || a.target + b.target > DROP_CAPACITY ||
+    a.ticker === b.ticker || a.tribeId === b.tribeId || a.name.toLowerCase() === b.name.toLowerCase() || a.target + b.target > DROP_CAPACITY ||
     !whole(drop.snapshotBlock) || !hash32(drop.snapshotHash) || !whole(drop.expiresAtBlock) || drop.expiresAtBlock <= drop.snapshotBlock ||
     !label(drop.hostName, 40) || !hostUrl || (hostUrl.protocol !== "https:" && !(local && hostUrl.protocol === "http:")) ||
     !label(drop.release, 80) || !hash32(drop.releaseDigest) ||

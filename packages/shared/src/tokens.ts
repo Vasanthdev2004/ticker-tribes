@@ -1,7 +1,7 @@
 /**
  * Coinbase tokenized stocks on Base (B20 standard).
  *
- * Token addresses were read from the Basescan links on https://www.base.org/stocks and feed addresses from
+ * Founding token addresses were read from the Basescan links on https://www.base.org/stocks and feed addresses from
  * docs.base.org (list-tokenized-stocks), both on 2026-11-23.
  * VERIFY each one on Basescan before mainnet use (plan, kill check 2). Never take addresses
  * from search results or third-party lists.
@@ -21,7 +21,10 @@ export type Ticker =
   | "MSTR"
   | "SNDK"
   | "SPCX"
-  | "TSLA";
+  | "TSLA"
+  | "ANT"
+  | "CRCL"
+  | "INTC";
 
 export interface StockToken {
   ticker: Ticker;
@@ -36,7 +39,8 @@ export interface StockToken {
   chainlinkFeed: `0x${string}`;
 }
 
-export const STOCK_TOKENS: readonly StockToken[] = [
+/** Founding armies in original deployment order. */
+export const FOUNDING_STOCKS: readonly StockToken[] = [
   {
     ticker: "NVDA",
     symbol: "NVDAc",
@@ -99,7 +103,34 @@ export const STOCK_TOKENS: readonly StockToken[] = [
   },
 ] as const;
 
-/** Onchain registry for Coinbase tokenized stocks (docs.base.org, list-tokenized-stocks). VERIFY. */
+/**
+ * Matched by address against Coinbase's /v1/tokenized-stocks and /nav-feeds on 2026-12-12.
+ * Configured candidates only. The live registry assigns IDs when the owner adds them.
+ */
+export const EXPANSION_STOCKS: readonly StockToken[] = [
+  {
+    ticker: "ANT",
+    symbol: "ANTc",
+    address: "0xb20000000000000000000016e38fd364d271ba28",
+    chainlinkFeed: "0xeedc7412e991a3f2bd693eb2ac7fb0f27d4660da",
+  },
+  {
+    ticker: "CRCL",
+    symbol: "CRCLc",
+    address: "0xb20000000000000000000019f6e7c675b73c2e4d",
+    chainlinkFeed: "0x0231cf2635d1e17bb5c2462cc7504ba1fbd61f33",
+  },
+  {
+    ticker: "INTC",
+    symbol: "INTCc",
+    address: "0xb2000000000000000000004aff16039ba04bdfbc",
+    chainlinkFeed: "0xab657c39bac0d5886250d70849e2e3e008f2eecb",
+  },
+];
+
+/** Supported stocks, including candidates. Use tribeOfToken or the indexer for registration and IDs. */
+export const STOCK_TOKENS: readonly StockToken[] = [...FOUNDING_STOCKS, ...EXPANSION_STOCKS];
+
 /** B20 policy registry precompile (docs.base.org, B20 constants). */
 export const B20_POLICY_REGISTRY = "0x8453000000000000000000000000000000000002" as const;
 

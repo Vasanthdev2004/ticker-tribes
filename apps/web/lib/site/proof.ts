@@ -17,7 +17,7 @@ const DEPLOY_TX = "0x1d779a837051efdadf0d40973e40be9fb60309788f04c4c9cacbbd8de47
 const INDEXER = "https://indexer-production-96a5f2b0.up.railway.app";
 const REPO = "https://github.com/Vasanthdev2004/ticker-tribes";
 
-export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: CurrentWar; now: number; origin: string; drops: DropSummary[] }): Raw {
+export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: CurrentWar; now: number; origin: string; drops: DropSummary[]; armyCount: number | null }): Raw {
   const o: ShellOptions = {
     title: "Ticker Tribes: technical proof",
     description: "The Base registry, the scoring service, the measured numbers and the reused code behind Ticker Tribes.",
@@ -48,7 +48,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
         ${row("TribeRegistry", ext(`https://basescan.org/address/${REGISTRY}`, REGISTRY))}
         ${row("Deployment transaction", ext(`https://basescan.org/tx/${DEPLOY_TX}`, `${DEPLOY_TX.slice(0, 18)}…`))}
         ${row("Deploy block", "61617353")}
-        ${row("Armies in the registry", "10, one per Coinbase tokenized stock on Base")}
+        ${row("Supported armies in the registry", d.armyCount === null ? "unavailable" : ext(`${INDEXER}/armies`, String(d.armyCount)))}
         ${row("What the registry holds", "No funds. It records enlistments and checks the $1 holding at enlist time.")}
       </tbody></table>`,
     )}</div>

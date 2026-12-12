@@ -44,7 +44,7 @@ function spark(points: ScorePoint[]) {
   return html`<svg class="rt-spark" viewBox="0 0 100 24" aria-hidden="true" preserveAspectRatio="none"><polyline points="${path.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-/** Keep all ten routes open before the first round and when the indexer is offline. */
+/** A new army can appear before its first Weekend War score. */
 function standings(d: Home2Data) {
   const scores = d.war.available === false ? [] : d.war.war?.armies ?? [];
   const byRank = new Map(scores.map((row) => [row.ticker, row]));
@@ -157,7 +157,7 @@ function armies(d: Home2Data, rows: Table) {
       <li class="${direction}">
         <a class="rt-row" href="/army/${a.ticker}">
           <span class="rt-place">${place ? String(place).padStart(2, "0") : "—"}</span>
-          <span class="rt-name">${mark(a.ticker, 34)}<strong>${a.ticker}</strong><small>${COMPANY[a.ticker]}</small></span>
+          <span class="rt-name">${mark(a.ticker, 34)}<strong>${a.ticker}</strong><small>${a.open ? COMPANY[a.ticker] : "Enlistment paused"}</small></span>
           <span class="rt-count">${known ? a.activeMembers.toLocaleString("en-US") : "—"}<span class="rt-sr"> active holders</span></span>
           <span class="rt-price">${scored ? score ? pct(score.priceMoveBps) : "—" : known ? usd(a.activeValueUsdMicros) : "—"}</span>
           <span class="rt-score">${trend}${score ? signed(score.score) : "—"}<span class="rt-sr"> points</span></span>
@@ -167,7 +167,10 @@ function armies(d: Home2Data, rows: Table) {
     </ol>
     <div class="rt-more">
       <span>${!d.available ? "Holder counts unavailable" : rows.some((r) => !r.known) ? "Missing counts await a daily snapshot" : "Holder counts update daily at 00:00 UTC"}${w && scored ? ` · Scores as of ${utc(w.scoredAt)}` : ""}</span>
-      <a href="/war/match?a=NVDA&amp;b=TSLA">Compare two armies ${UP}</a>
+      <div class="rt-stock-links">
+        <a href="/war/match?a=NVDA&amp;b=TSLA">Compare armies ${UP}</a>
+        <a href="/stocks">Explore stocks &amp; vote ${ARROW}</a>
+      </div>
     </div>
   </div>
 </section>`;
