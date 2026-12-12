@@ -6,7 +6,7 @@ Select a track in the garage at `/race`. The regular Start race button keeps gri
 
 Choose Multiplayer and enter a public name. Each player needs a separate browser profile or device.
 
-- **[Find a race](https://ticker-tribes.vercel.app/race?match=1)** puts everyone in a shared public queue across the three tracks. The server picks a random course for each new group. When the second driver joins, the grid stays open for seven seconds or until four drivers have joined. The countdown starts automatically. If only one driver remains, the search continues. Keep the page open or use Cancel search to leave. There are no bots filling public slots.
+- **[Find a race](https://ticker-tribes.vercel.app/race?match=1)** puts everyone in a shared public queue on a random track. Keep the page open or use Cancel search to leave. After ten seconds alone, you get three labelled CPU rivals and a four-second starting countdown. If a second player joins first, the race stays human-only and the grid stays open for seven seconds or until four players have joined. If everyone else leaves before the grid locks, your ten-second timer starts over.
 - **Private room** uses the track you chose in the garage. Share the invite link or eight-character code. The host starts when two to four drivers are in the lobby.
 - **Ranked solo** starts immediately on the selected track with the same rules and no opponents.
 
@@ -20,6 +20,8 @@ Apply [race.sql](../apps/web/lib/db/race.sql) to the web app's Postgres database
 
 While searching, clients send regular check-ins. The server releases a waiting slot after six seconds without a check-in. The reserved `_queue` row in `ticker_race_rooms` holds the open grid. A revision check protects simultaneous arrivals and cancellations. Starting the race moves the row to its permanent room code, freeing the queue for the next group. Invite joins and host start requests cannot change a public grid.
 
-`/api/race` receives incremental batches of input masks. The server simulates the same fixed 120 Hz physics as the browser using [engine.js](../apps/web/public/race/engine.js), checks elapsed server time, ignores duplicate ticks and calculates the crossing time. It never accepts a client-supplied finishing time or position. The database commits a driver's last update and any faster time in one statement. Rival cars use smoothed estimates between server updates. Finishing order uses server times.
+`/api/race` receives incremental batches of input masks. The server simulates the same fixed 120 Hz physics as the browser using [engine.js](../apps/web/public/race/engine.js), checks elapsed server time, ignores duplicate ticks and calculates the crossing time. It never accepts a client-supplied finishing time or position. The database commits a driver's last update and any faster time in one statement. Remote cars use smoothed estimates between server updates.
+
+CPU rivals run locally with the same driving physics. Their simulated times appear only in that race's results. They use no server slots and never enter the leaderboard. Your own time still goes through server verification.
 
 This is a casual leaderboard. Input replay cannot distinguish a human from automated controls, and browser identities are not unique people. Course and physics changes that affect times should start a new leaderboard season.

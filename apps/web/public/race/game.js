@@ -1268,7 +1268,9 @@ function startRace() {
   cancelAnimationFrame(frameId);
   initAudio();
   atStart();
-  $("tag").textContent = online.active ? (rivals.length ? "Live" : "Ranked") : trial ? "Course" : "Position";
+  $("tag").textContent = online.active
+    ? rivals[0]?.cpu ? "vs CPU" : rivals.length ? "Live" : "Ranked"
+    : trial ? "Course" : "Position";
   $("progress").innerHTML = "<span></span>" + "<b></b>".repeat(rivals.length + 1);
   $("notice").textContent =
     !online.active && trial && (challenger || record) ? "Beat " + stamp((challenger || record).time) : "";
@@ -2659,7 +2661,7 @@ function frame3(t) {
     gl.uniform3fv(u.paint, rgb(colors[player ? paintNo : a.paint][2]));
     gl.uniform1f(u.spin, a.z / 0.353);
     gl.uniform1f(u.brake, a.brake ? 1 : 0);
-    gl.uniform1f(u.gas, player && a.boosting ? 1 : 0);
+    gl.uniform1f(u.gas, (player || a.cpu) && a.boosting ? 1 : 0);
     gl.uniform1f(u.ghost, a.ghost ? 1 : 0);
     if (a.ghost) gl.enable(gl.BLEND);
     (a.z - z < 32 ? body3 : lowCar).draw(mat, origin);
@@ -2926,6 +2928,7 @@ function classicLights() {
 let localPaint;
 const online = createOnline({
   course: () => course.stock,
+  road: () => circuit,
   paint: () => paintNo,
   save, load, initAudio, colors,
   panel() {

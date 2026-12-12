@@ -1,4 +1,5 @@
 import { HZ, tracks } from "./engine.js";
+import { advanceGrid, cpuGrid, cpuResults } from "./cpu.js";
 
 const $ = (id) => document.getElementById(id);
 const time = (ms) => Math.floor(ms / 60000) + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
@@ -82,10 +83,10 @@ export function createOnline(ui) {
       <input id="driver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="quick-match" id="find">
         <svg viewBox="0 0 32 24" aria-hidden="true" fill="currentColor"><path d="M4 2h8l-2 6H2zm16 0h8l-2 6h-8zM10 8h8l-2 6H8zm16 0h6l-2 6h-6zM2 14h6l-2 6H0zm14 0h8l-2 6h-8z"/></svg>
-        <span>Find a race<small>Public · 2–4 drivers · Random track</small></span>
+        <span>Find a race<small>Public · Random track · Up to 4 drivers</small></span>
         <span aria-hidden="true">›</span>
       </button>
-      <p>Race other players worldwide. Your best time on each track goes on the global leaderboard.</p>
+      <p>Race other players worldwide. If you’re still alone after 10 seconds, three CPU rivals join. Only player times count on the global leaderboard.</p>
       <div class="actions">
         <button id="host" class="secondary">Private room</button>
         <button id="solo" class="secondary">Ranked solo</button>
@@ -157,13 +158,12 @@ export function createOnline(ui) {
       <p id="matchHint"></p>
       <button id="cancelMatch" class="net-small">Cancel search</button>`);
     $("cancelMatch").onclick = () => { exit(); menu(); };
-    const since = performance.now();
     s.updateClock = () => {
-      const elapsed = Math.floor((performance.now() - since) / 1000);
-      const left = Math.ceil((s.room.closes - performance.now() - s.offset) / 1000);
+      const deadline = s.room.closes || s.room.cpuAt;
+      const left = Math.ceil((deadline - performance.now() - s.offset) / 1000);
       $("matchTime").textContent = s.room.closes
         ? left > 0 ? "Grid locks in " + left + "s" : "Locking grid…"
-        : pad(Math.floor(elapsed / 60)) + ":" + pad(elapsed % 60);
+        : left > 0 ? "Bots in " + left + "s" : "Checking grid…";
     };
     s.clock = setInterval(s.updateClock, 250);
   }
@@ -177,7 +177,7 @@ export function createOnline(ui) {
       '<div class="net-line vacancy"><i></i><span>Open slot</span></div>'.repeat(4 - count);
     $("matchHint").textContent = count > 1
       ? "Waiting briefly for more drivers. The countdown starts automatically."
-      : "Waiting for a second driver. Keep this screen open to stay in the queue.";
+      : "Looking for players. If no one joins in 10 seconds, you’ll race three CPU rivals.";
     s.updateClock();
     status("");
   }
@@ -209,7 +209,7 @@ export function createOnline(ui) {
     const chip = rank ? '<b class="place">' + pad(rank) + '</b>' :
       '<i style="background:' + ui.colors[p.paint][2] + '"></i>';
     return '<div class="net-line' + (p.you ? " acid" : "") + '">' + chip +
-      '<strong>' + esc(p.name) + ' <small>#' + esc(p.tag) + (p.you ? " · YOU" : "") +
+      '<strong>' + esc(p.name) + ' <small>' + (p.cpu ? "CPU" : "#" + esc(p.tag)) + (p.you ? " · YOU" : "") +
       '</small></strong><b class="mono">' + right + '</b></div>';
   }
 
@@ -263,11 +263,17 @@ export function createOnline(ui) {
     if (!s.active) {
       clearInterval(s.clock);
       s.active = true;
-      s.rivals = others.map((p) => ({ x: 0, z: 0, speed: 0, ghost: true, paint: p.paint }));
+      s.rivals = room.cpuRace
+        ? cpuGrid(me.paint)
+        : others.map((p) => ({ x: 0, z: 0, speed: 0, ghost: true, paint: p.paint }));
       sheet.classList.remove("net-panel");
       pause.innerHTML = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg>';
       pause.setAttribute("aria-label", "Leave race");
       ui.start(room.course, me.paint);
+      if (room.cpuRace) {
+        gap.hidden = false;
+        gap.textContent = "3 CPU rivals · " + track(room.course).name;
+      }
     }
     others.forEach((p, i) => {
       const r = s.rivals[i];
@@ -283,7 +289,12 @@ export function createOnline(ui) {
     if (session !== s) return;
     clearTimeout(s.timer);
     if (s.results && s.room.drivers.every((p) => p.out || p.ms)) return;
-    const rate = !s.active ? 1200 : s.done ? 1500 : s.rivals.length ? 550 : 2600;
+    let rate = !s.active ? 1200 : s.done ? 1500 : s.room.drivers.length > 1 ? 550 : 2600;
+    // Ask the server to finalize a solo search as the displayed timer expires.
+    if (s.room.cpuAt) {
+      const remaining = s.room.cpuAt - s.offset - performance.now();
+      rate = Math.min(rate, Math.max(100, remaining + 30));
+    }
     s.timer = setTimeout(() => sync(s), delay ?? rate);
   }
 
@@ -323,7 +334,7 @@ export function createOnline(ui) {
 
   function standings(s) {
     const me = mine(s.room);
-    const sorted = [...s.room.drivers].sort((a, b) =>
+    const sorted = s.room.drivers.concat(s.cpuResults ?? []).sort((a, b) =>
       (a.ms || Infinity) - (b.ms || Infinity) || Number(a.out) - Number(b.out) || b.z - a.z);
     $("finishList").innerHTML = sorted.map((p, i) =>
       line(p, p.ms ? time(p.ms) : p.out ? "DNF" : "Racing", p.ms ? i + 1 : 0)).join("");
@@ -347,7 +358,14 @@ export function createOnline(ui) {
     const s = session;
     const t = elapsed();
     let nearest, delta = Infinity;
+    if (s.room.cpuRace) advanceGrid(s.rivals, ui.road(), s.log.length);
     for (const r of s.rivals) {
+      if (r.cpu) {
+        // Pass through one another without blocking the player's camera.
+        r.ghost = Math.abs(r.z - z) < 5;
+        if (Math.abs(r.z - z) < Math.abs(delta)) { nearest = r; delta = r.z - z; }
+        continue;
+      }
       const p = r.sample;
       if (p.out) { r.z = -1000; continue; }
       const age = Math.max(0, t - p.ticks / HZ);
@@ -363,7 +381,7 @@ export function createOnline(ui) {
     gap.hidden = false;
     if (quitBy > now) gap.textContent = "Tap × again to leave";
     else if (now - s.lastOk > 5500) gap.textContent = "Reconnecting…";
-    else if (nearest) gap.textContent = nearest.name + " · " + (delta > 0 ? "+" : "") + Math.round(delta) + " m";
+    else if (nearest) gap.textContent = (nearest.cpu ? "CPU " : "") + nearest.name + " · " + (delta > 0 ? "+" : "") + Math.round(delta) + " m";
     else gap.hidden = true;
   }
 
@@ -394,14 +412,16 @@ export function createOnline(ui) {
     },
     finish() {
       session.done = true;
+      if (session.room.cpuRace) session.cpuResults = cpuResults(session.rivals, ui.road());
       gap.hidden = true;
       sync(session);
     },
     results() {
       const s = session;
       s.results = true;
-      panel(s.room.course + "c / " + track(s.room.course).name, "Race results", `
+      panel(s.room.course + "c / " + track(s.room.course).name, s.room.cpuRace ? "CPU race results" : "Race results", `
         <div id="finishList"></div><p class="acid" id="worldPlace"></p>
+        ${s.room.cpuRace ? "<p>CPU times are simulated. Only your time can enter the leaderboard.</p>" : ""}
         <div class="actions"><button class="primary" id="finishBoard">Leaderboard</button>
         <button class="secondary" id="again">Race again</button></div>`);
       $("finishBoard").onclick = () => board(s.room.course);
