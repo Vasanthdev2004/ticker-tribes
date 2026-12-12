@@ -35,6 +35,13 @@ it("opens the arcade independently of the indexer and never reflects the query i
   expect(page).toContain('aria-label="Back to Ticker Tribes"');
   expect(page).toContain('name="fc:miniapp"');
   expect(page).toContain('id="start"');
+  expect(page).toContain('id="multiplayer"');
+  expect(page).toContain('id="leaderboard"');
+  const game = readFileSync("public/race/game.js", "utf8");
+  for (const module of ["engine.js", "online.js"]) {
+    expect(game).toContain(`from "./${module}"`);
+    expect(readFileSync(`public/race/${module}`).length).toBeGreaterThan(0);
+  }
   for (const asset of ["game.js", "game.css", "cover.jpg"]) {
     expect(page).toContain(`/race/${asset}`);
     expect(readFileSync(`public/race/${asset}`).length).toBeGreaterThan(0);

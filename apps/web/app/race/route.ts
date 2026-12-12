@@ -10,7 +10,7 @@ export function GET(req: Request) {
   const url = new URL(req.url);
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? url.origin).replace(/\/$/, "");
   const title = "Race the Weekend 3D · Ticker Tribes";
-  const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Race rivals or beat your ghost. No wallet needed.";
+  const description = "Drive three circuits shaped by the NVDA, TSLA and SNDK army scores from the December 4–6 Weekend War. Race friends live or set a global time. No wallet needed.";
   const embed = { origin, url: "/race", image: "/race/cover.jpg", button: "Race the Weekend" };
   return page(html`<html lang="en">
 <head>
@@ -54,6 +54,10 @@ export function GET(req: Request) {
         </div>
       </div>
       <svg id="wordmark" viewBox="0 0 420 146" aria-label="Race the Weekend" role="img"></svg>
+      <nav id="net" aria-label="Online racing">
+        <button id="multiplayer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 6 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m3 3q3 1 3 6"/></svg>Multiplayer</button>
+        <button id="leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3v1q0 5 5 5m9-6h4v1q0 5-5 5m-4 2v6m-4 0h8"/></svg>Leaderboard</button>
+      </nav>
       <div id="garage" aria-label="Paint"></div>
       <div id="grid">
         <div id="route">
@@ -80,6 +84,7 @@ export function GET(req: Request) {
       </div>
     </section>
     <section id="hud" class="layer" hidden>
+      <div id="liveGap" class="micro" hidden></div>
       <div id="trade">
         <div class="row mono"><b id="asset"></b><b id="points"></b></div>
         <svg viewBox="0 0 153 35" id="minichart"></svg>

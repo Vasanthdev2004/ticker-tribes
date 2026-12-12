@@ -1,6 +1,112 @@
 * {
   box-sizing: border-box;
 }
+
+
+/* Online events use the same cockpit and steering controls as practice. */
+#net {
+  position: absolute;
+  bottom: 22.6%;
+  left: 3.8%;
+  display: flex;
+  gap: 7px;
+}
+#net button, .net-tab, .net-small {
+  border: 1px solid #ffffff55;
+  padding: 0 1em;
+  min-height: clamp(36px, 5cqw, 52px);
+  background: #071321ea;
+  border-radius: 30px;
+  font-size: clamp(12px, 1.5cqw, 18px);
+  font-weight: 700;
+  gap: .48em;
+}
+#net button:first-child, .net-tab[aria-pressed=true] {
+  color: #081826;
+  border-color: var(--acid);
+  background: var(--acid);
+}
+#net svg {
+  width: 1.24em;
+  height: 1.24em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#net button:hover, .net-small:hover, .net-tab:hover { border-color: var(--acid); }
+#sheet.net-panel { width: min(100%, 600px); padding: 3px 4px; }
+.net-panel h2 { font-size: clamp(27px, 5.3cqw, 50px); }
+.net-panel p { font-size: clamp(13px, 1.6cqw, 16px); }
+.net-panel button:disabled { opacity: .55; cursor: wait; }
+.net-panel input {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  margin: 6px 0;
+  border-radius: 6px;
+  padding: 0 12px;
+  border: 1px solid #f5feff59;
+  background: #132433;
+  color: white;
+  font: 700 16px/1 monospace;
+}
+.net-panel input:focus-visible { outline: 2px solid var(--acid); }
+.net-panel .net-tabs { display: flex; align-items: center; gap: 6px; margin-block: 12px; }
+.net-panel .net-small, .net-panel .net-tab { flex-shrink: 0; font-size: 13px; min-height: 38px; }
+.net-panel .net-tab { flex: 1; }
+.net-panel .actions { margin-top: 16px; }
+.net-panel .actions button { min-height: 41px; font-size: clamp(14px, 1.9cqw, 19px); }
+.net-panel .net-status { color: #ffda83; margin-bottom: 0; }
+.net-panel .net-status:empty { display: none; }
+.net-panel .net-line {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 4px;
+  border-top: 1px solid #ffffff35;
+  font-size: clamp(13px, 1.7cqw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.net-line small { color: #abc3d5; font-weight: 500; font-size: 11px; }
+.net-line i { width: 16px; height: 12px; transform: skew(-14deg); display: block; }
+.net-line .mono { font-size: inherit; }
+.net-line:first-child .place { color: #ffd766; }
+.net-panel #boardRows { max-height: 43cqh; overflow: auto; scrollbar-width: thin; }
+#liveGap {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 20px;
+  padding: 6px 12px;
+  background: #041323d6;
+  color: var(--acid);
+  font-size: clamp(10px, 1.22cqw, 15px);
+}
+@container (max-aspect-ratio:1/1) {
+  #net { bottom: 25.5%; }
+  #liveGap { top: 22%; }
+}
+@container (max-height:400px) {
+  #net { bottom: 28%; }
+  #liveGap { top: 15%; }
+  #net button { min-height: 32px; }
+}
+@container (max-width: 530px) {
+  #net { gap: 4px; }
+  #net button { font-size: 11px; padding-inline: 9px; }
+  #net svg { display: none; }
+  #garage { padding: 4px; gap: 1px; }
+  .net-line small { display: block; }
+}
+@container (max-width: 345px) {
+  #net button { padding-inline: 6px; }
+  #garage .paint { width: 17px; }
+}
 body {
   margin: 0;
 }
@@ -552,9 +658,7 @@ button:hover {
   }
   #garage {
     bottom: 25.3%;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    right: 3.8%;
   }
   #top {
     inset: 3% 4% auto;
@@ -872,4 +976,12 @@ noscript, noscript a { color: #fff; }
 }
 @container (max-width: 370px) {
   .brand svg { display: none; }
+}
+
+.net-status { overflow-wrap: anywhere; }
+#roomCode { font-size: clamp(18px, 3cqw, 24px); letter-spacing: .08em; }
+.net-panel .mono { font-family: ui-monospace, monospace; }
+@container (max-width: 345px) {
+  #net { left: 2.7%; }
+  #garage { right: 2.7%; }
 }
