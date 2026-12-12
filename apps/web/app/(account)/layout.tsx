@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./wallet-pages.css";
+import { footerColumns, LEGAL_LINE } from "@/lib/site/navigation";
 import { Providers } from "./providers";
 import { Header } from "@/components/Header";
 import { MiniAppBoot } from "@/components/MiniAppBoot";
@@ -12,6 +14,7 @@ const EMBED = { origin: appOrigin(), url: "/account", image: "/og?embed=1", butt
 
 export const metadata: Metadata = {
   title: "Ticker Tribes",
+  icons: { icon: "/tribes/favicon.svg" },
   description:
     "Pick your stock. Join its army. Prove it onchain. Tokenized stocks on Base, non-US only.",
   // the share image is the generated picture at /og (app/og/route.tsx), as on the site pages
@@ -36,40 +39,33 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="tt-wallet" suppressHydrationWarning>
       <head>
         {/* before the first paint: the theme chosen on the site pages (light unless "dark" was picked) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        {/* the site pages' type (lib/site/shell2.ts): Geist and Geist Mono */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
-        />
+        <link rel="preload" href="/tribes/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/vendor/lenis.min.js" as="script" />
+        <link rel="preload" href="/v2.js" as="script" />
+        <link rel="stylesheet" href="/tribes/navigation.css" />
       </head>
       <body>
+        <a className="v2-skip" href="#top">Skip to content</a>
         <Providers>
           <ReferralCapture />
           <MiniAppBoot />
           <RememberWallet />
           <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <footer className="border-t border-white/10 py-10 text-sm text-gray-400">
-              <div className="mx-auto flex w-full max-w-[1264px] flex-wrap justify-between gap-x-8 gap-y-3 px-5 sm:px-8">
-                <span>© 2026 Ticker Tribes &nbsp; Not available to US persons. Not investment advice.</span>
-                <span className="flex flex-wrap gap-4">
-                  <a className="text-white hover:underline" href="/">Home</a>
-                  <a className="text-white hover:underline" href="/war">War Room</a>
-                  <a className="text-white hover:underline" href="/race">Race the Weekend</a>
-                  {process.env.TICKER_CUPS ? <a className="text-white hover:underline" href="/cups">Cups</a> : null}
-                  {process.env.TICKER_DROPS ? <a className="text-white hover:underline" href="/drops">Drops</a> : null}
-                  <a className="text-white hover:underline" href="/ranks">Ranks</a>
-                  <a className="text-white hover:underline" href="/stats">Stats</a>
-                  <a className="text-white hover:underline" href="https://github.com/Vasanthdev2004/ticker-tribes">Code on GitHub</a>
-                </span>
+            <Header relayEnabled={!process.env.VERCEL} />
+            <main className="flex-1" id="top" tabIndex={-1}>{children}</main>
+            <footer className="v2-footer">
+              <div className="v2-footer__cols">
+                {footerColumns("/").map(({ title, links }) => (
+                  <div key={title}>
+                    <h3>{title}</h3>
+                    {links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+                  </div>
+                ))}
+                <p className="v2-footer__legal">{LEGAL_LINE}</p>
               </div>
             </footer>
           </div>

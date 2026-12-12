@@ -38,11 +38,31 @@ export function appFooter(): Raw {
   return footer2({ home: "/" });
 }
 
+/** Invalid shared links still give visitors a way back to a real army or profile. */
+export function missingProfile(kind: "army" | "soldier"): Raw {
+  const army = kind === "army";
+  const title = army ? "Army not found" : "Invalid wallet address";
+  const lead = army
+    ? "This ticker isn’t on the roster. See which stock armies are competing this weekend."
+    : "A Shareholder Card link needs a Base wallet address. Open your own profile or check the address in the link.";
+  const hero = pageHero({
+    crumb: "Ticker Tribes / 404",
+    title, lead,
+    actions: html`<a class="btn btn--primary" href="${army ? "/#armies" : "/me"}">${army ? "Choose an army" : "My army"}${arrow()}</a>
+      <a class="btn btn--secondary" href="/">Back home</a>`,
+  });
+  return shell(
+    { title: `${title} · Ticker Tribes`, description: lead, home: "/", head: html`<meta name="robots" content="noindex">` },
+    html`<main id="top" class="app-main has-hero">${hero}</main>`,
+    appFooter(),
+  );
+}
+
 function moves(list: Activity[] | null, armies: Army[], now: number, empty: string): Raw {
   const name = new Map(armies.map((a) => [a.id, a.ticker]));
   if (!list) return html`<p class="app-empty">Activity is temporarily unavailable.</p>`;
   if (!list.length) return html`<p class="app-empty">${empty}</p>`;
-  return html`<table class="app-table">
+  return html`<table class="app-table tt-moves">
     <thead><tr><th>Wallet</th><th>Move</th><th class="hide-sm">Value</th><th class="hide-sm">When</th><th class="num">Transaction</th></tr></thead>
     <tbody>${list.map(
       (x) => html`<tr><td>${wallet(x.account)}</td><td>${
@@ -59,6 +79,7 @@ function moves(list: Activity[] | null, armies: Army[], now: number, empty: stri
 // ── /army/[ticker] ─────────────────────────────────────────────────────────────────────────────────
 
 export interface ArmyData {
+  relay?: Awaited<ReturnType<typeof import("../relay/store").fastest>>;
   token: StockToken;
   referrer: string | null;
   armies: Army[];
@@ -92,9 +113,11 @@ export function armyPage(d: ArmyData): Raw {
     lead: `${COMPANY[t.ticker]} stock as ${t.symbol} on Base. Hold $1 or more in your wallet to enlist.`,
     actions: html`<a class="btn btn--primary" href="/account?army=${t.ticker}${d.referrer ? `&ref=${d.referrer}` : ""}">Join ${t.ticker} Army${arrow()}</a>
         <a class="btn btn--secondary" href="/war/match?a=${t.ticker}&amp;b=${t.ticker === "NVDA" ? "TSLA" : "NVDA"}${d.referrer ? `&amp;ref=${d.referrer}` : ""}">Challenge a rival</a>
-        ${["NVDA", "TSLA", "SNDK"].includes(t.ticker) ? html`<a class="btn btn--secondary" href="/race?army=${t.ticker}">Race ${t.ticker}</a>` : ""}
-        <a class="btn btn--secondary tt-btn-glass" href="${SCAN}/token/${t.address}">See ${t.symbol} on Basescan</a>`,
-    side: html`<div class="tt-armyseal">${stockMark(t.ticker, "xl")}<span class="tt-armyseal__tick">${t.ticker}</span>${measured ? html`<span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span>` : ""}</div>`,
+        ${["NVDA", "TSLA", "SNDK"].includes(t.ticker) ? html`<a class="btn btn--secondary" href="/race?army=${t.ticker}">Race ${t.ticker}</a>` : ""}`,
+    side: html`<div class="tt-armyseal">${stockMark(t.ticker, "xl")}
+      <div>${measured ? html`<span class="tt-armyseal__rank">#${rank}<small> of ${ranked.length}</small></span><span class="tt-armyseal__label">by active holders</span>` : html`<span class="tt-armyseal__tick">${t.ticker}</span>`}
+      <a href="${SCAN}/token/${t.address}">${t.symbol} on Basescan${arrow()}</a></div>
+    </div>`,
     stats: [
       { label: "Active holders", value: measured ? a.activeMembers : "—", note: freshness },
       { label: "Enlisted", value: d.available ? a.members : "—" },
@@ -104,6 +127,16 @@ export function armyPage(d: ArmyData): Raw {
     seed: 5 + rank,
   })}
   <div class="wrap">
+    ${t.ticker === "NVDA" && d.relay !== undefined ? html`<section class="tt-pilot">
+      <div>
+        <h2>Pass the Wheel</h2>
+        ${d.relay ? html`<p>Fastest pair in <b>${(d.relay.ms / 1000).toFixed(3)} s</b> · Verified NVDAc captain <b>${d.relay.captain}</b> and guest <b>${d.relay.guest}</b></p>`
+          : html`<p>Drive the first leg of Palm Coast with NVDAc. Invite a guest to finish it. The fastest verified pair appears here until Friday at 21:00 UTC.</p>`}
+        <div class="btn-row"><a class="btn btn--primary" href="/race?relay=start">Start a relay${arrow()}</a>
+          ${d.relay ? html`<a href="/race?relay=${d.relay.id}&amp;run=${d.relay.result}">Replay or challenge</a>` : ""}</div>
+      </div>
+      <img src="/race/nvda.webp" width="540" height="270" alt="" loading="lazy">
+    </section>` : ""}
     ${
       warRow && d.war.war
         ? panel(
@@ -166,7 +199,7 @@ export function statsPage(d: { stats: Stats | null; armies: Army[]; available: b
   const max = Math.max(1, ...ranked.map((a) => a.activeMembers));
   const main = html`<main id="top" class="app-main has-hero">
   ${pageHero({
-    crumb: "Counted from TribeRegistry events and daily balance snapshots on Base",
+    crumb: html`<a href="/proof">Technical proof</a> / Base mainnet`,
     title: "Stats",
     lead: s ? "A wallet counts as active when it holds at least $1 of its army’s stock at the daily snapshot." : "Participation totals are temporarily unavailable.",
     stats: [

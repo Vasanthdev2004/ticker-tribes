@@ -97,3 +97,5 @@ The bot and share texts link to these, so `apps/web` needs them:
 | `apps/web/` public race matchmaking | codex | implemented |
 | `apps/web/` public queue computer opponents | codex | implemented |
 | `apps/web/` Race the Weekend interface and garage | codex | implemented |
+| `apps/web/` motorsport landing page and local NVDAc Pass the Wheel pilot | codex | local pilot |
+| `apps/web/` shared navigation and cross-page design review | codex | implemented locally |

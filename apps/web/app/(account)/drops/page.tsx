@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { StockLabel } from "@/components/cups/StockLabel";
 import { configuredDrops } from "@/lib/drops/config";
-import { dropHosts, dropPath } from "@/lib/drops/rules";
+import { DROP_LANES, dropHosts, dropPath } from "@/lib/drops/rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -18,28 +19,33 @@ export default function DropsPage() {
   return (
     <div className="cup-wrap cup-list">
       <section className="cup-hero">
-        <p className="cup-kicker">Ticker Tribes</p>
-        <h1>Drops</h1>
-        <p>A host commits a release. It opens only when two stockholder groups each bring their own number of verified holders.</p>
+        <h1>Holder Drops</h1>
+        <p>Two stock armies unlock a release together. Each army needs enough verified holders to check in.</p>
       </section>
       {drops.length ? (
         <ul className="cup-events">
           {drops.map(({ rules }) => (
             <li key={rules.id}>
               <a href={dropPath(rules.id)}>
-                <span className="cup-kicker">{dropHosts(rules).map((host) => host.name).join(" × ")} commit{rules.coHost ? "" : "s"}</span>
-                <strong>{dropHosts(rules).map((host) => host.release.title).join(" + ")}</strong>
-                <span className="cup-versus">{rules.lanes.a.target} {rules.lanes.a.symbol} <i>and</i> {rules.lanes.b.target} {rules.lanes.b.symbol} holders</span>
-                <span className="cup-kicker">{rules.title}</span>
+                <span className="cup-kicker">{dropHosts(rules).map((host) => host.name).join(" × ")}</span>
+                <strong>{rules.title}</strong>
+                <span>{dropHosts(rules).map((host) => host.release.title).join(" + ")}</span>
+                <span className="drop-targets">
+                  {DROP_LANES.map((key) => {
+                    const lane = rules.lanes[key];
+                    return <span key={key}><StockLabel {...lane} />{lane.target} {lane.target === 1 ? "holder" : "holders"}</span>;
+                  })}
+                </span>
+                <span className="cup-event-link">View Drop <span aria-hidden="true">→</span></span>
               </a>
             </li>
           ))}
         </ul>
       ) : <p className="cup-panel">No Drops are open yet. <a href="/war">Open the Weekend War</a></p>}
-      <ol className="cup-how">
-        <li><b>A host commits</b>One real release, two stocks, a number of holders for each group and a fixed Base block the holdings are read at.</li>
-        <li><b>Holders join</b>Each signs one message for one group from the wallet that held the stock at that block. No transaction, no fee.</li>
-        <li><b>Both show up</b>When both groups reach their target, the host&apos;s own page checks the public proof against Base and opens the release.</li>
+      <ol className="cup-how" aria-label="How Drops work">
+        <li><b>Check the targets</b>The host sets a target for each stock and picks the Base block used to check holdings.</li>
+        <li><b>Sign a check-in</b>Pick one group. Sign a free message with the wallet that held the stock at that block.</li>
+        <li><b>Open the release</b>Once both groups reach their targets, the host’s page checks the public proof and opens the release.</li>
       </ol>
     </div>
   );

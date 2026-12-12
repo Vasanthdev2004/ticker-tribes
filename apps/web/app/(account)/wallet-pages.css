@@ -1,0 +1,80 @@
+/* Shared geometry for the wallet views. The header supplies --gut. */
+.wallet-missing { display: grid; gap: 20px; justify-items: start; padding-block: clamp(64px, 12vh, 140px); }
+.wallet-wrap, .cup-wrap {
+  width: min(1200px, 100% - 2 * var(--gut, 20px));
+  margin-inline: auto;
+}
+.wallet-wrap h1, .cup-hero h1 {
+  font-size: clamp(38px, 5vw, 68px);
+  font-weight: 660;
+  letter-spacing: -.05em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.wallet-lead, .cup-hero > p:last-child {
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.5;
+  letter-spacing: -.015em;
+  color: rgb(var(--c-gray-400));
+  text-wrap: pretty;
+}
+.wallet-team > .acct-hero > div, .wallet-team > .grid { padding-inline: 0; }
+.wallet-team > .grid > * { min-width: 0; overflow-wrap: anywhere; }
+.wallet-team > .grid button { min-height: 48px; height: auto; padding-block: 10px; }
+:is(.wallet-wrap, .cup-wrap) :is(a, button, summary, input):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+:is(.wallet-wrap, .cup-wrap) :is(.text-on-accent, .cup-action):focus-visible {
+  outline-color: rgb(var(--c-white));
+}
+.cup-side[data-team="blue"] :is(.cup-action, .cup-quiet):focus-visible { outline-color: #fff; }
+.cup-side[data-team="amber"] :is(.cup-action, .cup-quiet):focus-visible { outline-color: #0a0b0d; }
+:is(.wallet-wrap, .cup-wrap) :focus-visible { scroll-margin-block: 84px 16px; }
+
+/* Long wallet values or a pending transaction can wrap without widening the page. */
+.enlist-grid { overflow-wrap: anywhere; }
+.enlist-grid dl > div { min-width: 0; }
+.enlist-grid dl > .flex { flex-wrap: wrap; gap: 4px 16px; }
+.enlist-grid input[inputmode="decimal"]:focus-visible { outline: none; }
+.enlist-grid .rounded-full { max-width: 100%; }
+.acct-hero .text-base-blue { color: #0000ff; }
+[data-theme="dark"] .acct-hero .text-base-blue { color: #759eff; }
+@media (max-width: 480px) {
+  .enlist-grid :is(button, a).rounded-full { height: auto; min-height: 44px; padding-block: 10px; }
+}
+/* Palm Coast uses the actual race artwork, with the leg split drawn from the game. */
+.captain-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+  padding-block: clamp(40px, 7vw, 100px);
+  overflow-wrap: anywhere;
+}
+.captain-track {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 220px;
+  aspect-ratio: 1.7;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 24px;
+  background: linear-gradient(transparent 18%, rgb(4 8 23 / .94)), url("/race/nvda.webp") center / cover;
+  color: #fff;
+}
+.captain-split {
+  height: 5px;
+  margin: 18px 0 12px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #4872ff var(--pass), transparent var(--pass) calc(var(--pass) + 4px), white calc(var(--pass) + 4px));
+}
+@media (max-width: 800px) {
+  .captain-page { grid-template-columns: minmax(0, 1fr); }
+  .captain-track { aspect-ratio: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cup-hero, .acct-hero, .captain-page h1 { animation: wallet-arrive .35s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes wallet-arrive { from { transform: translateY(6px); opacity: .35; } }
+}

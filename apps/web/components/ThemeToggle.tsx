@@ -7,7 +7,14 @@ import { THEME_KEY } from "@/lib/site/theme";
 /** The same switch as the site pages' nav button: html[data-theme="light"], remembered in localStorage. */
 export function ThemeToggle() {
   const [light, setLight] = useState(true);
-  useEffect(() => setLight(document.documentElement.dataset.theme !== "dark"), []);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      try { root.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; }
+      catch { root.dataset.theme = "light"; }
+    }
+    setLight(root.dataset.theme !== "dark");
+  }, []);
 
   const flip = () => {
     const next = !light;
@@ -25,9 +32,9 @@ export function ThemeToggle() {
       type="button"
       onClick={flip}
       aria-label={`Switch to the ${light ? "dark" : "light"} theme`}
-      className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-base-gray text-white transition hover:bg-gray-700 active:scale-95"
+      className="v2-theme"
     >
-      <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 20 20"  fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {light ? (
           <path d="M16.2 12.1A6.8 6.8 0 0 1 7.9 3.8a6.8 6.8 0 1 0 8.3 8.3z" />
         ) : (

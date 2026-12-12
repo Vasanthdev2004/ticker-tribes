@@ -104,6 +104,6 @@ export function podium(items: { place: number; head: Raw; big: Content; meta: Co
 export function stockMark(ticker: string, size: "sm" | "md" | "lg" | "xl" = "md"): Raw {
   const l = stockLogo(ticker);
   return l.src
-    ? html`<span class="tt-logo tt-logo--${size}${l.wide ? " is-wide" : ""}" aria-hidden="true"><img src="${l.src}" alt="" loading="lazy" decoding="async"></span>`
+    ? html`<span class="tt-logo tt-logo--${size}${l.wide ? " is-wide" : ""}" aria-hidden="true"><img src="${l.src}" alt="" width="32" height="32" loading="lazy" decoding="async"></span>`
     : html`<span class="tt-logo tt-logo--${size} is-type" style="--brand: ${l.colour}" aria-hidden="true">${ticker}</span>`;
 }

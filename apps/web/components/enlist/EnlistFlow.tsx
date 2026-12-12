@@ -431,9 +431,9 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
     });
   }
 
-  const panel = "rounded-3xl bg-base-gray p-6 sm:p-8";
+  const panel = "min-w-0 rounded-3xl bg-base-gray p-5 sm:p-8";
   const soft = "rounded-2xl bg-base-card";
-  const ghostBtn = "inline-flex h-11 items-center rounded-full bg-base-card px-5 font-semibold transition-colors hover:bg-gray-700 active:scale-[0.97]";
+  const ghostBtn = "inline-flex min-h-11 items-center rounded-full bg-base-card px-5 py-2 text-center font-semibold transition-colors hover:bg-gray-700 active:scale-[0.97]";
   const steps = recovery === "finish"
     ? [
         ["Purchased", `${token.symbol} is in your wallet`],
@@ -454,11 +454,11 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
 
   return (
     <>
-      <section className="acct-hero">
-        <div className="mx-auto w-full max-w-[1264px] px-5 pb-10 pt-14 sm:px-8 lg:pt-20">
+      <section className="wallet-wrap acct-hero">
+        <div className="pb-7 pt-6 sm:pb-10 sm:pt-10">
           {banner}
-          <p className="text-sm text-gray-400">
-            <a className="underline decoration-gray-600 underline-offset-[3px] hover:text-white" href="/#armies">
+          <p className="font-mono text-[13px] text-gray-400">
+            <a className="inline-flex min-h-11 items-center hover:text-white hover:underline" href="/#armies">
               Armies
             </a>{" "}
             / Join
@@ -467,12 +467,12 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
             <span className="hidden sm:inline-grid">
               <Mark ticker={ticker} size={84} />
             </span>
-            <h1 className="text-[clamp(40px,5.4vw,76px)] font-bold leading-[1.03] tracking-[-0.045em] text-white">Join the {ticker} Army</h1>
+            <h1>Join the {ticker} Army</h1>
           </div>
-          <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-gray-400">
+          <p className="wallet-lead mt-4 max-w-[56ch]">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
-          <div role="group" aria-label="Army" className="mt-8 grid max-w-[1100px] grid-cols-5 gap-2 xl:grid-cols-10">
+          <div role="group" aria-label="Army" className="mt-6 grid grid-cols-5 gap-1.5 sm:mt-8 sm:gap-2 xl:grid-cols-10">
             {STOCK_TOKENS.map((t) => (
               <button
                 key={t.ticker}
@@ -480,9 +480,9 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                 aria-pressed={t.ticker === ticker}
                 onClick={() => setTicker(t.ticker)}
                 disabled={!!busy}
-                className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 font-mono text-[10px] font-medium transition-colors duration-200 active:scale-95 sm:min-h-12 sm:flex-row sm:justify-start sm:gap-2 sm:pl-2 sm:pr-4 sm:text-sm ${
+                className={`flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-xl px-1 font-mono text-[11px] font-medium transition-colors duration-200 active:scale-95 sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-2xl sm:text-sm ${
                   t.ticker === ticker
-                    ? "bg-white text-black"
+                    ? "bg-base-blue text-on-accent"
                     : "bg-base-gray text-white hover:bg-gray-700"
                 }`}
               >
@@ -494,9 +494,9 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-[1264px] gap-6 px-5 pb-24 pt-2 sm:px-8 lg:grid-cols-12">
+      <div className="wallet-wrap enlist-grid grid grid-cols-1 gap-5 pb-16 sm:gap-6 lg:grid-cols-12 lg:pb-24">
         <div className={`${panel} space-y-6 self-start lg:col-span-7`}>
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-2xl font-bold tracking-[-0.03em]">{recovery === "finish" ? "Finish enlistment" : needsBuy ? inThisArmy ? "Buy stock" : "Buy and enlist" : !isConnected && !HOLDER_ONLY ? "Buy or enlist" : "Enlist"}</h2>
             <span className="font-mono text-sm text-gray-400">{token.symbol}</span>
           </div>
@@ -538,7 +538,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
             </div>
           ) : (
             <div className="space-y-5">
-              <dl className="grid grid-cols-2 gap-3">
+              <dl className="grid gap-3 min-[420px]:grid-cols-2">
                 <div className={`${soft} p-5`}>
                   <dt className="text-sm text-gray-400">Your {token.symbol}</dt>
                   <dd className="mt-1 text-3xl font-medium tabular-nums tracking-[-0.03em]">{holding ? fmtUsd(heldValue) : "—"}</dd>
@@ -624,7 +624,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                   </div>
                   <label className="block">
                     <span className="text-sm text-gray-400">Or another amount, {"$" + CUSTOM_MIN_USD} to {"$" + CUSTOM_MAX_USD}</span>
-                    <span className={`${soft} mt-2 flex h-12 items-center gap-2 px-4 ${custom !== "" && !customProblem ? "ring-2 ring-base-blue" : ""}`}>
+                    <span className={`${soft} mt-2 flex h-12 items-center gap-2 px-4 focus-within:ring-2 focus-within:ring-base-blue ${custom !== "" && !customProblem ? "ring-2 ring-base-blue" : ""}`}>
                       <span className="text-gray-400">$</span>
                       <input
                         type="text"
@@ -643,7 +643,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                           if (text === "") setUsd(BUY_AMOUNTS_USD[0]);
                           else if (value >= CUSTOM_MIN_USD && value <= CUSTOM_MAX_USD) setUsd(value);
                         }}
-                        className="h-full w-full bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-gray-500"
+                        className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-gray-400"
                       />
                       <span className="text-sm text-gray-400">USDC</span>
                     </span>
@@ -671,7 +671,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
               )}
 
               {action && !pending && !awaitingWallet && <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-200">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0052ff]" checked={confirmed} onChange={(e) => setConfirmedFor(e.target.checked ? account : undefined)} />
+                <input type="checkbox" className="mt-0.5 size-[18px] shrink-0 accent-base-blue" checked={confirmed} onChange={(e) => setConfirmedFor(e.target.checked ? account : undefined)} />
                 <span>I am not a US person, and tokenized stocks are allowed where I live. This is not investment advice.</span>
               </label>}
 
@@ -680,7 +680,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                   type="button"
                   onClick={run}
                   disabled={!progressReady || !confirmed || !!busy || (!canBuy && !canEnlist) || (needsBuy && !!customProblem)}
-                  className="group h-14 w-full rounded-full bg-base-blue text-lg font-medium text-on-accent transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
+                  className="group min-h-14 w-full rounded-full bg-base-blue px-4 py-3 font-semibold text-on-accent transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
                 >
                   {busy ?? action}
                   {!busy && <span className="ml-2 inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>}
@@ -718,50 +718,48 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
           {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-100" role="alert">{error}</p>}
         </div>
 
-        <aside className="space-y-6 lg:col-span-5">
-          <div className={panel}>
-            <h2 className="text-2xl font-bold tracking-[-0.03em]">What happens</h2>
-            <ol className="mt-5 space-y-3">
-              {steps.map(([head, text], i) => (
-                <li key={head} className={`${soft} flex items-start gap-4 p-4`}>
-                  <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-base-blue font-mono text-sm font-medium text-on-accent">{i + 1}</span>
-                  <span>
-                    <b className="block font-medium">{head}</b>
-                    <span className="text-sm text-gray-400">{text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className={`${panel} space-y-3`}>
-            <h2 className="text-2xl font-bold tracking-[-0.03em]">What you need</h2>
-            <ul className="space-y-2 text-gray-400">
-              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A wallet on Base</b>Coinbase Wallet, Rabby, MetaMask, or Farcaster's own inside the mini app.</li>
-              {HOLDER_ONLY ? (
-                <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. {BUY_ENABLED ? "Buying here is not offered in your region." : "This page does not sell it."}</li>
-              ) : (
-                <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10, $25 or your own amount from $2, for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
-              )}
-              <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee of the enlistment, usually a few cents.</li>
-            </ul>
-          </div>
-          <div className={`${panel} space-y-3`}>
-            <h2 className="text-2xl font-bold tracking-[-0.03em]">Before you join</h2>
-            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href={`/army/${ticker}`}>
-              <span>See who is in the {ticker} Army</span>
-              <span aria-hidden="true">→</span>
-            </a>
-            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/war">
-              <span>Check the Weekend War standings</span>
-              <span aria-hidden="true">→</span>
-            </a>
-            <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/ranks">
-              <span>How ranks are earned</span>
-              <span aria-hidden="true">→</span>
-            </a>
-            <p className="pt-2 text-xs text-gray-500">Coinbase tokenized stocks are not available to US persons. Not investment advice.</p>
-          </div>
+        <aside className="min-w-0 px-1 py-3 sm:px-6 lg:col-span-5 lg:py-7">
+          <h2 className="text-2xl font-bold tracking-[-0.03em]">What happens</h2>
+          <ol className="mt-5 space-y-3">
+            {steps.map(([head, text], i) => (
+              <li key={head} className="flex items-start gap-4 py-1">
+                <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white font-mono text-sm font-medium text-black">{i + 1}</span>
+                <span>
+                  <b className="block font-medium">{head}</b>
+                  <span className="text-sm text-gray-400">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </aside>
+        <section className={`${panel} space-y-3 lg:col-span-7`}>
+          <h2 className="text-2xl font-bold tracking-[-0.03em]">What you need</h2>
+          <ul className="space-y-2 text-gray-400">
+            <li className={`${soft} p-4`}><b className="block font-semibold text-white">A wallet on Base</b>Coinbase Wallet, Rabby, MetaMask, or Farcaster's own inside the mini app.</li>
+            {HOLDER_ONLY ? (
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">$1 or more of the stock</b>Already in that wallet, as the Coinbase tokenized stock on Base. {BUY_ENABLED ? "Buying here is not offered in your region." : "This page does not sell it."}</li>
+            ) : (
+              <li className={`${soft} p-4`}><b className="block font-semibold text-white">USDC on Base</b>$5, $10, $25 or your own amount from $2, for the buy. Skip it if the wallet already holds $1 or more of the stock.</li>
+            )}
+            <li className={`${soft} p-4`}><b className="block font-semibold text-white">A little ETH on Base</b>For the network fee of the enlistment, usually a few cents.</li>
+          </ul>
+        </section>
+        <section className={`${panel} space-y-3 lg:col-span-5`}>
+          <h2 className="text-2xl font-bold tracking-[-0.03em]">Before you join</h2>
+          <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href={`/army/${ticker}`}>
+            <span>See who is in the {ticker} Army</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/war">
+            <span>Check the Weekend War standings</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a className="flex items-center justify-between rounded-2xl bg-base-card p-4 transition-colors hover:bg-gray-700" href="/ranks">
+            <span>How ranks are earned</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <p className="pt-2 text-sm text-gray-400">Coinbase tokenized stocks are not available to US persons. Not investment advice.</p>
+        </section>
       </div>
     </>
   );

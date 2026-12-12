@@ -26,3 +26,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .font-mono { font-family: "Geist Mono", ui-monospace, Menlo, Consolas, monospace; }
+
+html:has(.tt-wallet-dialog[open]) { overflow: hidden; }
+.tt-wallet .tt-wallet-action { height: 46px; padding-inline: 24px; font-size: 15px; }
+.tt-wallet-dialog {
+  position: fixed; margin: auto; border: 0; padding: 0; width: min(380px, 100% - 32px);
+  max-height: calc(100dvh - 48px); background: var(--bg); color: var(--ink); white-space: normal;
+  border-radius: 24px; box-shadow: 0 24px 80px rgb(0 0 0 / .20); overscroll-behavior: contain;
+}
+.tt-wallet-dialog::backdrop { background: rgb(5 9 16 / .52); backdrop-filter: blur(5px); }
+.tt-wallet-body { padding: 20px; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.tt-wallet-body p { margin-bottom: 8px; overflow-wrap: anywhere; font-size: 14px; color: var(--muted); }
+.tt-wallet-heading, .tt-wallet-row { display: flex; align-items: center; justify-content: space-between; }
+.tt-wallet-heading { margin: 0 0 12px 2px; }
+.tt-wallet-heading h2 { font: 650 23px/1.2 var(--sans); letter-spacing: -.04em; }
+.tt-wallet-heading button { display: grid; place-items: center; border-radius: 50%; background: var(--tile); width: 44px; height: 44px; }
+.tt-wallet-row { background: var(--tile); border-radius: 14px; padding: 16px; font: 560 16px/1.25 var(--sans); text-align: left; }
+.tt-wallet-row:hover, .tt-wallet-heading button:hover { background: var(--tile-2); }
+.tt-wallet-row svg { color: var(--blue-ink); }
+.tt-wallet-dialog :focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
