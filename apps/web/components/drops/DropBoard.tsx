@@ -77,24 +77,40 @@ export function DropBoard({ rules, invited }: { rules: DropRules; invited?: Drop
 
   // "Unlocked" is this app's reading of the proof; "Delivered" is the host's own server saying it now serves the
   // release (examples/drop-host answers /status.json). The two are shown apart because they are different claims.
+  // Each host page is asked again every 12 seconds while this page is visible: a host checks the proof on its own
+  // schedule, so its "serving" can arrive after this page's own counts have already cleared.
   const phaseNow = state?.phase;
   useEffect(() => {
     if (!phaseNow) return;
     let cancelled = false;
-    const controllers = hostUrls.split(" ").map((url) => {
+    let next: ReturnType<typeof setTimeout> | undefined;
+    const inflight = new Set<AbortController>();
+    const ask = async (url: string) => {
       const controller = new AbortController();
+      inflight.add(controller);
       const timer = setTimeout(() => controller.abort(), 8000);
-      const say = (value: "serving" | "failing" | "locked" | "unreachable") => { if (!cancelled) setHostSays((current) => ({ ...current, [url]: value })); };
-      fetch(new URL("status.json", url), { cache: "no-store", signal: controller.signal })
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("status"))))
+      let value: "serving" | "failing" | "locked" | "unreachable";
+      try {
+        const response = await fetch(new URL("status.json", url), { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("status");
+        const data = (await response.json()) as { cleared?: unknown; serving?: unknown };
         // "serving" is the host page's own word that it can serve the release now; cleared alone is not delivery
-        .then((data: { cleared?: unknown; serving?: unknown }) => say(data.serving === true ? "serving" : data.cleared === true ? "failing" : "locked"))
-        .catch(() => say("unreachable"))
-        .finally(() => clearTimeout(timer));
-      return () => { clearTimeout(timer); controller.abort(); };
-    });
-    return () => { cancelled = true; controllers.forEach((stop) => stop()); };
-  }, [phaseNow, hostUrls, state?.entries.length]);
+        value = data.serving === true ? "serving" : data.cleared === true ? "failing" : "locked";
+      } catch {
+        value = "unreachable";
+      } finally {
+        clearTimeout(timer);
+        inflight.delete(controller);
+      }
+      if (!cancelled) setHostSays((current) => (current[url] === value ? current : { ...current, [url]: value }));
+    };
+    const round = async () => {
+      if (!document.hidden) await Promise.all(hostUrls.split(" ").map(ask));
+      if (!cancelled) next = setTimeout(round, 12_000);
+    };
+    void round();
+    return () => { cancelled = true; clearTimeout(next); inflight.forEach((controller) => controller.abort()); };
+  }, [phaseNow, hostUrls]);
 
   // an entry is public once accepted, so the roster itself says whether this wallet is in; the stored note covers the gap
   useEffect(() => {
