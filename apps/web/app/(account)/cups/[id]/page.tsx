@@ -4,7 +4,7 @@ import { CupBoard } from "@/components/cups/CupBoard";
 import { configuredCup } from "@/lib/cups/config";
 import { CUP_ID, cupPath, isCupSide } from "@/lib/cups/rules";
 import { miniAppEmbed } from "@/lib/miniapp";
-import { stockLogo } from "@/lib/stock-logos";
+import { StockLabel } from "@/components/cups/StockLabel";
 
 export const dynamic = "force-dynamic";
 type Props = { params: { id: string }; searchParams: { team?: string | string[] } };
@@ -32,18 +32,12 @@ export default function CupPage({ params, searchParams }: Props) {
   const cup = CUP_ID.test(params.id) ? configuredCup(params.id) : undefined;
   if (!cup) notFound();
   const invited = isCupSide(searchParams.team) ? searchParams.team : undefined;
-  const logo = stockLogo(cup.ticker);
   return (
     <div className="cup-wrap">
       <div className="cup-topline"><a href="/cups">← All Cups</a><a href={"/army/" + cup.ticker}>{cup.ticker} Army ↗</a></div>
       <section className="cup-hero">
         <p className="cup-kicker">
-          <span className="cup-stock">
-            {/* Company marks are small existing local SVGs and are decorative next to the ticker. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo.src && <img src={logo.src} alt="" width="22" height="22" />}
-            {cup.symbol}
-          </span>
+          <StockLabel ticker={cup.ticker} symbol={cup.symbol} />
           <span>on Base</span>
         </p>
         <h1>{cup.title}</h1>

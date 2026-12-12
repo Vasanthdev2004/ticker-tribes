@@ -1,11 +1,12 @@
-/* Motion for the second design (lib/site/shell2.ts loads it on every site page).
-   Smooth wheel scrolling (Lenis, /vendor/lenis.min.js), the home page's entrance, reveals as blocks come into
-   view, figures that count up to their real value, a statement that lights word by word, marks that drift with
+/* Navigation and motion shared by the HTML routes and wallet layout.
+   Smooth wheel scrolling (Lenis, /vendor/lenis.min.js), the home page's entrance,
+   a statement that lights word by word, marks that drift with
    the pointer and the scroll, and a light that follows the pointer on the blue band.
    Nothing here changes content: with reduced motion, or without this file, every page reads the same. */
-(() => {
+function initTickerSite() {
   const root = document.documentElement;
-  window.__v2 = true; // the head's fallback timer shows everything if this file never ran
+  if (window.__v2) return;
+  window.__v2 = true;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,22 +18,70 @@
   addEventListener("scroll", onScrollNav, { passive: true });
   onScrollNav();
 
+  const directory = $(".tt-directory");
+  if (directory) {
+    const dismiss = event => {
+      if (!directory.open) return;
+      if (!directory.contains(event.target) || (event.type === "click" && event.target.closest("a")))
+        directory.open = false;
+    };
+    document.addEventListener("click", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && directory.open) {
+        directory.open = false;
+        directory.querySelector("summary").focus();
+      }
+    });
+    matchMedia("(max-width: 1023px)").addEventListener("change", () => { directory.open = false; });
+    addEventListener("pageshow", event => { if (event.persisted) directory.open = false; });
+  }
+
   if (still) {
     root.classList.add("v2-safe");
     return;
   }
 
   // ── smooth scrolling ────────────────────────────────────────────────────────────────────────────
+  const landing = root.classList.contains("rt");
   let lenis = null;
   if (window.Lenis && matchMedia("(pointer: fine)").matches) {
     $$(".tt-panel--feed, [data-scroll-own]").forEach((el) => el.setAttribute("data-lenis-prevent", ""));
-    lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 1, anchors: { offset: -84 } });
+    lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 1, anchors: landing ? false : { offset: -84 } });
     const raf = (t) => {
+      if (!lenis) return;
       lenis.raf(t);
       requestAnimationFrame(raf);
     };
     requestAnimationFrame(raf);
+    // Native keyboard navigation must not fight a wheel animation still in progress.
+    addEventListener("keydown", (event) => {
+      if (lenis?.isScrolling && ["Tab", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", " "].includes(event.key))
+        lenis.scrollTo(lenis.actualScroll, { immediate: true });
+    });
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
+      if (!e.matches) return;
+      lenis?.destroy();
+      lenis = null;
+      root.classList.add("v2-safe");
+    });
   }
+  if (landing) {
+    // Keep hash history and skip links. Only a pointer-activated jump animates.
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest?.('a[href^="#"]');
+      if (!link || link.hash === "#top" || !event.detail || event.defaultPrevented || event.button || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      if (lenis) lenis.scrollTo(target, { duration: 0.86 });
+      else target.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  if (root.classList.contains("tt-wallet")) return;
 
   // ── split helpers ───────────────────────────────────────────────────────────────────────────────
   /** Wraps each word of an element's text in spans (keeps <br>), for the headline rise and the statement. */
@@ -66,68 +115,8 @@
     requestAnimationFrame(() => root.classList.add("v2-in"));
   }
 
-  // ── reveal blocks as they come into view ────────────────────────────────────────────────────────
-  const targets = [
-    ".v2-orbit__words > *", ".v2-head > *", ".v2-armies > li", ".v2-cell", ".v2-faq > div:first-child", ".v2-faq__list details", ".v2-cta", ".v2-footer__cols > *",
-    ".tt-phero__text > *", ".tt-phero__side", ".tt-glass > div", ".tt-podium__item", ".tt-panel", ".tt-rule", ".tt-rankcard", ".app-figs > div", ".tt-ladder-grid > *",
-  ];
-  const seen = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.classList.add("is-in");
-        seen.unobserve(e.target);
-      });
-    },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
-  );
-  $$(targets.join(",")).forEach((el) => {
-    if (el.closest(".v2-hero")) return;
-    const sibs = [...el.parentElement.children].filter((c) => c.matches(targets.join(",")));
-    el.style.setProperty("--rv-d", `${Math.min(sibs.indexOf(el), 9) * 70}ms`);
-    el.setAttribute("data-rv", "");
-    seen.observe(el);
-  });
+  // Standings and balances are live values. Keep them readable at every scroll position.
   root.classList.add("v2-js");
-
-  // ── figures count up to their value ─────────────────────────────────────────────────────────────
-  const FIG = /^(\s*[+−\-±$#]?\s*)(\d[\d,]*)(\.\d+)?(.*)$/s;
-  function countUp(el) {
-    const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-    if (!node) return;
-    const m = node.textContent.match(FIG);
-    if (!m) return;
-    const end = parseFloat((m[2] + (m[3] || "")).replace(/,/g, ""));
-    if (!isFinite(end) || end === 0) return;
-    const decimals = m[3] ? m[3].length - 1 : 0;
-    const full = node.textContent;
-    const t0 = performance.now();
-    const dur = 900;
-    const step = (t) => {
-      // the War Room refreshes its figures in place: stop if the node was replaced meanwhile
-      if (!node.isConnected) return;
-      const p = clamp((t - t0) / dur);
-      const v = end * (1 - Math.pow(1 - p, 3));
-      node.textContent = p >= 1 ? full : `${m[1]}${v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${m[4]}`;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  const counted = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        counted.unobserve(e.target);
-        const leaf = e.target.querySelector("[data-war-part]") || e.target;
-        countUp(leaf);
-      });
-    },
-    { threshold: 0.6 },
-  );
-  $$(".tt-glass dd, .v2-rules dd, .tt-rule b, .tt-podium__big, .tt-warline b, .app-figs dd").forEach((el) => {
-    if (el.querySelector("time, [data-until], [data-war-until], .tt-podium__addr")) return;
-    counted.observe(el);
-  });
 
   // ── charts draw themselves ──────────────────────────────────────────────────────────────────────
   const drawn = new IntersectionObserver(
@@ -209,4 +198,7 @@
       band.addEventListener("pointerleave", () => band.classList.remove("has-light"));
     });
   }
-})();
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initTickerSite, { once: true });
+else initTickerSite();

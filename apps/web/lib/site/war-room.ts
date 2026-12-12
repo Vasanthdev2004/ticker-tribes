@@ -256,7 +256,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     crumb: "Weekend War · Friday 21:00 to Monday 00:00 UTC",
     title: html`<span data-war-part="title">${parts.title}</span>`,
     lead: html`<span data-war-part="intro">${parts.intro}</span>`,
-    actions: html`<a class="btn btn--primary" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival</a><a class="btn btn--secondary" href="/race">Race the Weekend</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Stockholder Cups</a>` : ""}${process.env.TICKER_DROPS ? html`<a class="btn btn--secondary" href="/drops">Drops</a>` : ""}`,
+    actions: html`<a class="btn btn--primary" href="/war/match?a=NVDA&amp;b=TSLA">Challenge a rival</a><a class="btn btn--secondary" href="/race">Race the Weekend</a>`,
     side: html`<div class="tt-clock">
       <div data-war-part="phase">${parts.phase}</div>
       <p class="tt-clock__label" data-war-part="clock-label">${parts["clock-label"]}</p>
@@ -286,7 +286,7 @@ export function warRoomPage(d: WarRoomData, footer: Raw): Raw {
     <div class="grid grid--top">
       <div class="span-8">${panel(
         "How a war is won",
-        html`<p class="tt-panel__text">Scores are counted every hour from the start of the war; the board at Monday 00:00 UTC is final. Armies are ranked by score, then by holders gained. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p>`,
+        html`<p class="tt-panel__text">The board updates hourly until Monday at 00:00 UTC. The highest score wins. Holders gained break a tie. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">Read the rules in full</a></p><div class="tt-war-links btn-row"><a class="btn btn--primary" href="/#armies">Choose an army</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Stockholder Cups</a>` : ""}${process.env.TICKER_DROPS ? html`<a class="btn btn--secondary" href="/drops">Explore Drops</a>` : ""}</div>`,
       )}</div>
       <div class="span-4 start-9">${panel("Past wars", html`<div data-war-part="history">${parts.history}</div>`)}</div>
     </div>

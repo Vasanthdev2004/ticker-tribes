@@ -95,7 +95,7 @@ function side(d: MatchData, ticker: string, row: WarArmy | undefined, ahead: boo
 function picker(d: MatchData): Raw {
   const options = (selected: string) => STOCK_TOKENS.map((t) => html`<option value="${t.ticker}"${t.ticker === selected ? raw(" selected") : ""}>${t.ticker} Army</option>`);
   return html`<form class="tt-pickmatch" method="get" action="/war/match">
-    <input type="hidden" name="war" value="${d.warId}">
+    ${d.state.kind === "unknown" ? "" : html`<input type="hidden" name="war" value="${d.warId}">`}
     <label>Your army<select name="a">${options(d.a)}</select></label>
     <span aria-hidden="true">vs</span>
     <label>Rival<select name="b">${options(d.b)}</select></label>
@@ -141,8 +141,8 @@ export function matchPage(d: MatchData): Raw {
         : `Two armies, one weekend. Hold $1 or more of a side's stock, enlist, and you count for ${HOLDER_POINTS} points at the next scoring.`;
 
   const o: ShellOptions = {
-    title: `${d.a} Army vs ${d.b} Army${label ? `: Weekend War ${label}` : ""} on Ticker Tribes`,
-    description: `${d.a} Army against ${d.b} Army in the Weekend War${label ? ` of ${label}` : ""}: scores, holders and the pool-price points, from onchain data on Base.`,
+    title: s.kind === "unknown" ? "Matchup not found · Ticker Tribes" : `${d.a} Army vs ${d.b} Army${label ? `: Weekend War ${label}` : ""} on Ticker Tribes`,
+    description: s.kind === "unknown" ? lead : `${d.a} Army against ${d.b} Army in the Weekend War${label ? ` of ${label}` : ""}: scores, holders and the pool-price points, from onchain data on Base.`,
     home: "/",
     current: "war",
     origin: d.origin,
@@ -155,9 +155,9 @@ export function matchPage(d: MatchData): Raw {
   const main = html`<main id="top" class="app-main has-hero">
   ${pageHero({
     crumb: html`<a href="/war">Weekend War</a>${label ? html` / ${label}` : ""}`,
-    title: html`${d.a} <span class="tt-phero__dim">vs</span> ${d.b}`,
+    title: s.kind === "unknown" ? "Matchup not found" : html`${d.a} <span class="tt-phero__dim">vs</span> ${d.b}`,
     lead,
-    actions: html`<button class="btn btn--primary" type="button" data-copy="${url}" data-copied="Link copied">Copy matchup link</button><a class="btn btn--secondary" href="/war">Open the War Room</a>`,
+    actions: s.kind === "unknown" ? undefined : html`<button class="btn btn--primary" type="button" data-copy="${url}" data-copied="Link copied">Copy matchup link</button><a class="btn btn--secondary" href="/war">Open the War Room</a>`,
   })}
   <div class="wrap">
     <p class="tt-matchstatus${live ? " is-live" : ""}" role="status">${status}</p>

@@ -14,5 +14,5 @@ export const metadata = {
  */
 export default function Deploy() {
   if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_DEPLOY_PAGE !== "1") notFound();
-  return <DeployRegistry />;
+  return <div className="wallet-wrap wallet-team"><DeployRegistry /></div>;
 }

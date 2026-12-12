@@ -26,7 +26,8 @@ export async function GET(req: Request) {
   if (pair && warId === null) {
     const current = await getCurrentWar();
     const id = current.war?.status === "live" ? current.war.id : upcoming.id;
-    return Response.redirect(new URL(`${matchPath(id, pair[0], pair[1])}${referrer ? `&ref=${referrer}` : ""}`, origin), 307);
+    // Resolve the weekend on this site. Only shared links and embeds use the configured public origin.
+    return Response.redirect(new URL(`${matchPath(id, pair[0], pair[1])}${referrer ? `&ref=${referrer}` : ""}`, url), 307);
   }
 
   const [{ armies, available }, lookup] = await Promise.all([getArmies(), pair && warId !== null ? getWar(warId) : Promise.resolve(null)]);

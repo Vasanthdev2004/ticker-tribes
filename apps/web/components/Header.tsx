@@ -1,58 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import Script from "next/script";
 import { useAccount } from "wagmi";
 
+import { navigation, type NavigationLink } from "@/lib/site/navigation";
 import { ConnectButton } from "./ConnectButton";
 import { ThemeToggle } from "./ThemeToggle";
 
-const LINKS = [
-  ["Armies", "/#armies"],
-  ["War", "/war"],
-  ["Race", "/race"],
-  ["Drops", "/drops"],
-  ["Ranks", "/ranks"],
-  ["Stats", "/stats"],
-  ["Questions", "/#questions"],
-] as const;
+function link({ label, href, current }: NavigationLink) {
+  return <a key={href} href={href} aria-current={current ? "page" : undefined}>{label}</a>;
+}
 
-/**
- * Header of the wallet pages, drawn to match the site pages' centred nav (lib/site/shell.ts): the ring mark and
- * name on the left, page links in the middle, the theme button and the wallet on the right. Plain links: the
- * site pages are server-rendered HTML, not React routes.
- */
-export function Header() {
+/** Plain links also reach the HTML route handlers. The server passes the same relay flag as shell2. */
+export function Header({ relayEnabled }: { relayEnabled: boolean }) {
   const { address } = useAccount();
-  // The server never knows the wallet, so the "My army" link waits for the first client render; drawing it from a
-  // remembered connection straight away makes the client's first HTML differ from the server's (hydration error).
+  const { primary, more } = navigation(usePathname(), relayEnabled);
   const [mounted, setMounted] = useState(false);
+  const [scrollReady, setScrollReady] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <header className="sticky top-0 z-40 bg-base-dark">
-      <div className="mx-auto grid h-[68px] w-full max-w-[1264px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-        <a href="/" className="flex items-center gap-2 whitespace-nowrap text-[18px] font-bold tracking-[-0.03em]">
-          <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] text-base-blue" aria-hidden="true">
-            <path fill="currentColor" fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" />
-          </svg>
-          Ticker Tribes
+    <header className="v2-nav">
+      {/* Error boundaries can mount the layout entirely on the client. Initialise there too. */}
+      <Script src="/vendor/lenis.min.js" onReady={() => setScrollReady(true)} onError={() => setScrollReady(true)} />
+      {scrollReady && <Script src="/v2.js" />}
+      <div className="v2-nav__in">
+        <a href="/" className="v2-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/tribes/favicon.svg" alt="" width="26" height="26" />
+          <span>Ticker Tribes</span>
         </a>
-        <nav className="hidden items-center gap-5 xl:gap-7 text-sm font-medium lg:flex" aria-label="Main">
-          {LINKS.map(([label, href]) => (
-            <a key={href} href={href} className="text-gray-400 transition-colors hover:text-white">
-              {label}
-            </a>
-          ))}
-          {mounted && address && (
-            <a href={`/soldier/${address.toLowerCase()}`} className="text-gray-400 transition-colors hover:text-white">
-              My army
-            </a>
-          )}
+        <nav className="tt-navigation" aria-label="Main">
+          <div className="v2-nav__links">{primary.map(link)}</div>
+          <details className="tt-directory">
+            <summary aria-label="More links"><span>More</span><i aria-hidden="true" /></summary>
+            <div className="tt-directory__panel" data-scroll-own="" data-lenis-prevent="">
+              {mounted && address && <a href="/me">My army</a>}
+              <div className="tt-directory__primary">{primary.map(link)}</div>
+              {more.map(link)}
+            </div>
+          </details>
         </nav>
-        <div className="flex items-center justify-end gap-3">
-          <span className="hidden sm:inline-flex">
-            <ThemeToggle />
-          </span>
-          <ConnectButton />
+        <div className="v2-nav__end">
+          <ThemeToggle />
+          <ConnectButton compact />
         </div>
       </div>
     </header>

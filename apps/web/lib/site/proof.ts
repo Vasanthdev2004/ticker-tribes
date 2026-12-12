@@ -29,15 +29,20 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
   const s = d.stats;
   const row = (k: Raw | string, v: Raw | string | number) => html`<tr><td>${k}</td><td class="num">${v}</td></tr>`;
   const ext = (href: string, text: string) => html`<a class="link mono" href="${href}">${text}</a>`;
-  const main = html`<main id="top" class="app-main has-hero">
+  const main = html`<main id="top" class="app-main has-hero tt-proof">
   ${pageHero({
-    crumb: "For judges and reviewers",
+    crumb: html`<a href="/stats">Stats</a> / Base mainnet`,
     title: "Technical proof",
-    lead: "Where the contract is, how a war is scored, what has been measured, and which code was reused. Every figure below is read from onchain events by the indexer.",
+    lead: "Trace the numbers back to Base. Check the registry, review holder counts and replay the rules behind each result.",
     actions: html`<a class="btn btn--primary" href="/war">Open the War Room</a>${d.drops[0] ? html`<a class="btn btn--secondary" href="${d.drops[0].path}">Verify a Drop</a>` : ""}<a class="btn btn--secondary" href="/war/match?a=NVDA&amp;b=TSLA">See a matchup</a>${process.env.TICKER_CUPS ? html`<a class="btn btn--secondary" href="/cups">Verify a Cup</a>` : ""}`,
   })}
-  <div class="wrap">
-    ${panel(
+  <div class="wrap tt-proof__layout">
+    <nav aria-label="Technical proof" class="tt-proof__index">
+      <a href="#registry">Registry</a><a href="#measured">Participation</a><a href="#scoring">Weekend War</a>
+      <a href="#drops">Drops</a><a href="#joining">Joining and buying</a><a href="#code">Source code</a>
+    </nav>
+    <div class="tt-proof__sections">
+    <div id="registry">${panel(
       "On Base mainnet",
       html`<table class="app-table"><tbody>
         ${row("TribeRegistry", ext(`https://basescan.org/address/${REGISTRY}`, REGISTRY))}
@@ -46,9 +51,9 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
         ${row("Armies in the registry", "10, one per Coinbase tokenized stock on Base")}
         ${row("What the registry holds", "No funds. It records enlistments and checks the $1 holding at enlist time.")}
       </tbody></table>`,
-    )}
-    ${panel(
-      "Measured",
+    )}</div>
+    <div id="measured">${panel(
+      "Participation",
       s
         ? html`<table class="app-table"><tbody>
         ${row("Wallets ever enlisted", s.everEnlisted)}
@@ -61,8 +66,8 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
       </tbody></table>`
         : html`<p class="app-empty">The figures are temporarily unavailable.</p>`,
       { aside: `Read ${utc(d.now)}` },
-    )}
-    ${panel(
+    )}</div>
+    <div id="scoring">${panel(
       "How a Weekend War is scored",
       html`<p class="tt-panel__text">Friday 21:00 UTC to Monday 00:00 UTC. Score = 100 × (active holders gained − lost) + 10 points per 1% move of the stock's Aerodrome USDC pool price (30-minute average, capped at 20%). The indexer takes a baseline at the start, scores every hour and marks the war final at the end. Ranking: score, then holders gained, then the lower army id.</p>
       <table class="app-table"><tbody>
@@ -73,7 +78,7 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
         ${row("Armies and holders", ext(`${INDEXER}/armies`, "/armies"))}
         ${d.war.war ? row(`Latest war, ${d.war.war.label}`, html`${d.war.war.status} · last scored ${utc(d.war.war.scoredAt)}`) : ""}
       </tbody></table>`,
-    )}
+    )}</div>
     <div id="drops">${panel(
       "Drops",
       html`<p class="tt-panel__text">A Drop is a release a host commits to. It opens only when holders of two different stocks each reach a target. Holdings are read from the registry at one finalized Base block fixed in advance (with Aave V4 collateral counted when the rules say so), so buying after the snapshot does not count. Holders sign one message, with no transaction; the app accepts a check-in only after reading that wallet's holding at the snapshot block. The proof is public: the rules, their fingerprint and every signed entry. The host's own page re-checks every signature and holding through its own RPC before it serves the release, using the same verifier as the app's tests.</p>
@@ -90,18 +95,19 @@ export function proofPage(d: { stats: Stats | null; wars: War[] | null; war: Cur
         ${row("Host verifier", ext(`${REPO}/tree/main/examples/drop-host`, "examples/drop-host"))}
       </tbody></table>`,
     )}</div>
-    ${panel(
+    <div id="joining">${panel(
       "Joining and buying",
       html`<p class="tt-panel__text">A wallet that already holds $1 or more of a stock enlists with one transaction, <span class="mono">enlist</span> on the registry. A visitor without the stock can buy $2 or more of it on the join page: an exact USDC approval and a swap through the stock's Aerodrome pool into their own wallet, then the same enlistment. The buy option is shown only to requests from a known country outside the United States and its territories (an unknown country gets the holder-only flow), and every visitor confirms they are not a US person before any step. The registry and the app never hold funds.</p>`,
-    )}
-    ${panel(
+    )}</div>
+    <div id="code">${panel(
       "New work and reused code",
       html`<p class="tt-panel__text">Written this season: the TribeRegistry contract and its tests, the indexer's snapshot, streak, recruit and Weekend War scoring, the site, the Shareholder Card, the matchup page, Stockholder Cups, Race the Weekend, Drops and the Drop host verifier, and the Telegram bot (code only; not hosted). Reused from the same team's earlier work, each import in its own labelled commit: sign-in, card and badge foundations from WhoCasted, and indexer scaffolding from giwa-launchpad. Company marks come from open logo sets (CC0) and are trademarks of their owners.</p>
       <table class="app-table"><tbody>
         ${row("Repository", ext(REPO, "Vasanthdev2004/ticker-tribes"))}
         ${row("Reuse list", ext(`${REPO}#what-is-reused`, "README, What is reused"))}
       </tbody></table>`,
-    )}
+    )}</div>
+    </div>
   </div>
 </main>`;
   return shell(o, main, appFooter());
