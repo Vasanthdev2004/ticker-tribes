@@ -12,6 +12,12 @@ const pad = (n) => String(n).padStart(2, "0");
 const boards = ["easy", "medium", "hard", "online"];
 const label = (value) => value[0].toUpperCase() + value.slice(1);
 
+function setBoard(query, course, level) {
+  query.set("army", course);
+  query.set("board", "1");
+  query.set("difficulty", level);
+}
+
 async function request(data, course, board = "online") {
   const filter = board === "online" ? "" : "&difficulty=" + board;
   const response = await fetch(course ? "/api/race?course=" + course + filter : "/api/race", {
@@ -35,7 +41,7 @@ export function createOnline(ui) {
   const gap = $("liveGap");
   const name = () => ui.load("driver") || "Racer" + Math.floor(1000 + Math.random() * 9000);
 
-  function reset() {
+  function reset(course = ui.course(), boardLevel) {
     generation++;
     if (session) {
       clearTimeout(session.timer);
@@ -47,13 +53,20 @@ export function createOnline(ui) {
     pause.innerHTML = pauseIcon;
     pause.setAttribute("aria-label", "Pause");
     sheet.classList.remove("net-panel");
-    if (/[?&](room|board|match)=/.test(location.search)) {
-      const url = new URL(location.href);
-      url.searchParams.delete("room");
-      url.searchParams.delete("board");
-      url.searchParams.delete("difficulty");
-      url.searchParams.delete("match");
-      history.replaceState(null, "", url);
+    // Change the board and its share link together, even while times are loading.
+    const url = new URL(location.href);
+    const query = url.searchParams;
+    if (boardLevel || query.has("board") || query.has("room") || query.has("match")) {
+      query.delete("room");
+      query.delete("match");
+      if (boardLevel) {
+        setBoard(query, course, boardLevel);
+      } else if (query.has("board")) {
+        query.set("army", course);
+        query.delete("board");
+        query.delete("difficulty");
+      }
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
     }
   }
 
@@ -84,7 +97,7 @@ export function createOnline(ui) {
   }
 
   function menu(course = ui.course(), invite = "") {
-    reset();
+    reset(course);
     panel(course + "c / " + track(course).name, "Multiplayer", `
       <label class="micro" for="driver">Public driver name</label>
       <input id="driver" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -233,7 +246,7 @@ export function createOnline(ui) {
 
   async function board(course = ui.course(), level = ui.difficulty.level) {
     if (session) exit();
-    reset();
+    reset(course, level);
     const token = generation;
     const live = level === "online";
     panel("World times / " + track(course).name, "Leaderboard", `
@@ -244,7 +257,8 @@ export function createOnline(ui) {
       <div class="rank-head micro"><span>Rank</span><span>Driver</span><span>Best time</span></div>
       <div id="boardRows" aria-live="polite">Loading times…</div>
       <div id="personal"></div>
-      <div class="actions"><button id="compete" class="primary">Race ${course} · ${label(level)}</button></div>
+      <div class="actions"><button id="compete" class="primary">Race ${course} · ${label(level)}</button>
+        <button id="copyBoard" class="secondary">Copy link</button></div>
       <p>${live ? "Top 20 verified times from multiplayer and ranked solo." :
         "Top 20 verified Grid times on " + label(level) + ". Only your fastest finish counts."}</p>`);
     sheet.querySelectorAll("#boardTracks button, #boardLevels button").forEach((b) => b.onclick = () => {
@@ -253,9 +267,20 @@ export function createOnline(ui) {
       else board(b.textContent, level);
       $(group).querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     });
+    $("copyBoard").onclick = async () => {
+      // Share only the selection, without carrying a visitor's referral or other query data.
+      const link = new URL("/race", location.origin);
+      setBoard(link.searchParams, course, level);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        if (generation === token) $("copyBoard").textContent = "Link copied";
+      } catch {
+        if (generation === token) status("Copy this link: " + link.href);
+      }
+    };
     $("compete").onclick = () => {
       if (live) return menu(course);
-      reset();
+      reset(course);
       ui.difficulty.select(level);
       ui.grid(course);
     };
@@ -431,7 +456,8 @@ export function createOnline(ui) {
       if (query.has("room")) menu(ui.course(), query.get("room").toUpperCase().slice(0, 8));
       else if (query.has("board")) {
         const level = query.get("difficulty");
-        board(ui.course(), boards.includes(level) ? level : ui.difficulty.level);
+        const army = query.get("army")?.toUpperCase();
+        board(track(army) ? army : ui.course(), boards.includes(level) ? level : ui.difficulty.level);
       }
       else if (query.has("match")) menu();
       window.addEventListener("pagehide", () => {
