@@ -3,8 +3,9 @@
 // TEST DATA ONLY: the wallets are anvil's public test accounts and the numbers extend the scenario of
 // apps/indexer/scripts/e2e-anvil.sh. Never point a deployed site at this.
 import { createServer } from "node:http";
+import { FOUNDING_STOCKS } from "../../../packages/shared/src/tokens.ts";
 
-const TICKERS = ["NVDA", "META", "AAPL", "GOOGL", "AMZN", "MSFT", "MSTR", "SNDK", "SPCX", "TSLA"];
+const TICKERS = FOUNDING_STOCKS.map((s) => s.ticker);
 const ACTIVE = [42, 17, 23, 12, 9, 14, 31, 6, 19, 38];
 const VALUE = [1840, 655, 910, 402, 310, 520, 1290, 188, 760, 1615];
 const WALLETS = [
@@ -27,8 +28,8 @@ const live = now < warEnd;
 const armies = TICKERS.map((ticker, i) => ({
   id: i + 1,
   ticker,
-  token: `0xb2${"0".repeat(36)}${String(i).padStart(2, "0")}`,
-  feed: `0x${"0".repeat(40)}`,
+  token: FOUNDING_STOCKS[i].address,
+  feed: FOUNDING_STOCKS[i].chainlinkFeed,
   open: true,
   members: ACTIVE[i] + 3 + (i % 4),
   activeMembers: ACTIVE[i],

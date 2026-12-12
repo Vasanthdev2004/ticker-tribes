@@ -27,6 +27,8 @@ it("splits the official total into holder points and the price part", () => {
 it("shows both scores, marks the army the war ranks higher, and sends joins back to the same matchup", () => {
   const out = matchPage(base).value;
   expect(out).toContain("+212");
+  expect(out).toContain("#1 of 2");
+  expect(out).not.toContain('value="ANT"');
   expect(out).toContain("−8");
   expect(out).toMatch(/tt-side is-ahead">[\s\S]*?TSLA Army/);
   expect(out.match(/is-ahead/g)).toHaveLength(1);
@@ -34,6 +36,13 @@ it("shows both scores, marks the army the war ranks higher, and sends joins back
   expect(out).toContain(`href="/account?army=NVDA&amp;back=${back}"`);
   expect(out).toContain(`data-copy="https://t.example/war/match?war=${war.id}&amp;a=NVDA&amp;b=TSLA"`);
   expect(matchPage({ ...base, referrer: "0x" + "a".repeat(40) }).value).toContain(`&amp;ref=0x${"a".repeat(40)}"`);
+});
+
+it("offers the registered armies in the comparison picker without inviting new members to a closed army", () => {
+  const out = matchPage({ ...base, armies: [{ ...armies[0]!, open: false }, armies[1]!, { ...armies[0]!, id: 11, ticker: "INTC" }] }).value;
+  expect(out).toContain('value="INTC"');
+  expect(out).not.toContain('value="CRCL"');
+  expect(out).not.toContain("/account?army=NVDA");
 });
 
 it("says so when a pool price is missing and counts it as zero", () => {

@@ -36,7 +36,7 @@
 .enlist-grid { overflow-wrap: anywhere; }
 .enlist-grid dl > div { min-width: 0; }
 .enlist-grid dl > .flex { flex-wrap: wrap; gap: 4px 16px; }
-.enlist-grid input[inputmode="decimal"]:focus-visible { outline: none; }
+.enlist-grid input[inputmode="decimal"]:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
 .enlist-grid .rounded-full { max-width: 100%; }
 .acct-hero .text-base-blue { color: #0000ff; }
 [data-theme="dark"] .acct-hero .text-base-blue { color: #759eff; }

@@ -3,7 +3,7 @@
 Day-1 kill checks from [docs/PLAN.md](../../docs/PLAN.md) (section 3), run against Base mainnet. Read-only: it needs no keys and sends no transactions. Transfers are simulated with `eth_call`.
 
 ```bash
-pnpm --filter kill-checks check                     # all ten stocks
+pnpm --filter kill-checks check                     # all configured stocks, including expansion candidates
 TICKERS=NVDA,TSLA pnpm --filter kill-checks check   # a subset
 pnpm --filter kill-checks test                      # checks the B20 signatures against the documented selectors
 ```

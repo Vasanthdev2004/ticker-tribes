@@ -4,7 +4,7 @@
  * in the shared Weekend War, read from the indexer's record of that war, so a link always opens its own weekend.
  * Spectators need no wallet; each side has a Join button into the enlist flow, which links back here.
  */
-import { STOCK_TOKENS, tokenByTicker } from "@ticker-tribes/shared";
+import { tokenByTicker } from "@ticker-tribes/shared";
 
 import { COMPANY, type Army, type War, type WarArmy, type WarWindow, pct, signed, usd, utc } from "./data";
 import { html, raw, type Raw } from "./html";
@@ -67,7 +67,7 @@ function side(d: MatchData, ticker: string, row: WarArmy | undefined, ahead: boo
     <header class="tt-side__head">
       ${stockMark(ticker, "lg")}
       <div><h2>${ticker} Army</h2><p>${COMPANY[ticker] ?? ticker}</p></div>
-      ${row ? html`<span class="tt-side__rank">#${row.rank} of 10</span>` : ""}
+      ${row && d.state.kind === "scored" ? html`<span class="tt-side__rank">#${row.rank} of ${d.state.war.armies.length}</span>` : ""}
     </header>
     ${
       row && parts
@@ -86,14 +86,14 @@ function side(d: MatchData, ticker: string, row: WarArmy | undefined, ahead: boo
     </dl>`
     }
     <div class="tt-side__actions">
-      <a class="btn btn--primary" href="${join}">Join ${ticker} Army</a>
+      ${army?.open ? html`<a class="btn btn--primary" href="${join}">Join ${ticker} Army</a>` : ""}
       <a class="link" href="/army/${ticker}">See the army</a>
     </div>
   </article>`;
 }
 
 function picker(d: MatchData): Raw {
-  const options = (selected: string) => STOCK_TOKENS.map((t) => html`<option value="${t.ticker}"${t.ticker === selected ? raw(" selected") : ""}>${t.ticker} Army</option>`);
+  const options = (selected: string) => d.armies.map((t) => html`<option value="${t.ticker}"${t.ticker === selected ? raw(" selected") : ""}>${t.ticker} Army</option>`);
   return html`<form class="tt-pickmatch" method="get" action="/war/match">
     ${d.state.kind === "unknown" ? "" : html`<input type="hidden" name="war" value="${d.warId}">`}
     <label>Your army<select name="a">${options(d.a)}</select></label>
@@ -169,7 +169,7 @@ export function matchPage(d: MatchData): Raw {
       <span class="tt-match__vs" aria-hidden="true">vs</span>
       ${side(d, d.b, rowB, aheadB, rowA)}
     </div>
-    <p class="tt-matchnote">A matchup compares the two armies' places in the shared Weekend War of all ten armies. Score = ${HOLDER_POINTS} × (holders gained − holders lost) + 10 per 1% move of the stock's pool price, scored every hour. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">The rules</a></p>`
+    <p class="tt-matchnote">A matchup compares the two armies' places in the shared Weekend War. Score = ${HOLDER_POINTS} × (holders gained − holders lost) + 10 per 1% move of the stock's pool price, scored every hour. <a class="link" href="https://github.com/Vasanthdev2004/ticker-tribes/blob/main/docs/WEEKEND_WAR.md">The rules</a></p>`
     }
     <section class="tt-panel">
       <div class="tt-panel__head"><h2>Make your own matchup</h2></div>

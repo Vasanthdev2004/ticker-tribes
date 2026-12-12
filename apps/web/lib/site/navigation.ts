@@ -1,4 +1,4 @@
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
+import { FOUNDING_STOCKS } from "@ticker-tribes/shared";
 
 /** Both the HTML routes and the wallet layout use the same destinations, even on the homepage. */
 export function navigation(path: string, relayEnabled: boolean) {
@@ -7,6 +7,7 @@ export function navigation(path: string, relayEnabled: boolean) {
   const home = path === "/" ? "" : "/";
   const primary = [
     link("Armies", home + "#armies", section === "army" || section === "account"),
+    link("Stocks", "/stocks", section === "stocks"),
     link("Weekend War", "/war", section === "war"),
     link("Race", "/race", section === "race" || (section === "relay" && !relayEnabled)),
     link("Drops", "/drops", section === "drops"),
@@ -25,11 +26,12 @@ export function navigation(path: string, relayEnabled: boolean) {
 export type NavigationLink = ReturnType<typeof navigation>["primary"][number];
 
 export function footerColumns(home: "" | "/") {
-  const armies = STOCK_TOKENS.map(({ ticker }) => [ticker + " Army", "/army/" + ticker]);
+  const armies = FOUNDING_STOCKS.map(({ ticker }) => [ticker + " Army", "/army/" + ticker]);
   return [
     { title: "Armies", links: armies.slice(0, 5) },
     { title: "More armies", links: armies.slice(5) },
     { title: "Community", links: [
+      ["Explore stocks", "/stocks"],
       ["Weekend War", "/war"], ["Race the Weekend", "/race"], ["Drops", "/drops"],
       ["Stockholder Cups", "/cups"], ["Ranks", "/ranks"],
     ] },

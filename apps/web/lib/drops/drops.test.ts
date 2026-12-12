@@ -19,6 +19,13 @@ const config = {
   release: "GPU profiling workshop and lab repo", releaseDigest: "0x" + "cd".repeat(32),
 };
 const { rules } = parseDropRules(config, origin, registry);
+it("requires the registered ID for new stocks, regardless of catalog order", () => {
+  const a = { ...config.a, ticker: "INTC" };
+  expect(() => parseDropRules({ ...config, a }, origin, registry)).toThrow();
+  expect(() => parseDropRules({ ...config, a: { ...a, tribeId: 2 } }, origin, registry)).toThrow();
+  expect(parseDropRules({ ...config, a: { ...a, tribeId: 11 } }, origin, registry).rules.lanes.a.tribeId).toBe(11);
+  expect(rules.lanes.a.tribeId).toBe(1);
+});
 const accounts = Array.from({ length: 6 }, () => privateKeyToAccount(generatePrivateKey()));
 
 /** A Base node as the verifiers see it: the snapshot block, both stocks in the registry, and who held what. */

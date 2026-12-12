@@ -13,7 +13,6 @@ import {
   BUY_AMOUNTS_USD,
   DEFAULT_SLIPPAGE_BPS,
   MIN_ACTIVE_USD_MICROS,
-  STOCK_TOKENS,
   SWAP_ROUTER,
   USDC_BASE,
   WAR_PRICE_POOLS,
@@ -37,6 +36,7 @@ import { getAccount, waitForCallsStatus } from "wagmi/actions";
 import { ConnectButton } from "@/components/ConnectButton";
 import { BUILDER_CODE_SUFFIX } from "@/lib/builder-code";
 import { stockLogo } from "@/lib/stock-logos";
+import { type EnlistArmy, armyUrl, isOpenRegistration } from "./army";
 import { type EnlistProgress, hasUnconfirmedTransaction, parseProgress, progressKey, purchaseRecovery, remainingEnlistCalls, transactionStatus } from "./progress";
 
 /** The company mark on a white tile, as on the site pages (lib/site/kit.ts stockMark). */
@@ -95,9 +95,9 @@ function reason(e: unknown): string {
   return text.split("\n")[0]!.slice(0, 180);
 }
 
-export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { initialTicker?: string; banner?: ReactNode; back?: string; allowBuy?: boolean }) {
+export function EnlistFlow({ initial, armies, banner, back, allowBuy = false }: { initial: EnlistArmy; armies: EnlistArmy[]; banner?: ReactNode; back?: string; allowBuy?: boolean }) {
   const HOLDER_ONLY = !BUY_ENABLED || !allowBuy;
-  const [ticker, setTicker] = useState(() => tokenByTicker((initialTicker ?? "").toUpperCase())?.ticker ?? STOCK_TOKENS[0]!.ticker);
+  const [{ ticker, id: tribeId }, setArmy] = useState(initial);
   const [usd, setUsd] = useState<number>(BUY_AMOUNTS_USD[0]);
   const [custom, setCustom] = useState("");
   const customValue = customAmount(custom);
@@ -128,7 +128,6 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
   const { data: capabilities } = useCapabilities({ query: { enabled: isConnected } });
 
   const token = tokenByTicker(ticker)!;
-  const tribeId = STOCK_TOKENS.findIndex((t) => t.ticker === ticker) + 1;
   const pool = WAR_PRICE_POOLS.find((p) => p.ticker === ticker)!;
   const account = address as Address | undefined;
   const scope = REGISTRY && account ? progressKey(BASE_CHAIN_ID, REGISTRY, account, ticker) : "";
@@ -186,6 +185,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
             { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "memberOf", args: [account] },
             { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "minUsdMicros" },
             { chainId: BASE_CHAIN_ID, abi: erc20Abi, address: USDC_BASE as Address, functionName: "allowance", args: [account, SWAP_ROUTER] },
+            { chainId: BASE_CHAIN_ID, abi: tribeRegistryAbi, address: REGISTRY, functionName: "tribe", args: [tribeId] },
           ] as const)
         : []),
     ] as never,
@@ -200,11 +200,13 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
   const member = data?.[6]?.result as { tribeId: number } | undefined;
 
   const minimum = (data?.[7]?.result as bigint | undefined) ?? MIN_ACTIVE_USD_MICROS;
-  const walletReady = holding !== undefined && member !== undefined && data?.[7]?.result !== undefined;
+  const registration = data?.[9]?.result;
+  const registered = isOpenRegistration(registration, token);
+  const walletReady = registered && holding !== undefined && member !== undefined && data?.[7]?.result !== undefined;
   const heldValue = holding?.[1] ?? 0n;
   const inThisArmy = member?.tribeId === tribeId;
   const inOtherArmy = !!member && member.tribeId !== 0 && !inThisArmy;
-  const otherTicker = inOtherArmy ? STOCK_TOKENS[member!.tribeId - 1]?.ticker : undefined;
+  const otherTicker = inOtherArmy ? armies.find((army) => army.id === member!.tribeId)?.ticker : undefined;
   const recovery = purchaseRecovery(progress, inThisArmy);
   const pending = hasUnconfirmedTransaction(progress);
   const awaitingWallet = progress?.awaitingWallet;
@@ -328,6 +330,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
       const currentHolding = (latest?.[5]?.result as readonly [bigint, bigint] | undefined)?.[1];
       const currentArmy = (latest?.[6]?.result as { tribeId: number } | undefined)?.tribeId;
       const currentMinimum = latest?.[7]?.result as bigint | undefined;
+      if (!isOpenRegistration(latest?.[9]?.result, token)) throw new Error("Could not verify this army on Base. Refresh the page before continuing.");
       if (currentHolding === undefined || currentArmy === undefined || currentMinimum === undefined) throw new Error("Could not check your holding and membership. Try again.");
       if (currentArmy !== member?.tribeId || (currentHolding < currentMinimum) !== (heldValue < minimum)) {
         throw new Error("Your wallet holdings or membership changed. Review the updated action below.");
@@ -472,13 +475,16 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
           <p className="wallet-lead mt-4 max-w-[56ch]">
             Hold $1 or more of {token.symbol} in your own wallet and you are a soldier. Ticker Tribes never holds your stock.
           </p>
-          <div role="group" aria-label="Army" className="mt-6 grid grid-cols-5 gap-1.5 sm:mt-8 sm:gap-2 xl:grid-cols-10">
-            {STOCK_TOKENS.map((t) => (
+          <div role="group" aria-label="Army" className="mt-6 grid grid-cols-5 gap-1.5 sm:mt-8 sm:gap-2 xl:grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] xl:gap-1.5">
+            {armies.filter((army) => army.open).map((t) => (
               <button
                 key={t.ticker}
                 type="button"
                 aria-pressed={t.ticker === ticker}
-                onClick={() => setTicker(t.ticker)}
+                onClick={() => {
+                  window.history.replaceState(null, "", armyUrl(window.location.href, t.ticker));
+                  setArmy(t);
+                }}
                 disabled={!!busy}
                 className={`flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-xl px-1 font-mono text-[11px] font-medium transition-colors duration-200 active:scale-95 sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-2xl sm:text-sm ${
                   t.ticker === ticker
@@ -558,7 +564,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
 
               {inOtherArmy && (
                 <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-amber-100">
-                  This wallet is in the {otherTicker} Army. Joining {ticker} is a public defection and your hold streak starts again.
+                  This wallet is in {otherTicker ? `the ${otherTicker} Army` : "another army"}. Joining {ticker} is a public defection and your hold streak starts again.
                 </p>
               )}
               {belowMinimum && recovery !== "finish" && (
@@ -577,7 +583,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
                   </div>
                 </div>
               )}
-              {inThisArmy && !needsBuy && !belowMinimum && (
+              {walletReady && inThisArmy && !needsBuy && !belowMinimum && (
                 <div className={`${soft} space-y-3 p-5`}>
                   <p className="text-lg font-semibold">This wallet is an active soldier of the {ticker} Army.</p>
                   <p className="text-gray-400">Your streak, rank, recruit link and the countdown to the next snapshot are on your page.</p>
@@ -589,7 +595,7 @@ export function EnlistFlow({ initialTicker, banner, back, allowBuy = false }: { 
 
               {(!walletReady || (needsBuy && !quoteReady)) && (
                 <div className={`${soft} space-y-3 p-4`} role="status">
-                  <p>{isFetching ? "Checking your wallet and price on Base…" : !walletReady ? "Your holdings or membership could not be checked." : "The buy quote is unavailable."}</p>
+                  <p>{isFetching ? "Checking your wallet and price on Base…" : registration && !registered ? "This army’s registration changed. Refresh the page to see which armies are open." : !walletReady ? "Your holdings or membership could not be checked." : "The buy quote is unavailable."}</p>
                   {!isFetching && <button type="button" className={ghostBtn} onClick={() => void refetch()}>Try again</button>}
                 </div>
               )}

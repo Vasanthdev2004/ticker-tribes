@@ -81,3 +81,15 @@ export const raceTimes = pgTable("ticker_race_times", {
   ms: integer("ms").notNull(),
   postedAt: timestamp("posted_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({ pk: primaryKey({ columns: [t.course, t.driver] }) }));
+
+/** A browser can back one upcoming army at a time. Only the browser key's hash is stored. */
+export const stockVotes = pgTable("ticker_stock_votes", {
+  voter: varchar("voter", { length: 64 }).primaryKey(),
+  token: varchar("token", { length: 42 }).notNull(),
+});
+
+export const stockVoteLimits = pgTable("ticker_stock_vote_limits", {
+  bucket: varchar("bucket", { length: 64 }).primaryKey(),
+  hits: integer("hits").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

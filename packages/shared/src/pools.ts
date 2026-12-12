@@ -29,6 +29,10 @@ export const WAR_PRICE_POOLS: readonly WarPricePool[] = [
   { ticker: "SNDK", pool: "0x2836e062a3fe75943a7f4a552e2365b98e414e75", stockIsToken1: true },
   { ticker: "SPCX", pool: "0x880db7dda4407d99508574e680d067d1164b3cfe", stockIsToken1: true },
   { ticker: "TSLA", pool: "0x7a33000372f3f028f074182ccb9d16cbeefbf920", stockIsToken1: true },
+  // Verified 2026-12-12 using the factory and 30-minute observations. All three use tick spacing 10.
+  { ticker: "ANT", pool: "0x599c4225fe90214795a0be228d20d7680f8ced15", stockIsToken1: true },
+  { ticker: "CRCL", pool: "0x294666ad6a415e8c33af801225c04079bb4f1133", stockIsToken1: true },
+  { ticker: "INTC", pool: "0x3d384288fa79b51de882b06b617ab7989ccad4f3", stockIsToken1: true },
 ];
 
 export function warPoolByTicker(ticker: string): WarPricePool | undefined {

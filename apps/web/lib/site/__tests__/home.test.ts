@@ -24,7 +24,7 @@ function armyBoard(input = data) {
   return homePage(input).value.match(/<section[^>]*id="armies".*?<\/section>/s)?.[0] ?? "";
 }
 
-it("puts all ten army links in the first picker and keeps the join anchor", () => {
+it("puts all registered army links in the first picker and keeps the join anchor", () => {
   const page = homePage(data).value;
   expect(page).toMatch(/<a class="btn btn--primary" href="#armies">Choose an army/);
   expect(page).not.toMatch(/<section[^>]*id="join"/);

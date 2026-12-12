@@ -1,9 +1,9 @@
 /**
- * The site's share image (og:image), 1200x630: the headline of the home page and the ten company marks, in the
+ * The site's share image (og:image), 1200x630: the headline of the home page and the founding army marks, in the
  * second design (Base Blue, white, Geist). It shows no figures, so it cannot go stale. lib/site/shell2.ts points
  * every page without its own picture here.
  */
-import { STOCK_TOKENS } from "@ticker-tribes/shared";
+import { FOUNDING_STOCKS } from "@ticker-tribes/shared";
 import { ImageResponse } from "next/og";
 
 import { stockLogo } from "@/lib/stock-logos";
@@ -42,7 +42,7 @@ async function markUri(src: string | null, origin: string): Promise<string | nul
 }
 
 export async function GET(req: Request) {
-  const [medium, bold, ...marks] = await Promise.all([font(500), font(700), ...STOCK_TOKENS.map((t) => markUri(stockLogo(t.ticker).src, req.url))]);
+  const [medium, bold, ...marks] = await Promise.all([font(500), font(700), ...FOUNDING_STOCKS.map((t) => markUri(stockLogo(t.ticker).src, req.url))]);
   const fonts = [
     ...(medium ? [{ name: "Geist", data: medium, weight: 500 as const, style: "normal" as const }] : []),
     ...(bold ? [{ name: "Geist", data: bold, weight: 700 as const, style: "normal" as const }] : []),
@@ -72,7 +72,7 @@ export async function GET(req: Request) {
           </div>
 
           <div style={{ display: "flex", gap: 16 }}>
-            {STOCK_TOKENS.map((t, i) => {
+            {FOUNDING_STOCKS.map((t, i) => {
               const l = stockLogo(t.ticker);
               const uri = marks[i];
               const inner = Math.round(S * (l.wide ? 0.74 : 0.56));
