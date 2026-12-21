@@ -107,3 +107,4 @@ The bot and share texts link to these, so `apps/web` needs them:
 | Durable relay storage and shareable race leaderboard URLs | codex | implemented |
 | Local stock ballot replacement during simultaneous Windows reads | codex | implemented |
 | Ticker Tribes Builder Code and ERC-8021 attribution in the web app | codex | implemented |
+| Railway resource usage, indexer sync and Drop host deployment | codex | in progress |
