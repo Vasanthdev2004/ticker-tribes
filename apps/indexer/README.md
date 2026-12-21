@@ -1,11 +1,11 @@
 # indexer
 
-Ponder indexer for Ticker Tribes on Base. It follows:
+The Base indexer uses the same Ponder schema, event handlers and public API in both runtimes. It follows:
 
 - **Armies.** `TribeRegistry` events (`TribeAdded`, `TribeUpdated`, `Enlisted`, `Defected`, `Left`, settings).
 - **Clock.** A block tick about every 10 minutes (`src/clock.ts`). Jobs run on the first tick at or after their time, by block timestamp, so they do not depend on the block rate (Base blocks are 0.2 s): the daily snapshot after 00:00 UTC, and the Weekend War.
 
-The daily snapshot prices every army's stock at that block (B20 UI multiplier Ã— Chainlink price), marks each member active if they hold at least the registry minimum ($1) at a price no older than the registry's `maxPriceAge`, and then:
+The daily snapshot values a member's raw token balance at that block using the Chainlink price. A member is active if they meet the registry minimum ($1) at a price no older than `maxPriceAge`. The snapshot updates the following fields.
 
 - **Hold streak:** +1 for each consecutive active day; a missed day restarts at 1; inactive resets to 0. Defecting starts a new streak; the longest streak is kept.
 - **Recruit credit:** a recruit counts for its referrer once it is active at a snapshot at least 24 hours after first enlisting. Once only.
@@ -13,7 +13,17 @@ The daily snapshot prices every army's stock at that block (B20 UI multiplier Ã
 
 The **Weekend War** (rules: `docs/WEEKEND_WAR.md`) takes a baseline after Friday 21:00 UTC, scores hourly, and finalises after Monday 00:00 UTC. Score = net active holders × 100 + the stock's weekend price move (30-minute TWAP from its Aerodrome USDC pool, capped at ±20%) ÷ 10 bps.
 
-RPC errors in the snapshot are not swallowed: Ponder retries and then stops, so a flaky RPC cannot wipe streaks. Backfilling past snapshots needs an archive RPC.
+Both runtimes abort a snapshot on an RPC error to protect streaks. Backfilling past snapshots needs an archive RPC.
+
+## Incremental sync
+
+Use Ponder to bootstrap a fresh database. Railway runs the smaller Node bundle against the resulting PostgreSQL database. See [deployment and rollback](../../docs/DEPLOY.md#3-indexer).
+
+- The first run copies the ten application tables and their matching Base checkpoint in a single repeatable-read transaction. The destination is `<DATABASE_SCHEMA>_batch_v1`. The worker only reads the Ponder schema. Each later boot resumes the destination cursor.
+- Every 20 seconds the worker reads the Base **safe** head and requests up to 3,000 blocks of registry logs at a time. Newly mined events can take a few minutes to appear. Only log blocks, clock ticks and boundary blocks need headers. Clock ticks retain their original offset from the registry deployment. Valuations use the tick's exact block number.
+- Every batch locks its cursor row, applies logs in chain order before the corresponding tick and commits the cursor in the same transaction. Failed batches retry with backoff up to 60 seconds. A conflicting checkpoint hash stops advancement. Check the RPC against a second provider before taking recovery action.
+- The bundle binds Ponder's virtual modules to a small set of database operations in `batch/`. Changes to the schema, event inputs or database methods require the dual-runtime test below. Keep a compatible source schema and version the destination when changing the data model.
+- `/ready` returns 200 after initial catch-up. During a later RPC outage the readable API serves the last committed data. Check `/status` against the safe head and `/metrics` for block height, block timestamp, process RSS, sync failures and last successful sync. The batch process does not run Ponder's full metrics exporter.
 
 ```bash
 cp .env.example .env.local   # set RPC_URL, REGISTRY_ADDRESS, REGISTRY_START_BLOCK
@@ -46,6 +56,8 @@ The stock tokens' transfers are not indexed (NVDAc alone moves about 240,000 tim
 
 ## End-to-end run
 
-`scripts/e2e-anvil.sh` starts anvil with Base's chain id on Thursday 2026-11-26. It puts mock stock tokens, price feeds and TWAP pools at the real NVDAc / TSLAc addresses, deploys `TribeRegistry`, and plays out enlisting, a recruit that holds, a recruit that sells, a defection and a departure. Then it runs the indexer and steps the clock through Friday's snapshot, the War #1 baseline, a weekend join, a sale and a +5% NVDA move, and the Saturday to Monday snapshots and final score. It checks the API (`scripts/e2e-check.mjs`, 19 checks). No real funds or networks are involved. It uses anvil's public test mnemonic.
+For a side-by-side run with PostgreSQL, point `TEST_DATABASE_URL` at a fresh disposable database on `127.0.0.1` named `tribes_e2e_<run>`. Run `pnpm --filter indexer build:batch` and then `pnpm --filter indexer e2e`. The script checks both APIs, compares every application table in both directions and runs the recovery test against the populated fixture. Without this variable it runs Ponder alone with local PGlite.
+
+`scripts/e2e-anvil.sh` starts anvil with Base's chain id on Thursday 2026-11-26. It puts mock stock tokens, price feeds and TWAP pools at the real NVDAc / TSLAc addresses, deploys `TribeRegistry`, and plays out enlisting, a recruit that holds, a recruit that sells, a defection and a departure. Then it runs the indexer and steps the clock through Friday's snapshot, the War #1 baseline, a weekend join, a sale and a +5% NVDA move, and the Saturday to Monday snapshots and final score. It checks the API (`scripts/e2e-check.mjs`, 22 checks). No real funds or networks are involved. It uses anvil's public test mnemonic.
 
 The tooling (tsconfig, Ponder env types, vitest config) comes from the indexer in our earlier `giwa-launchpad` project (commit `47c6cf4`).
