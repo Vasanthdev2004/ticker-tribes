@@ -10,6 +10,8 @@
 # Needs foundry (anvil, forge, cast) on PATH, and pnpm install done. Set E2E_THEN to run a command against the
 # indexer before it stops (see the end of this file).
 #   pnpm --filter indexer e2e
+# For a side-by-side run, first build:batch and export TEST_DATABASE_URL pointing to a fresh
+# database named tribes_e2e_<run> on 127.0.0.1. Both servers use this disposable local database.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -18,6 +20,15 @@ CONTRACTS="$ROOT/contracts"
 INDEXER="$ROOT/apps/indexer"
 RPC=http://127.0.0.1:${ANVIL_PORT:-8545}
 API=http://127.0.0.1:${API_PORT:-42080}
+CHECK_APIS=("$API")
+unset DATABASE_URL BATCH_API
+if [ -n "${TEST_DATABASE_URL:-}" ]; then
+  # Ponder creates its own tables. Never let this fixture use a hosted or shared database.
+  node -e 'const u=new URL(process.env.TEST_DATABASE_URL); if(u.hostname!=="127.0.0.1" || !/^\/tribes_e2e_[a-z0-9_]+$/.test(u.pathname) || u.search) process.exit(1)'
+  export DATABASE_URL="$TEST_DATABASE_URL"
+  BATCH_API=http://127.0.0.1:${BATCH_PORT:-42081}
+  CHECK_APIS+=("$BATCH_API")
+fi
 WORK="${E2E_DIR:-$(mktemp -d)}"
 
 # anvil's public default test mnemonic; its keys hold nothing anywhere else.
@@ -88,6 +99,35 @@ send "$K0" "$TSLA_POOL" "setTick(int24)" -- -12830
 echo "== registry"
 REGISTRY=$(create src/TribeRegistry.sol:TribeRegistry "$A0")
 REGISTRY_BLOCK=$(cast block-number --rpc-url "$RPC")
+
+start_indexers() {
+  (
+    cd "$INDEXER"
+    CLOCK_INTERVAL_BLOCKS=$TICK_BLOCKS RPC_URL="$RPC" \
+      REGISTRY_ADDRESS="$REGISTRY" REGISTRY_START_BLOCK="$REGISTRY_BLOCK" PGLITE_DIR="$WORK/pglite" \
+      exec node node_modules/ponder/dist/esm/bin/ponder.js start --schema e2e --port "${API_PORT:-42080}" >"$WORK/ponder.log" 2>&1
+  ) &
+  PIDS+=($!)
+  for _ in $(seq 1 100); do curl -sf "$API/ready" >/dev/null && break; sleep 2; done
+  curl -sf "$API/ready" >/dev/null || { tail -40 "$WORK/ponder.log"; exit 1; }
+  if [ -n "${BATCH_API:-}" ]; then
+    (
+      cd "$INDEXER"
+      CLOCK_INTERVAL_BLOCKS=$TICK_BLOCKS RPC_URL="$RPC" DATABASE_SCHEMA=e2e \
+        REGISTRY_ADDRESS="$REGISTRY" REGISTRY_START_BLOCK="$REGISTRY_BLOCK" PORT="${BATCH_PORT:-42081}" \
+        exec node dist/batch.mjs >"$WORK/batch.log" 2>&1
+    ) &
+    PIDS+=($!)
+    for _ in $(seq 1 30); do curl -sf "$BATCH_API/ready" >/dev/null && break; sleep 1; done
+    curl -sf "$BATCH_API/ready" >/dev/null || { tail -35 "$WORK/batch.log"; exit 1; }
+  fi
+}
+
+# In dual mode, start before the first army to exercise every event in both runtimes.
+if [ -n "${BATCH_API:-}" ]; then
+  cast rpc --rpc-url "$RPC" anvil_mine 0x28 0x1 >/dev/null
+  start_indexers
+fi
 send "$K0" "$REGISTRY" "addTribe(bytes8,address,address)" 0x4e56444100000000 "$NVDA" "$NVDA_FEED" # 1 NVDA
 send "$K0" "$REGISTRY" "addTribe(bytes8,address,address)" 0x54534c4100000000 "$TSLA" "$TSLA_FEED" # 2 TSLA
 
@@ -102,19 +142,11 @@ mint "$TSLA" "$A5" "$SHARE";       enlist "$K5" 2
 send "$K5" "$REGISTRY" "leave()"
 
 echo "== indexer"
-(
-  cd "$INDEXER"
-  CLOCK_INTERVAL_BLOCKS=$TICK_BLOCKS RPC_URL="$RPC" \
-    REGISTRY_ADDRESS="$REGISTRY" REGISTRY_START_BLOCK="$REGISTRY_BLOCK" PGLITE_DIR="$WORK/pglite" \
-    exec npx ponder start --schema e2e --port "${API_PORT:-42080}" >"$WORK/ponder.log" 2>&1
-) &
-PIDS+=($!)
-for _ in $(seq 1 100); do curl -sf "$API/ready" >/dev/null && break; sleep 2; done
-curl -sf "$API/ready" >/dev/null || { tail -40 "$WORK/ponder.log"; exit 1; }
+if [ -z "${BATCH_API:-}" ]; then start_indexers; fi
 
 # anvil keeps state only for the latest bulk-mined block, so mine up to each clock tick, give the tick block the
 # wanted time, and let the indexer process it before going on.
-indexed() { curl -s "$API/status" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).base.block.number))'; }
+indexed() { curl -s "$1/status" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).base.block.number))'; }
 tick_at() { # tick_at <ISO time>
   local ts current target
   ts=$(utc "$1")
@@ -123,8 +155,10 @@ tick_at() { # tick_at <ISO time>
   [ $((target - current)) -gt 1 ] && cast rpc --rpc-url "$RPC" anvil_mine "$(cast to-hex $((target - current - 1)))" 0x1 >/dev/null
   cast rpc --rpc-url "$RPC" evm_setNextBlockTimestamp "$ts" >/dev/null
   cast rpc --rpc-url "$RPC" evm_mine >/dev/null
-  for _ in $(seq 1 120); do [ "$(indexed)" -ge "$target" ] && break; sleep 1; done
-  [ "$(indexed)" -ge "$target" ] || { echo "indexer stuck before block $target"; tail -40 "$WORK/ponder.log"; exit 1; }
+  for url in "${CHECK_APIS[@]}"; do
+    for _ in $(seq 1 120); do [ "$(indexed "$url")" -ge "$target" ] && break; sleep 1; done
+    [ "$(indexed "$url")" -ge "$target" ] || { echo "$url stuck before block $target"; tail -40 "$WORK"/*.log; exit 1; }
+  done
   echo "tick $1 at block $target"
 }
 
@@ -144,8 +178,16 @@ tick_at 2026-11-29T00:10:00Z                                       # daily + liv
 tick_at 2026-11-30T00:10:00Z                                       # daily + final score
 
 echo "== checks"
-WAR_ID=$(utc 2026-11-27T21:00:00Z) A1="$A1" A2="$A2" A3="$A3" A4="$A4" A5="$A5" A6="$A6" API="$API" \
-  node "$HERE/e2e-check.mjs"
+for url in "${CHECK_APIS[@]}"; do
+  echo "== $url"
+  WAR_ID=$(utc 2026-11-27T21:00:00Z) A1="$A1" A2="$A2" A3="$A3" A4="$A4" A5="$A5" A6="$A6" API="$url" \
+    node "$HERE/e2e-check.mjs"
+done
+
+if [ -n "${BATCH_API:-}" ]; then
+  node "$HERE/compare-tables.mjs"
+  (cd "$INDEXER" && pnpm exec vitest run scripts/batch-database.test.ts)
+fi
 
 # Optional: run something against the indexer before it shuts down, e.g. the bot preview:
 #   E2E_THEN='pnpm --filter bot preview' pnpm --filter indexer e2e

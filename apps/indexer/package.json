@@ -6,19 +6,26 @@
   "scripts": {
     "dev": "ponder dev",
     "start": "ponder start",
+    "build:batch": "node scripts/build-batch.mjs",
+    "start:batch": "node dist/batch.mjs",
     "codegen": "ponder codegen",
     "typecheck": "ponder codegen && tsc --noEmit",
     "test": "vitest run test",
     "e2e": "bash scripts/e2e-anvil.sh"
   },
   "dependencies": {
+    "@hono/node-server": "1.19.5",
     "@ticker-tribes/shared": "workspace:*",
+    "drizzle-orm": "0.41.0",
     "hono": "^4",
+    "pg": "8.23.1",
     "ponder": "0.17.12",
     "viem": "2.56.9"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
+    "@types/pg": "8.11.6",
+    "esbuild": "0.28.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.6"
   },
