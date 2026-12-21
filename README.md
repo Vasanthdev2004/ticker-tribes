@@ -31,7 +31,7 @@ Live on Base mainnet since Nov 24, 2026 (updated Dec 12, 2026).
 | Path | What it is |
 | --- | --- |
 | `apps/web` | Next.js mini app and API (Farcaster / Base app sign-in, armies, cards, leaderboards) |
-| `apps/indexer` | Ponder indexer for the B20 stock tokens on Base |
+| `apps/indexer` | Registry and clock handlers on Base, with Ponder for initial history and [incremental sync](apps/indexer/README.md) for production |
 | `packages/shared` | Token list, chain constants and maths shared by the app and the indexer |
 | `contracts` | Foundry workspace (`TribeRegistry`, badges) |
 | `docs` | Plan and notes |

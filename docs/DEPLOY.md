@@ -48,14 +48,19 @@ Any host that runs a Docker image next to Postgres (Railway, Render, Fly). On Ra
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | the Postgres connection string (on Railway: `${{Postgres.DATABASE_URL}}`) |
-| `DATABASE_SCHEMA` | `tribes_1` (use a new name whenever the indexing code or schema changes) |
+| `DATABASE_SCHEMA` | Original Ponder schema, currently `tribes_1`. Keep this value stable on batch releases. |
 | `RPC_URL` | a Base mainnet RPC with your own key (Alchemy, QuickNode, CDP). Archive access is needed only if the indexer falls far behind |
 | `REGISTRY_ADDRESS` | from step 2 |
 | `REGISTRY_START_BLOCK` | from step 2 |
 
-Live since 2026-11-24: Railway project `ticker-tribes-indexer` (services `indexer` and `Postgres`), https://indexer-production-96a5f2b0.up.railway.app, `DATABASE_SCHEMA=tribes_1`. `RPC_URL` is publicnode for now; swap in a keyed RPC in the service variables.
+The production Railway project is `ticker-tribes-indexer`. Its `indexer` service reads `Postgres` privately and serves https://indexer-production-96a5f2b0.up.railway.app. Keep `DATABASE_SCHEMA=tribes_1` as the original Ponder schema. The incremental worker owns `tribes_1_batch_v1`. It needs an HTTPS Base RPC that supports the safe block tag, historical calls and filtered logs. See [how batches work](../apps/indexer/README.md#incremental-sync).
 
-Give the service a public domain. Check `https://<indexer>/ready` (200) and `https://<indexer>/armies` (ten armies). Locally: `docker build -f apps/indexer/Dockerfile -t tribes-indexer . && docker run -p 42069:42069 -e DATABASE_SCHEMA=dev tribes-indexer`.
+1. **Fresh databases only.** Build the Ponder stage with `docker build --target bootstrap -f apps/indexer/Dockerfile -t tribes-bootstrap .`. Supply the variables above at runtime and let it sync until `/ready` is 200. Use a separate source schema for each registry. Skip this step on the existing Railway database.
+2. **Normal releases.** Build the default Dockerfile target from the repo root. Railway uses `railway.json` for the indexer. Mirror the file's watch paths and HTTP health check in service settings. Keep the running deployment active until the new `/ready` succeeds. On first adoption its copied checkpoint can be ahead of the safe head for several minutes.
+3. **Verify.** Compare `/armies`, `/stats`, `/wars/current` and the latest timeline with the previous deployment. Check that `/status` advances and compare its timestamp with Base's safe block. The app and indexer keep the same URLs. The indexer must stay awake for clock jobs.
+4. **Rollback.** Restore the previous working Railway image if readiness or data comparisons fail. The original Ponder image resumes its own untouched schema and catches up on Base. A previous batch image resumes the batch cursor. Retain both schemas and the same deployment block, registry and clock interval. Never move a cursor manually to bypass an error.
+
+The independent `drop-host` service uses `examples/drop-host` as the upload root. Enable Railway Serverless on this service and use `/status.json` for deployment checks. The first request after idle can take longer while it wakes and verifies the proof. Do not schedule keep-alive requests.
 
 **Before the first Weekend War** the indexer must be running by Friday 21:00 UTC: it takes the war's starting snapshot at the first clock tick after that.
 
@@ -108,4 +113,4 @@ Create the bot with @BotFather. Deploy `apps/bot/Dockerfile` as a second service
 
 - **Wrong feed, or an army must stop taking members:** the owner calls `setTribe(id, feed, open)`.
 - **A bug in the registry:** it holds no funds, so deploy a new one, point the indexer (new `DATABASE_SCHEMA`) and the web app at it, and say so publicly.
-- **Indexer stopped:** it stops, rather than guess, when the RPC fails during a snapshot. Fix the RPC and restart; it resumes where it stopped.
+- **Stale indexer data.** Check the last successful sync on `/metrics` and the error type in Railway logs. The incremental worker retries automatically from the last committed block once its RPC recovers.

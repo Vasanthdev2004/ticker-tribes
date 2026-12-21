@@ -3,6 +3,7 @@ node_modules
 .git
 **/.next
 **/.ponder
+apps/indexer/dist
 **/generated
 contracts/out
 contracts/cache
